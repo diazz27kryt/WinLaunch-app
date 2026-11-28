@@ -78,6 +78,7 @@ public final class CombatTracker {
             LivingEntity e = w.entity;
             if (e.isDeadOrDying()) {
                 it.remove();
+                Huds.countKill();
                 if (cfg.killEffects && (!cfg.killOnlyPlayers || e instanceof Player)) {
                     KillEffects.start(level, e);
                 }

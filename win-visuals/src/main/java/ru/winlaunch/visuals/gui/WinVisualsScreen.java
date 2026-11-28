@@ -57,10 +57,10 @@ public class WinVisualsScreen extends Screen {
     private static final int TEXT_DIM = 0xFF8E8E96;
 
     private static final String[] TABS = {
-        "sky", "visuals", "hits", "trails", "kill", "target", "particles", "cosmetics", "interface", "performance", "settings"
+        "sky", "visuals", "hits", "trails", "kill", "target", "hud", "particles", "cosmetics", "interface", "performance", "settings"
     };
     private static final String[] TAB_ICONS = {
-        "moon", "sparkle", "burst", "spiral", "star", "ring", "particles", "cube", "monitor", "bolt", "gear"
+        "moon", "sparkle", "burst", "spiral", "star", "ring", "grid", "particles", "cube", "monitor", "bolt", "gear"
     };
     private static final String[] PATTERNS = {"BURST", "RING", "SPIRAL", "FOUNTAIN"};
     /** Finger or mouse movement (GUI units) after which a press becomes a drag. */
@@ -207,19 +207,19 @@ public class WinVisualsScreen extends Screen {
         for (int i = 0; i < TABS.length; i++) {
             int ty = navY(i);
             boolean sel = i == tab;
-            boolean hov = inside(mx, my, sx + 6, ty, sw - 12, 15);
-            panel(g, FILL, sx + 6, ty, sw - 12, 15, 6,
+            boolean hov = inside(mx, my, sx + 6, ty, sw - 12, 14);
+            panel(g, FILL, sx + 6, ty, sw - 12, 14, 6,
                 a(sel ? 0x38FFFFFF : (hov ? 0x1CFFFFFF : 0x66000000), ease));
-            panel(g, STROKE, sx + 6, ty, sw - 12, 15, 6, a(sel ? 0xE6FFFFFF : (hov ? 0x66FFFFFF : 0x33FFFFFF), ease));
-            icon(g, tex("icon_" + TAB_ICONS[i]), sx + 11, ty + 2, 11, sel ? 0xFFFFFFFF : 0xFFB4B4BC, ease);
+            panel(g, STROKE, sx + 6, ty, sw - 12, 14, 6, a(sel ? 0xE6FFFFFF : (hov ? 0x66FFFFFF : 0x33FFFFFF), ease));
+            icon(g, tex("icon_" + TAB_ICONS[i]), sx + 11, ty + 2, 10, sel ? 0xFFFFFFFF : 0xFFB4B4BC, ease);
             String label = t("tab." + TABS[i]);
             float ls = Math.min(1f, (sw - 37f) / Math.max(1, font.width(label)));
-            text(g, label, sx + 26, ty + 4, a(sel ? TEXT : 0xFFC4C4CA, ease), ls, false);
+            text(g, label, sx + 26, ty + 3, a(sel ? TEXT : 0xFFC4C4CA, ease), ls, false);
         }
     }
 
     private int navY(int i) {
-        return py + 42 + i * 16;
+        return py + 42 + i * 15;
     }
 
     private void renderHeader(GuiGraphics g, double mx, double my, float ease) {
@@ -423,7 +423,7 @@ public class WinVisualsScreen extends Screen {
         if (collapsed) return true;
 
         for (int i = 0; i < TABS.length; i++) {
-            if (inside(mx, my, px + 10, navY(i), SW - 16, 15)) {
+            if (inside(mx, my, px + 10, navY(i), SW - 16, 14)) {
                 selectTab(i);
                 return true;
             }
@@ -678,6 +678,15 @@ public class WinVisualsScreen extends Screen {
                 rows.add(slider("moon", "espalpha", 0.15f, 1f, 0.05f, () -> cfg.espAlpha, v -> cfg.espAlpha = v, Fmt.PERCENT));
                 rows.add(slider("expand", "espsize", 0.8f, 1.6f, 0.05f, () -> cfg.espSize, v -> cfg.espSize = v, Fmt.PERCENT));
                 rows.add(toggle("monitor", "targethud", () -> cfg.targetHud, v -> cfg.targetHud = v));
+            }
+            case "hud" -> {
+                rows.add(toggle("cube", "armorhud", () -> cfg.armorHud, v -> cfg.armorHud = v));
+                rows.add(toggle("monitor", "targethud", () -> cfg.targetHud, v -> cfg.targetHud = v));
+                rows.add(toggle("grid", "keystrokes", () -> cfg.keystrokes, v -> cfg.keystrokes = v));
+                rows.add(toggle("sparkle", "potionhud", () -> cfg.potionHud, v -> cfg.potionHud = v));
+                rows.add(toggle("burst", "combathud", () -> cfg.combatHud, v -> cfg.combatHud = v));
+                rows.add(toggle("star", "itemhud", () -> cfg.itemHud, v -> cfg.itemHud = v));
+                rows.add(toggle("ring", "damageind", () -> cfg.damageIndicator, v -> cfg.damageIndicator = v));
             }
             case "particles" -> {
                 rows.add(choice("palette", "mode", ColorMode.values(), () -> cfg.colorMode, v -> cfg.colorMode = v, "mode"));

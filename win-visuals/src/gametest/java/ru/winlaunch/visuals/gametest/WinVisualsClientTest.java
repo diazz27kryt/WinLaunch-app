@@ -112,6 +112,39 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         context.waitTicks(60);
     }
 
+    /** All HUD panels with real armour, items and effects, then real damage from a known side. */
+    private static void checkHuds(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
+        check("combat-hud-counted-real-hits", ru.winlaunch.visuals.Huds.hits() >= 2);
+        world.getServer().runCommand("item replace entity @p armor.head with minecraft:diamond_helmet[damage=100]");
+        world.getServer().runCommand("item replace entity @p armor.chest with minecraft:iron_chestplate[damage=200]");
+        world.getServer().runCommand("item replace entity @p weapon.mainhand with minecraft:diamond_sword[damage=40]");
+        world.getServer().runCommand("effect give @p minecraft:speed 120 1");
+        world.getServer().runCommand("gamemode survival @p");
+        context.waitTicks(40);
+        cfg.armorHud = true;
+        cfg.potionHud = true;
+        cfg.keystrokes = true;
+        cfg.combatHud = true;
+        cfg.itemHud = true;
+        cfg.damageIndicator = true;
+        long panels = ru.winlaunch.visuals.Huds.panels();
+        context.waitTicks(10);
+        check("hud-panels-drawn", ru.winlaunch.visuals.Huds.panels() > panels);
+        int taken = ru.winlaunch.visuals.Huds.damageTaken();
+        // Damage coming from the player's right side (yaw 0 looks along +Z, so right is -X).
+        world.getServer().runCommand("execute at @p run damage @p 2 minecraft:mob_attack at ~-3 ~ ~");
+        context.waitTicks(4);
+        shot(context, "wv_huds");
+        check("damage-indicator-saw-damage", ru.winlaunch.visuals.Huds.damageTaken() > taken);
+        world.getServer().runCommand("gamemode creative @p");
+        cfg.armorHud = false;
+        cfg.potionHud = false;
+        cfg.keystrokes = false;
+        cfg.combatHud = false;
+        cfg.itemHud = false;
+        cfg.damageIndicator = false;
+    }
+
     /** Each trail type alone must create particles. */
     private static void checkTrails(ClientGameTestContext context, VisualsConfig cfg) {
         cfg.trails = true;
@@ -277,6 +310,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             cfg.cosmeticHalo = false;
             cfg.cosmeticWings = false;
             checkCombat(context, world, cfg);
+            checkHuds(context, world, cfg);
             checkTrails(context, cfg);
             checkKillModes(context, world, cfg);
             checkLimit(context, cfg);

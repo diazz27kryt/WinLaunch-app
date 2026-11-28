@@ -157,6 +157,14 @@ public class VisualsConfig {
     public float espAlpha = 0.85f;
     public float espSize = 1.0f;
 
+    /** Optional HUD panels, all off by default (some servers restrict them). */
+    public boolean armorHud = false;
+    public boolean potionHud = false;
+    public boolean keystrokes = false;
+    public boolean combatHud = false;
+    public boolean itemHud = false;
+    public boolean damageIndicator = false;
+
     /** Animated effect where an entity you hit has died. */
     public boolean killEffects = true;
     public KillMode killMode = KillMode.EXPLOSION;

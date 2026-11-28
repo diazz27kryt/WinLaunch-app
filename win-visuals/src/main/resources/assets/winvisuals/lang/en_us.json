@@ -272,5 +272,19 @@
   "winvisuals.gui.tab.kill": "Kills",
   "winvisuals.gui.tabdesc.kill": "Kill effects",
   "winvisuals.gui.tab.target": "Target",
-  "winvisuals.gui.tabdesc.target": "Selected target highlight"
+  "winvisuals.gui.tabdesc.target": "Selected target highlight",
+  "winvisuals.gui.opt.armorhud": "Armor HUD",
+  "winvisuals.gui.desc.armorhud": "Worn armour durability",
+  "winvisuals.gui.opt.keystrokes": "Keystrokes",
+  "winvisuals.gui.desc.keystrokes": "Pressed keys and buttons",
+  "winvisuals.gui.opt.potionhud": "Potion HUD",
+  "winvisuals.gui.desc.potionhud": "Active effects",
+  "winvisuals.gui.opt.combathud": "Combat HUD",
+  "winvisuals.gui.desc.combathud": "Hits, kills, damage taken",
+  "winvisuals.gui.opt.itemhud": "Item HUD",
+  "winvisuals.gui.desc.itemhud": "Held item",
+  "winvisuals.gui.opt.damageind": "Damage indicator",
+  "winvisuals.gui.desc.damageind": "Where damage came from",
+  "winvisuals.gui.tab.hud": "HUD",
+  "winvisuals.gui.tabdesc.hud": "On-screen panels"
 }

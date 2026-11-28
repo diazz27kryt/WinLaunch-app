@@ -105,6 +105,7 @@ public class WinVisuals implements ClientModInitializer {
             VisualsConfig cfg = VisualsConfig.get();
             if (!cfg.enabled || client.player == null || client.screen != null) return;
             CombatTracker.renderHud(gui, client, cfg);
+            Huds.render(gui, client, cfg);
         });
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
@@ -119,6 +120,7 @@ public class WinVisuals implements ClientModInitializer {
                     HitEffects.hit(level, entity, crit);
                 }
                 CombatTracker.onAttack(level, entity);
+                if (entity instanceof net.minecraft.world.entity.LivingEntity) Huds.countHit();
             }
             return InteractionResult.PASS;
         });
@@ -145,6 +147,7 @@ public class WinVisuals implements ClientModInitializer {
             CombatTracker.clear();
             KillEffects.clear();
             PerfGovernor.reset();
+            Huds.reset();
             return;
         }
         if (level != particleLevel) {
@@ -158,6 +161,7 @@ public class WinVisuals implements ClientModInitializer {
         NightVision.tick(mc, cfg);
         if (!cfg.enabled || mc.isPaused()) return;
 
+        Huds.tick(mc.player, level.getGameTime());
         CombatTracker.tick(mc, level, cfg);
         KillEffects.tick(level);
 

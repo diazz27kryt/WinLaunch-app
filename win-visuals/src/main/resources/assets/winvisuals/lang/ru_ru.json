@@ -272,5 +272,19 @@
   "winvisuals.gui.tab.kill": "Победа",
   "winvisuals.gui.tabdesc.kill": "Эффекты после победы",
   "winvisuals.gui.tab.target": "Цель",
-  "winvisuals.gui.tabdesc.target": "Выделение выбранной цели"
+  "winvisuals.gui.tabdesc.target": "Выделение выбранной цели",
+  "winvisuals.gui.opt.armorhud": "Armor HUD",
+  "winvisuals.gui.desc.armorhud": "Прочность надетой брони",
+  "winvisuals.gui.opt.keystrokes": "Keystrokes",
+  "winvisuals.gui.desc.keystrokes": "Нажатые клавиши и кнопки",
+  "winvisuals.gui.opt.potionhud": "Potion HUD",
+  "winvisuals.gui.desc.potionhud": "Действующие эффекты",
+  "winvisuals.gui.opt.combathud": "Combat HUD",
+  "winvisuals.gui.desc.combathud": "Удары, победы, полученный урон",
+  "winvisuals.gui.opt.itemhud": "Item HUD",
+  "winvisuals.gui.desc.itemhud": "Предмет в руке",
+  "winvisuals.gui.opt.damageind": "Индикатор урона",
+  "winvisuals.gui.desc.damageind": "Откуда пришёл урон",
+  "winvisuals.gui.tab.hud": "HUD",
+  "winvisuals.gui.tabdesc.hud": "Панели на экране"
 }
