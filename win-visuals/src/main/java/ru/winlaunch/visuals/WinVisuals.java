@@ -97,7 +97,11 @@ public class WinVisuals implements ClientModInitializer {
             Minecraft mc = Minecraft.getInstance();
             if (cfg.enabled && world.isClientSide() && player == mc.player && world instanceof ClientLevel level) {
                 if (cfg.hitEffects) {
-                    Effects.hit(level, entity);
+                    boolean crit = entity instanceof net.minecraft.world.entity.LivingEntity
+                        && player.fallDistance > 0 && !player.onGround() && !player.onClimbable() && !player.isInWater()
+                        && !player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) && !player.isPassenger()
+                        && !player.isSprinting();
+                    HitEffects.hit(level, entity, crit);
                 }
                 CombatTracker.onAttack(level, entity);
             }
@@ -168,7 +172,7 @@ public class WinVisuals implements ClientModInitializer {
             boolean elytra = cfg.trailElytra && p.isFallFlying();
             boolean sprintOk = !cfg.trailOnlySprint || p.isSprinting() || elytra;
             if ((moving && sprintOk) || elytra) {
-                Effects.trail(level, p, dx, dz);
+                TrailEffects.tick(level, p, dx, dz);
             }
         }
 

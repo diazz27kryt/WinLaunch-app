@@ -20,7 +20,8 @@ import ru.winlaunch.visuals.VisualsConfig.PerfMode;
 public final class PerfGovernor {
     public static final int MAX_LEVEL = 3;
     private static final float[] SCALE = {1f, 0.6f, 0.35f, 0.15f};
-    private static final int[] CAP = {240, 150, 90, 45};
+    /** Share of cfg.maxParticles that may be alive at each quality level. */
+    private static final float[] CAP = {1f, 0.62f, 0.38f, 0.19f};
 
     private static int level = 0;
     private static float fps = 0f;
@@ -75,10 +76,17 @@ public final class PerfGovernor {
     /** Asks whether one more decorative particle may be created right now. */
     public static boolean allowParticle(RandomSource random) {
         VisualsConfig cfg = VisualsConfig.get();
+        // The hard cap of the menu always applies, whatever the performance mode is.
+        if (activeParticles >= cfg.maxParticles) return false;
         if (!active(cfg)) return true;
         int l = Math.max(0, Math.min(MAX_LEVEL, Math.max(level, floorLevel(cfg))));
-        if (activeParticles >= CAP[l]) return false;
+        if (activeParticles >= Math.max(20, (int) (cfg.maxParticles * CAP[l]))) return false;
         return l == 0 || random.nextFloat() < SCALE[l];
+    }
+
+    /** Own particles alive right now (for the menu). */
+    public static int particles() {
+        return activeParticles;
     }
 
     public static void particleSpawned() {

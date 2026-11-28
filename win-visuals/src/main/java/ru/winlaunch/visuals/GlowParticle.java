@@ -14,7 +14,8 @@ import net.minecraft.resources.Identifier;
  */
 public final class GlowParticle extends SingleQuadParticle {
     public enum Shape {
-        STAR("star"), SPARKLE("sparkle"), GLOW("glow"), RING("ring");
+        STAR("star"), SPARKLE("sparkle"), GLOW("glow"), RING("ring"),
+        HEART("heart"), CRYSTAL("crystal"), SNOWFLAKE("snowflake"), BOLT("bolt"), FLAME("flame"), SMOKE("smoke"), CROSS("cross");
 
         private final Identifier id;
 
@@ -32,27 +33,31 @@ public final class GlowParticle extends SingleQuadParticle {
     private final float baseSize;
     private final float baseAlpha;
     private final float spin;
+    private final float fade;
     private final float phase;
     private boolean counted = true;
 
     private GlowParticle(ClientLevel level, Shape shape, TextureAtlasSprite sprite, double x, double y, double z,
-                         int rgb, float size, int life, float alpha) {
+                         int rgb, float size, int life, float alpha, float gravity, float friction, float fade) {
         super(level, x, y, z, sprite);
         this.shape = shape;
         this.baseSize = size;
         this.baseAlpha = alpha;
         this.lifetime = Math.max(2, life);
         this.hasPhysics = false;
-        this.gravity = 0f;
-        this.friction = 0.88f;
+        this.gravity = gravity;
+        this.friction = friction;
+        this.fade = fade;
         this.xd = 0;
         this.yd = 0;
         this.zd = 0;
         this.quadSize = size;
         this.phase = level.random.nextFloat() * 6.2832f;
-        boolean spins = shape == Shape.STAR || shape == Shape.SPARKLE;
-        this.spin = spins ? (level.random.nextFloat() - 0.5f) * 0.25f : 0f;
-        this.roll = spins ? phase : 0f;
+        boolean spins = shape == Shape.STAR || shape == Shape.SPARKLE || shape == Shape.CROSS
+            || shape == Shape.CRYSTAL || shape == Shape.SNOWFLAKE;
+        this.spin = spins ? (level.random.nextFloat() - 0.5f) * (shape == Shape.SPARKLE || shape == Shape.STAR ? 0.25f : 0.12f) : 0f;
+        // Bolts keep a random fixed angle so a burst of them looks like scattered sparks.
+        this.roll = spins ? phase : (shape == Shape.BOLT ? phase : 0f);
         this.oRoll = this.roll;
         setColor(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);
         setAlpha(alpha);
@@ -61,14 +66,28 @@ public final class GlowParticle extends SingleQuadParticle {
     /** Spawns one particle. {@code size} is half of the quad width in blocks. */
     public static void spawn(ClientLevel level, Shape shape, double x, double y, double z,
                              double vx, double vy, double vz, int rgb, float size, int life, float alpha) {
+        spawn(level, shape, x, y, z, vx, vy, vz, rgb, size, life, alpha, 0f, 0.88f, 1.8f);
+    }
+
+    /**
+     * Spawns one particle with its own physics. {@code gravity} is like vanilla (negative rises), {@code friction}
+     * the share of the speed kept each tick and {@code fade} how fast the alpha drops towards the end of the life.
+     * The global size, speed and lifetime of the menu are applied here.
+     */
+    public static void spawn(ClientLevel level, Shape shape, double x, double y, double z,
+                             double vx, double vy, double vz, int rgb, float size, int life, float alpha,
+                             float gravity, float friction, float fade) {
         // Rings are few and cheap; everything else is thinned out when the game is struggling.
         if (shape != Shape.RING && !PerfGovernor.allowParticle(level.random)) return;
+        VisualsConfig cfg = VisualsConfig.get();
+        if (shape != Shape.RING) size *= cfg.particleSize;
+        life = Math.max(2, Math.round(life * cfg.particleLifetime));
         Minecraft mc = Minecraft.getInstance();
         TextureAtlasSprite sprite = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES).getSprite(shape.id);
-        GlowParticle particle = new GlowParticle(level, shape, sprite, x, y, z, rgb, size, life, alpha);
-        particle.xd = vx;
-        particle.yd = vy;
-        particle.zd = vz;
+        GlowParticle particle = new GlowParticle(level, shape, sprite, x, y, z, rgb, size, life, alpha, gravity, friction, fade);
+        particle.xd = vx * cfg.particleSpeed;
+        particle.yd = vy * cfg.particleSpeed;
+        particle.zd = vz * cfg.particleSpeed;
         mc.particleEngine.add(particle);
         PerfGovernor.particleSpawned();
     }
@@ -84,7 +103,7 @@ public final class GlowParticle extends SingleQuadParticle {
         roll += spin;
         float left = 1f - (float) age / lifetime;
         // Hold the brightness, then fade out smoothly.
-        setAlpha(baseAlpha * Math.max(0f, Math.min(1f, left * 1.8f)));
+        setAlpha(baseAlpha * (shape == Shape.SMOKE ? 0.55f : 1f) * Math.max(0f, Math.min(1f, left * fade)));
     }
 
     @Override
@@ -97,6 +116,14 @@ public final class GlowParticle extends SingleQuadParticle {
             }
             case GLOW:
                 return baseSize * (1f - 0.75f * k);
+            case SMOKE:
+                return baseSize * (0.6f + 0.9f * k);
+            case FLAME:
+                return baseSize * (1f - 0.7f * k);
+            case HEART: {
+                float pop = Math.min(1f, (age + partialTick) / 4f);
+                return baseSize * pop * (1f + 0.08f * (float) Math.sin((age + partialTick) * 0.5f + phase)) * (1f - 0.35f * k);
+            }
             default: {
                 float pop = Math.min(1f, (age + partialTick) / 3f);
                 float twinkle = 0.85f + 0.15f * (float) Math.sin((age + partialTick) * 0.9f + phase);

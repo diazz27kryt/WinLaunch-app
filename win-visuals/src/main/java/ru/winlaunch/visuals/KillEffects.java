@@ -302,7 +302,7 @@ public final class KillEffects {
     private static void glow(Scene s, Shape shape, double x, double y, double z, double vx, double vy, double vz,
                              int rgb, float offset, float size, int life, float alpha) {
         GlowParticle.spawn(s.level, shape, x, y, z, vx, vy, vz, tint(s, rgb, offset),
-            size * VisualsConfig.get().particleSize, life, alpha);
+            size, life, alpha);
     }
 
     private static int tint(Scene s, int natural, float offset) {
