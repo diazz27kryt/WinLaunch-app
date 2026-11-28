@@ -2,10 +2,12 @@
 
 Клиентский Fabric-мод для Minecraft 1.21.1 (только косметика, ничего не влияет на геймплей):
 
-- **Трейлы**: цветной шлейф за игроком при движении (радуга / один цвет / пульс), в том числе при полёте на элитрах.
-- **Эффекты ударов**: взрыв цветных частиц и крит-искр в точке попадания.
-- **Эффекты прыжка**: расширяющееся кольцо под ногами.
-- **Эффекты приземления**: кольцо и облачко пыли после падения с высоты.
+- **Трейлы**: лента, орбита, искры, комета или дождь за игроком при движении/элитрах.
+- **Цвета**: радуга, один цвет, пульс и градиенты fire / ice / toxic / gold / void / ocean.
+- **Эффекты ударов**: burst, shockwave, crit storm, soul steal и explosion в точке попадания.
+- **Эффекты прыжка и приземления**: расширяющиеся кольца и облачко пыли.
+- **Kill-эффекты**: луч, восхождение, вспышка или риппл после убийства цели ближнего боя.
+- **Target-маркер**: короткий клиентский маркер последней атакованной цели без ESP/сквозь стены.
 
 ## Сборка
 
@@ -20,9 +22,12 @@ gradle wrapper --gradle-version 8.10
 
 ## Настройка
 
-Меню настроек открывается на **Right Shift** (клавиша меняется в настройках управления; повторное нажатие закрывает). Вкладки: Общее, Цвета, Трейлы, Удары, Прыжки. Всё сохраняется в `config/winvisuals.json`:
-`colorMode` (RAINBOW / SOLID / PULSE), `color`, `colorSpeed`, `particleSize`, `trails`, `trailDensity`,
-`trailOnlySprint`, `hitEffects`, `hitParticles`, `jumpEffects`, `landingEffects`, `showOthers` и т.д.
+Меню настроек открывается на **Right Shift** (клавиша меняется в настройках управления; повторное нажатие закрывает). Вкладки: Общее, Цвета, Трейлы, Удары, Прыжки, Убийства, Цель. Всё сохраняется в `config/winvisuals.json`:
+`colorMode` (RAINBOW / SOLID / PULSE / FIRE / ICE / TOXIC / GOLD / VOID / OCEAN), `color`, `colorSpeed`, `particleSize`,
+`trails`, `trailMode` (RIBBON / ORBIT / SPARK / COMET / RAIN), `trailDensity`, `trailOnlySprint`, `trailElytra`,
+`hitEffects`, `hitMode` (BURST / SHOCKWAVE / CRIT_STORM / SOUL_STEAL / EXPLOSION), `hitParticles`,
+`jumpEffects`, `landingEffects`, `killEffects`, `killMode` (RAY / ASCEND / BURST / RIPPLE), `killParticles`,
+`targetEffects`, `targetMode` (MARK / RING / BEAM), `targetSeconds`, `showOthers` и т.д.
 
 ## Вшивание в лаунчер
 

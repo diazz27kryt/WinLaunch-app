@@ -3,7 +3,7 @@
   "id": "winvisuals",
   "version": "${version}",
   "name": "Win Visuals",
-  "description": "Client-side visual effects for WinLaunch: movement trails, hit effects, jump and landing effects. Purely cosmetic.",
+  "description": "Client-side visual effects for WinLaunch: trails, hits, kill and target markers, jump and landing effects. Purely cosmetic.",
   "authors": ["WinLaunch"],
   "license": "MIT",
   "environment": "client",

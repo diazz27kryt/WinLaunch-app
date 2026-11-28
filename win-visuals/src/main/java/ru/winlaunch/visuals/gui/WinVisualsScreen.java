@@ -26,7 +26,7 @@ public class WinVisualsScreen extends Screen {
     private static final int TEXT = 0xFFE8ECF6;
     private static final int TEXT_DIM = 0xFF8A93AB;
 
-    private static final String[] TABS = {"general", "colors", "trails", "hits", "jumps"};
+    private static final String[] TABS = {"general", "colors", "trails", "hits", "jumps", "kills", "target"};
     private static final int[] PRESETS = {
         0x55AAFF, 0x9B6BFF, 0xFF5FA2, 0xFF5555, 0xFFA03C, 0xFFE14D, 0x55FF8A, 0xFFFFFF
     };
@@ -184,26 +184,38 @@ public class WinVisualsScreen extends Screen {
                 rows.add(slider("size", 0.3f, 3f, 0.1f, () -> cfg.particleSize, v -> cfg.particleSize = v, true));
             }
             case "colors" -> {
-                rows.add(modes());
+                rows.add(colorModes());
                 rows.add(swatches());
                 rows.add(slider("speed", 0.1f, 5f, 0.1f, () -> cfg.colorSpeed, v -> cfg.colorSpeed = v, true));
                 rows.add(preview());
             }
             case "trails" -> {
+                rows.add(enumModes("trailmode", () -> cfg.trailMode, v -> cfg.trailMode = v));
                 rows.add(toggle("trails", () -> cfg.trails, v -> cfg.trails = v));
-                rows.add(slider("density", 0, 10, 1, () -> (float) cfg.trailDensity, v -> cfg.trailDensity = Math.round(v), false));
+                rows.add(slider("density", 0, 20, 1, () -> (float) cfg.trailDensity, v -> cfg.trailDensity = Math.round(v), false));
                 rows.add(toggle("sprint", () -> cfg.trailOnlySprint, v -> cfg.trailOnlySprint = v));
                 rows.add(toggle("elytra", () -> cfg.trailElytra, v -> cfg.trailElytra = v));
             }
             case "hits" -> {
                 rows.add(toggle("hits", () -> cfg.hitEffects, v -> cfg.hitEffects = v));
-                rows.add(slider("amount", 0, 80, 1, () -> (float) cfg.hitParticles, v -> cfg.hitParticles = Math.round(v), false));
+                rows.add(enumModes("hitmode", () -> cfg.hitMode, v -> cfg.hitMode = v));
+                rows.add(slider("amount", 0, 120, 1, () -> (float) cfg.hitParticles, v -> cfg.hitParticles = Math.round(v), false));
             }
             case "jumps" -> {
                 rows.add(toggle("jump", () -> cfg.jumpEffects, v -> cfg.jumpEffects = v));
                 rows.add(slider("amount", 0, 60, 1, () -> (float) cfg.jumpParticles, v -> cfg.jumpParticles = Math.round(v), false));
                 rows.add(toggle("landing", () -> cfg.landingEffects, v -> cfg.landingEffects = v));
                 rows.add(slider("amount", 0, 60, 1, () -> (float) cfg.landingParticles, v -> cfg.landingParticles = Math.round(v), false));
+            }
+            case "kills" -> {
+                rows.add(toggle("kills", () -> cfg.killEffects, v -> cfg.killEffects = v));
+                rows.add(enumModes("killmode", () -> cfg.killMode, v -> cfg.killMode = v));
+                rows.add(slider("killamount", 0, 120, 1, () -> (float) cfg.killParticles, v -> cfg.killParticles = Math.round(v), false));
+            }
+            case "target" -> {
+                rows.add(toggle("target", () -> cfg.targetEffects, v -> cfg.targetEffects = v));
+                rows.add(enumModes("targetmode", () -> cfg.targetMode, v -> cfg.targetMode = v));
+                rows.add(slider("targettime", 0.5f, 10f, 0.5f, () -> cfg.targetSeconds, v -> cfg.targetSeconds = v, true));
             }
             default -> { }
         }
@@ -288,29 +300,69 @@ public class WinVisualsScreen extends Screen {
         };
     }
 
-    private Row modes() {
+    private <E extends Enum<E>> Row enumModes(String prefix, Supplier<E> get, Consumer<E> set) {
         return new Row(24) {
             @Override
             void render(GuiGraphics g, int x, int y, int w, int mx, int my, float alpha) {
-                ColorMode[] all = ColorMode.values();
+                E[] all = get.get().getDeclaringClass().getEnumConstants();
                 int cw = (w - 6 * (all.length - 1)) / all.length;
                 for (int i = 0; i < all.length; i++) {
                     int bx = x + i * (cw + 6);
-                    boolean sel = cfg.colorMode == all[i];
+                    boolean sel = get.get() == all[i];
                     boolean hov = inside(mx, my, bx, y, cw, h);
                     rrect(g, bx, y, cw, h, 4,
                         a(sel ? ((accent(0f) & 0xFFFFFF) | 0x66000000) : (hov ? 0x2CFFFFFF : 0x1AFFFFFF), alpha));
-                    String s = t("mode." + all[i].name().toLowerCase());
+                    String s = t(prefix + "." + all[i].name().toLowerCase(java.util.Locale.ROOT));
                     g.drawString(font, s, bx + (cw - font.width(s)) / 2, y + 8, a(sel ? TEXT : TEXT_DIM, alpha), false);
                 }
             }
 
             @Override
             boolean click(int x, int y, int w, double mx, double my) {
-                ColorMode[] all = ColorMode.values();
+                E[] all = get.get().getDeclaringClass().getEnumConstants();
                 int cw = (w - 6 * (all.length - 1)) / all.length;
                 for (int i = 0; i < all.length; i++) {
                     if (inside(mx, my, x + i * (cw + 6), y, cw, h)) {
+                        set.accept(all[i]);
+                        cfg.save();
+                        return true;
+                    }
+                }
+                return false;
+            }
+        };
+    }
+
+    private Row colorModes() {
+        return new Row(48) {
+            private static final int PER_ROW = 5;
+
+            @Override
+            void render(GuiGraphics g, int x, int y, int w, int mx, int my, float alpha) {
+                ColorMode[] all = ColorMode.values();
+                int cw = (w - 6 * (PER_ROW - 1)) / PER_ROW;
+                for (int i = 0; i < all.length; i++) {
+                    int row = i / PER_ROW;
+                    int col = i % PER_ROW;
+                    int bx = x + col * (cw + 6);
+                    int by = y + row * 26;
+                    boolean sel = cfg.colorMode == all[i];
+                    boolean hov = inside(mx, my, bx, by, cw, 20);
+                    rrect(g, bx, by, cw, 20, 4,
+                        a(sel ? ((accent(0f) & 0xFFFFFF) | 0x66000000) : (hov ? 0x2CFFFFFF : 0x1AFFFFFF), alpha));
+                    String s = t("mode." + all[i].name().toLowerCase(java.util.Locale.ROOT));
+                    g.drawString(font, s, bx + (cw - font.width(s)) / 2, by + 6, a(sel ? TEXT : TEXT_DIM, alpha), false);
+                }
+            }
+
+            @Override
+            boolean click(int x, int y, int w, double mx, double my) {
+                ColorMode[] all = ColorMode.values();
+                int cw = (w - 6 * (PER_ROW - 1)) / PER_ROW;
+                for (int i = 0; i < all.length; i++) {
+                    int row = i / PER_ROW;
+                    int col = i % PER_ROW;
+                    if (inside(mx, my, x + col * (cw + 6), y + row * 26, cw, 20)) {
                         cfg.colorMode = all[i];
                         cfg.save();
                         return true;

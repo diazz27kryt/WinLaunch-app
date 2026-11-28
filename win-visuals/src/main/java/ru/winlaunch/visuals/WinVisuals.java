@@ -9,13 +9,16 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
-import ru.winlaunch.visuals.gui.WinVisualsScreen;
 import org.slf4j.LoggerFactory;
+import ru.winlaunch.visuals.gui.WinVisualsScreen;
 
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
@@ -36,7 +39,33 @@ public class WinVisuals implements ClientModInitializer {
         boolean hasPos = false;
     }
 
+    private static final class HitTrack {
+        final Entity entity;
+        final long hitTick;
+
+        HitTrack(Entity entity, long hitTick) {
+            this.entity = entity;
+            this.hitTick = hitTick;
+        }
+    }
+
+    private static final class TargetTrack {
+        final Entity entity;
+        final VisualsConfig.TargetMode mode;
+        final long startTick;
+        final long endTick;
+
+        TargetTrack(Entity entity, VisualsConfig.TargetMode mode, long startTick, long endTick) {
+            this.entity = entity;
+            this.mode = mode;
+            this.startTick = startTick;
+            this.endTick = endTick;
+        }
+    }
+
     private final Map<UUID, State> states = new HashMap<>();
+    private final Map<UUID, HitTrack> recentHits = new HashMap<>();
+    private final Map<UUID, TargetTrack> targetMarks = new HashMap<>();
 
     @Override
     public void onInitializeClient() {
@@ -50,9 +79,12 @@ public class WinVisuals implements ClientModInitializer {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             VisualsConfig cfg = VisualsConfig.get();
             Minecraft mc = Minecraft.getInstance();
-            if (cfg.enabled && cfg.hitEffects && world.isClientSide && player == mc.player
-                && world instanceof ClientLevel level) {
+            if (cfg.enabled && world.isClientSide && player == mc.player && world instanceof ClientLevel level) {
                 Effects.hit(level, entity);
+                Effects.targetMark(level, entity, cfg.targetMode);
+                if (cfg.killEffects) {
+                    recentHits.put(entity.getUUID(), new HitTrack(entity, level.getGameTime()));
+                }
             }
             return InteractionResult.PASS;
         });
@@ -68,6 +100,8 @@ public class WinVisuals implements ClientModInitializer {
         ClientLevel level = mc.level;
         if (level == null || mc.player == null) {
             states.clear();
+            recentHits.clear();
+            targetMarks.clear();
             return;
         }
         VisualsConfig cfg = VisualsConfig.get();
@@ -79,6 +113,45 @@ public class WinVisuals implements ClientModInitializer {
         }
         // Drop state of players that left the world.
         states.keySet().removeIf(id -> level.getPlayerByUUID(id) == null);
+
+        processHits(level, cfg);
+        processTargetMarks(level, cfg);
+    }
+
+    private void processHits(ClientLevel level, VisualsConfig cfg) {
+        long now = level.getGameTime();
+        Iterator<Map.Entry<UUID, HitTrack>> it = recentHits.entrySet().iterator();
+        while (it.hasNext()) {
+            HitTrack track = it.next().getValue();
+            boolean dying = track.entity instanceof LivingEntity living && living.isDeadOrDying();
+            if (cfg.killEffects && dying) {
+                Effects.kill(level, track.entity);
+                it.remove();
+                continue;
+            }
+            if (now - track.hitTick > 40 || track.entity.isRemoved()) {
+                it.remove();
+            }
+        }
+    }
+
+    private void processTargetMarks(ClientLevel level, VisualsConfig cfg) {
+        if (!cfg.targetEffects) {
+            targetMarks.clear();
+            return;
+        }
+        long now = level.getGameTime();
+        Iterator<TargetTrack> it = targetMarks.values().iterator();
+        while (it.hasNext()) {
+            TargetTrack track = it.next();
+            if (track.entity.isRemoved() || now > track.endTick) {
+                it.remove();
+                continue;
+            }
+            int age = (int) Math.max(0, now - track.startTick);
+            int maxAge = (int) Math.max(1, track.endTick - track.startTick);
+            Effects.targetTick(level, track.entity, track.mode, age, maxAge);
+        }
     }
 
     private void tickPlayer(ClientLevel level, Player p, VisualsConfig cfg) {
