@@ -134,6 +134,9 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         // Damage coming from the player's right side (yaw 0 looks along +Z, so right is -X).
         world.getServer().runCommand("execute at @p run damage @p 2 minecraft:mob_attack at ~-3 ~ ~");
         context.waitTicks(4);
+        // Advancement pop-ups would cover the potion panel on the screenshot.
+        context.runOnClient(client -> client.getToastManager().clear());
+        context.waitTicks(1);
         shot(context, "wv_huds");
         check("damage-indicator-saw-damage", ru.winlaunch.visuals.Huds.damageTaken() > taken);
         world.getServer().runCommand("gamemode creative @p");

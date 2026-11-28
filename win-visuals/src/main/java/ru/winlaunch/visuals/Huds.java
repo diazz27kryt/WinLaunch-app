@@ -137,7 +137,8 @@ public final class Huds {
 
     private static void keys(GuiGraphics g, Minecraft mc, int accent) {
         int x = 6;
-        int y = g.guiHeight() / 2 - 10;
+        // High enough to stay clear of the chat lines in the lower left corner.
+        int y = Math.max(48, g.guiHeight() / 2 - 48);
         key(g, mc, x + 19, y, 17, "W", mc.options.keyUp.isDown(), accent);
         key(g, mc, x, y + 19, 17, "A", mc.options.keyLeft.isDown(), accent);
         key(g, mc, x + 19, y + 19, 17, "S", mc.options.keyDown.isDown(), accent);
