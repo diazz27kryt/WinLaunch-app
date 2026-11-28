@@ -85,6 +85,11 @@ public class WinVisuals implements ClientModInitializer {
                 if (cfg.killEffects) {
                     recentHits.put(entity.getUUID(), new HitTrack(entity, level.getGameTime()));
                 }
+                if (cfg.targetEffects) {
+                    long start = level.getGameTime();
+                    long end = start + Math.round(cfg.targetSeconds * 20f);
+                    targetMarks.put(entity.getUUID(), new TargetTrack(entity, cfg.targetMode, start, end));
+                }
             }
             return InteractionResult.PASS;
         });
