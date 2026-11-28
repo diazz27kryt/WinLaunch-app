@@ -6,14 +6,13 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import ru.winlaunch.visuals.GlowParticle.Shape;
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
 /**
- * Client-side combat helpers: the Target ESP (particle marker and a small HUD card for the current target)
+ * Client-side combat helpers: the selection of the current target (used by {@link TargetEsp} and the HUD card)
  * and the detection of kills that triggers {@link KillEffects}. Nothing here reads or sends anything to
  * the server, and nothing is drawn through walls.
  */
@@ -92,34 +91,21 @@ public final class CombatTracker {
             target = null;
             shownHealth = -1f;
         }
-        if (target != null && cfg.targetEsp && !target.isInvisible()) {
-            marker(level, target, cfg, now);
-        }
     }
 
-    /** Pulsing ring on the ground and three glowing orbs circling the target. */
-    private static void marker(ClientLevel level, LivingEntity e, VisualsConfig cfg, long t) {
-        float size = cfg.particleSize;
-        double w = Math.max(0.5, e.getBbWidth());
-        double h = e.getBbHeight();
-
-        if (t % 4 == 0) {
-            GlowParticle.spawn(level, Shape.RING, e.getX(), e.getY() + 0.05, e.getZ(), 0, 0, 0,
-                Palette.rgb(t, 0f), (float) (w * 1.15) * (0.7f + 0.3f * size), 8, 0.9f);
+    /** The selected target if the player can actually see it, otherwise null. Shared by the ESP and the card. */
+    public static LivingEntity visibleTarget(Minecraft mc) {
+        LivingEntity e = target;
+        if (e == null || mc.player == null || e.isRemoved() || e.isDeadOrDying() || e.isInvisible()
+            || e.isSpectator() || e.level() != mc.level || !mc.player.hasLineOfSight(e)) {
+            return null;
         }
-        int orbs = cfg.reducedParticles ? 2 : 3;
-        for (int i = 0; i < orbs; i++) {
-            double a = t * 0.22 + i * (Math.PI * 2.0 / orbs);
-            double y = e.getY() + h * (0.5 + 0.45 * Math.sin(t * 0.12 + i * 2.1));
-            GlowParticle.spawn(level, Shape.GLOW,
-                e.getX() + Math.cos(a) * w * 0.95, y, e.getZ() + Math.sin(a) * w * 0.95,
-                0, 0, 0, Palette.rgb(t, i * 0.08f), 0.1f * size, 4, 0.95f);
-        }
+        return e;
     }
 
     /** Small card with name and health bar, placed next to the crosshair. */
     public static void renderHud(GuiGraphics gui, Minecraft mc, VisualsConfig cfg) {
-        LivingEntity e = target;
+        LivingEntity e = visibleTarget(mc);
         if (e == null || !cfg.targetHud || mc.level == null) return;
 
         float max = Math.max(1f, e.getMaxHealth());

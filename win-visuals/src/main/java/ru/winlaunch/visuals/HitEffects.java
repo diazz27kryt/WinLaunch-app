@@ -37,15 +37,15 @@ public final class HitEffects {
         final double rx, rz;
         final float amount;
 
-        Ctx(ClientLevel level, Entity e) {
+        Ctx(ClientLevel level, double x, double y, double z, double height, double width) {
             this.level = level;
             this.r = level.random;
             this.t = level.getGameTime();
-            this.cx = e.getX();
-            this.cy = e.getY() + e.getBbHeight() * 0.55;
-            this.cz = e.getZ();
-            this.h = e.getBbHeight();
-            this.w = Math.max(0.4, e.getBbWidth());
+            this.cx = x;
+            this.cy = y + height * 0.55;
+            this.cz = z;
+            this.h = height;
+            this.w = Math.max(0.4, width);
             Minecraft mc = Minecraft.getInstance();
             double yaw = mc.player == null ? 0.0 : Math.toRadians(mc.player.getYRot());
             this.rx = Math.cos(yaw);
@@ -80,14 +80,20 @@ public final class HitEffects {
         for (HitStyle style : HitStyle.values()) {
             if (!cfg.hitOn(style)) continue;
             if (style == HitStyle.CRIT && !crit) continue;
-            if (c == null) c = new Ctx(level, target);
+            if (c == null) {
+                c = new Ctx(level, target.getX(), target.getY(), target.getZ(), target.getBbHeight(), target.getBbWidth());
+            }
             play(style, c);
         }
     }
 
-    /** Plays one style regardless of the switches (used by the menu preview). */
-    public static void preview(ClientLevel level, Entity target, HitStyle style) {
-        play(style, new Ctx(level, target));
+    /** Plays every enabled style at a point, including CRIT (used by the menu preview). */
+    public static void preview(ClientLevel level, double x, double y, double z) {
+        VisualsConfig cfg = VisualsConfig.get();
+        Ctx c = new Ctx(level, x, y, z, 1.8, 0.6);
+        for (HitStyle style : HitStyle.values()) {
+            if (cfg.hitOn(style)) play(style, c);
+        }
     }
 
     private static void play(HitStyle style, Ctx c) {

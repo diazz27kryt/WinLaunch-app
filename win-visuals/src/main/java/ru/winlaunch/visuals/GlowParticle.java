@@ -77,12 +77,15 @@ public final class GlowParticle extends SingleQuadParticle {
     public static void spawn(ClientLevel level, Shape shape, double x, double y, double z,
                              double vx, double vy, double vz, int rgb, float size, int life, float alpha,
                              float gravity, float friction, float fade) {
+        Minecraft mc = Minecraft.getInstance();
+        VisualsConfig cfg = VisualsConfig.get();
+        // Nothing is created for places too far away to be worth drawing.
+        double far = cfg.effectDistance;
+        if (mc.gameRenderer.getMainCamera().position().distanceToSqr(x, y, z) > far * far) return;
         // Rings are few and cheap; everything else is thinned out when the game is struggling.
         if (shape != Shape.RING && !PerfGovernor.allowParticle(level.random)) return;
-        VisualsConfig cfg = VisualsConfig.get();
         if (shape != Shape.RING) size *= cfg.particleSize;
         life = Math.max(2, Math.round(life * cfg.particleLifetime));
-        Minecraft mc = Minecraft.getInstance();
         TextureAtlasSprite sprite = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES).getSprite(shape.id);
         GlowParticle particle = new GlowParticle(level, shape, sprite, x, y, z, rgb, size, life, alpha, gravity, friction, fade);
         particle.xd = vx * cfg.particleSpeed;

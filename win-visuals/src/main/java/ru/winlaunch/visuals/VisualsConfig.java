@@ -88,6 +88,8 @@ public class VisualsConfig {
     public float particleDensity = 1.0f;
     /** Master intensity of all effects: scales how many particles each effect creates. */
     public float effectIntensity = 1.0f;
+    /** Effects farther than this from the camera are not created, in blocks. */
+    public int effectDistance = 48;
     /** Hard cap of the particles of this mod alive at the same time. */
     public int maxParticles = 300;
 
@@ -191,11 +193,7 @@ public class VisualsConfig {
             WinVisuals.LOGGER.warn("Could not read winvisuals.json, using defaults", e);
         }
         VisualsConfig cfg = new VisualsConfig();
-        if (isAndroid()) {
-            // Phones and tablets: fewer particles by default.
-            cfg.effectIntensity = 0.6f;
-            cfg.maxParticles = 160;
-        }
+        cfg.applyDeviceDefaults();
         cfg.sanitize();
         cfg.save();
         return cfg;
@@ -284,6 +282,7 @@ public class VisualsConfig {
         particleLifetime = Math.max(0.4f, Math.min(particleLifetime, 3f));
         particleDensity = Math.max(0.25f, Math.min(particleDensity, 3f));
         effectIntensity = Math.max(0.2f, Math.min(effectIntensity, 2f));
+        effectDistance = Math.max(16, Math.min(effectDistance, 96));
         maxParticles = Math.max(40, Math.min(maxParticles, 1000));
         hitSize = Math.max(0.4f, Math.min(hitSize, 3f));
         hitDuration = Math.max(0.4f, Math.min(hitDuration, 3f));
@@ -318,7 +317,16 @@ public class VisualsConfig {
                 // public fields only, cannot happen
             }
         }
+        applyDeviceDefaults();
         sanitize();
+    }
+
+    /** Phones and tablets: fewer and closer particles by default. */
+    private void applyDeviceDefaults() {
+        if (!isAndroid()) return;
+        effectIntensity = 0.6f;
+        maxParticles = 160;
+        effectDistance = 32;
     }
 
     public void save() {

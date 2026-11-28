@@ -44,6 +44,8 @@ public class WinVisuals implements ClientModInitializer {
 
     private final Map<UUID, State> states = new HashMap<>();
 
+    private ClientLevel particleLevel;
+
     @Override
     public void onInitializeClient() {
         VisualsConfig.get();
@@ -98,7 +100,7 @@ public class WinVisuals implements ClientModInitializer {
             if (cfg.enabled && world.isClientSide() && player == mc.player && world instanceof ClientLevel level) {
                 if (cfg.hitEffects) {
                     boolean crit = entity instanceof net.minecraft.world.entity.LivingEntity
-                        && player.fallDistance > 0 && !player.onGround() && !player.onClimbable() && !player.isInWater()
+                        && player.getAttackStrengthScale(0.5f) > 0.9f && player.fallDistance > 0 && !player.onGround() && !player.onClimbable() && !player.isInWater()
                         && !player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) && !player.isPassenger()
                         && !player.isSprinting();
                     HitEffects.hit(level, entity, crit);
@@ -131,6 +133,12 @@ public class WinVisuals implements ClientModInitializer {
             KillEffects.clear();
             PerfGovernor.reset();
             return;
+        }
+        if (level != particleLevel) {
+            particleLevel = level;
+            PerfGovernor.clearParticles();
+            states.clear();
+            CombatTracker.clear();
         }
         VisualsConfig cfg = VisualsConfig.get();
         GameTuner.tickOnce(mc, cfg);

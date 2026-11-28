@@ -89,7 +89,20 @@ public final class PerfGovernor {
         return activeParticles;
     }
 
+    /** The game dropped all particles (dimension change): forget them, otherwise the cap would stay full. */
+    public static void clearParticles() {
+        activeParticles = 0;
+    }
+
+    private static long spawnedTotal = 0;
+
+    /** Particles created since start (used by the game test). */
+    public static long spawnedTotal() {
+        return spawnedTotal;
+    }
+
     public static void particleSpawned() {
+        spawnedTotal++;
         activeParticles++;
     }
 
