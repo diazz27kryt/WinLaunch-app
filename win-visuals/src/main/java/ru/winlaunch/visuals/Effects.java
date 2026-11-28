@@ -21,7 +21,8 @@ public final class Effects {
             case SPARK -> spark(level, p, dx, dz, cfg);
             case COMET -> comet(level, p, dx, dz, cfg);
             case RAIN -> rain(level, p, cfg);
-            case RIBBON -> default -> ribbon(level, p, dx, dz, cfg);
+            case RIBBON -> ribbon(level, p, dx, dz, cfg);
+            default -> ribbon(level, p, dx, dz, cfg);
         }
     }
 
@@ -155,7 +156,11 @@ public final class Effects {
                     if (i % 11 == 0) level.addParticle(ParticleTypes.DRAGON_BREATH, c.x, c.y, c.z, vx * 0.25, vy * 0.25, vz * 0.25);
                 }
             }
-            case BURST -> default -> {
+            case BURST -> {
+                dustBurst(level, c, count, t, 1.0);
+                sparks(level, c, Math.max(4, count / 4), t, 0.85);
+            }
+            default -> {
                 dustBurst(level, c, count, t, 1.0);
                 sparks(level, c, Math.max(4, count / 4), t, 0.85);
             }
@@ -209,7 +214,7 @@ public final class Effects {
                 }
                 sparks(level, center(target), Math.max(6, count / 3), t, 0.8);
             }
-            case BURST -> default -> {
+            case BURST -> {
                 Vec3 c = center(target);
                 dustBurst(level, c, count, t, 1.45);
                 sparks(level, c, Math.max(8, count / 2), t, 1.0);
@@ -218,6 +223,11 @@ public final class Effects {
                         (level.random.nextDouble() - 0.5) * 0.35, 0.25 + level.random.nextDouble() * 0.45,
                         (level.random.nextDouble() - 0.5) * 0.35);
                 }
+            }
+            default -> {
+                Vec3 c = center(target);
+                dustBurst(level, c, count, t, 1.45);
+                sparks(level, c, Math.max(8, count / 2), t, 1.0);
             }
         }
     }
@@ -230,7 +240,11 @@ public final class Effects {
         switch (mode) {
             case RING -> ringWave(level, target, 22, t, 0.45, 1.0, 0.08);
             case BEAM -> beam(level, target, 18, t);
-            case MARK -> default -> {
+            case MARK -> {
+                ringWave(level, target, 14, t, 0.32, 0.8, 0.05);
+                sparks(level, center(target), 6, t, 0.45);
+            }
+            default -> {
                 ringWave(level, target, 14, t, 0.32, 0.8, 0.05);
                 sparks(level, center(target), 6, t, 0.45);
             }
@@ -250,7 +264,17 @@ public final class Effects {
                 }
             }
             case BEAM -> beam(level, target, density + 1, t);
-            case MARK -> default -> {
+            case MARK -> {
+                for (int i = 0; i < density; i++) {
+                    double a = age * 0.22 + TAU * i / density;
+                    double radius = 0.5 + 0.08 * Math.sin(age * 0.18);
+                    double x = target.getX() + Math.cos(a) * radius;
+                    double z = target.getZ() + Math.sin(a) * radius;
+                    double y = target.getY() + 0.25 + target.getBbHeight() * (i / (float) density);
+                    level.addParticle(Palette.dust(t, i / (float) density), x, y, z, 0, 0.02, 0);
+                }
+            }
+            default -> {
                 for (int i = 0; i < density; i++) {
                     double a = age * 0.22 + TAU * i / density;
                     double radius = 0.5 + 0.08 * Math.sin(age * 0.18);

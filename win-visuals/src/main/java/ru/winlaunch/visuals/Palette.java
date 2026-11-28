@@ -43,7 +43,10 @@ public final class Palette {
             case OCEAN -> {
                 return hsb(0.52f + 0.16f * w, 0.85f, 1.0f);
             }
-            case RAINBOW -> default -> {
+            case RAINBOW -> {
+                return Color.HSBtoRGB(t % 1.0f, 0.75f, 1.0f) & 0xFFFFFF;
+            }
+            default -> {
                 return Color.HSBtoRGB(t % 1.0f, 0.75f, 1.0f) & 0xFFFFFF;
             }
         }
