@@ -113,8 +113,8 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             context.waitTicks(10);
             context.runOnClient(client -> {
                 ru.winlaunch.visuals.Effects.landing(client.level, client.player);
-                ru.winlaunch.visuals.Effects.hit(client.level, client.player);
-                ru.winlaunch.visuals.Effects.trail(client.level, client.player, 1.5, 0.0);
+                ru.winlaunch.visuals.HitEffects.hit(client.level, client.player, false);
+                ru.winlaunch.visuals.TrailEffects.tick(client.level, client.player, 1.5, 0.0);
             });
             context.waitTicks(4);
             shot(context, "wv_particles");

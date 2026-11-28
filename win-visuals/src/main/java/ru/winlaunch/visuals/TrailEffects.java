@@ -62,6 +62,10 @@ public final class TrailEffects {
             GlowParticle.spawn(level, shape, x, y, z, vx, vy, vz, rgb, size * cfg.trailSize,
                 Math.max(2, Math.round(life * cfg.trailLength)), alpha, gravity, friction, 1.8f * cfg.trailFade);
         }
+
+        void p(Shape shape, double x, double y, double z, double vx, double vy, double vz, int rgb, float size, int life) {
+            p(shape, x, y, z, vx, vy, vz, rgb, size, life, 1f, 0f, 0.88f);
+        }
     }
 
     /** Called once per client tick for every player that should leave a trail. */
