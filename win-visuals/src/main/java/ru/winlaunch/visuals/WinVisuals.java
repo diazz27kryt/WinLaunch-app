@@ -5,6 +5,11 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.network.chat.Component;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import ru.winlaunch.visuals.cosmetic.CosmeticsLayer;
@@ -57,6 +62,14 @@ public class WinVisuals implements ClientModInitializer {
             "key.winvisuals.nightvision", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+
+        // Touch screens have no Right Shift: the pause menu gets a button that opens the same screen.
+        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+            if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) {
+                Screens.getButtons(screen).add(Button.builder(Component.literal("WinVisuals"),
+                    b -> client.setScreen(new WinVisualsScreen())).bounds(6, 6, 90, 20).build());
+            }
+        });
 
         // Frame counter for the adaptive quality control, plus the optional FPS label.
         HudRenderCallback.EVENT.register((gui, tickDelta) -> {

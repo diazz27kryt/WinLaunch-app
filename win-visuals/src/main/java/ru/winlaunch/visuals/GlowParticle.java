@@ -83,7 +83,7 @@ public final class GlowParticle extends SingleQuadParticle {
         double far = cfg.effectDistance;
         if (mc.gameRenderer.getMainCamera().position().distanceToSqr(x, y, z) > far * far) return;
         // Rings are few and cheap; everything else is thinned out when the game is struggling.
-        if (shape != Shape.RING && !PerfGovernor.allowParticle(level.random)) return;
+        if (shape == Shape.RING ? PerfGovernor.particles() >= cfg.maxParticles : !PerfGovernor.allowParticle(level.random)) return;
         if (shape != Shape.RING) size *= cfg.particleSize;
         life = Math.max(2, Math.round(life * cfg.particleLifetime));
         TextureAtlasSprite sprite = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES).getSprite(shape.id);

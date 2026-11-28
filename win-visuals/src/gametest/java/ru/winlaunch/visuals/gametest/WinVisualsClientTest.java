@@ -34,6 +34,134 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         context.waitTicks(6);
     }
 
+    private static void check(String name, boolean ok) {
+        System.out.println("WVTEST " + name + "=" + ok);
+        if (!ok) throw new AssertionError("Win Visuals check failed: " + name);
+    }
+
+    /** A real press, move and release on the list must scroll it and must not switch anything. */
+    private static void checkTouchScroll(ClientGameTestContext context, VisualsConfig cfg) {
+        context.runOnClient(client -> ((WinVisualsScreen) client.screen).selectTab(2));
+        context.waitTicks(5);
+        boolean before = cfg.hitEffects;
+        double[] p = context.computeOnClient(client -> {
+            double[] c = ((WinVisualsScreen) client.screen).listCentre();
+            double k = client.getWindow().getGuiScale();
+            return new double[] {c[0] * k, c[1] * k, k};
+        });
+        context.getInput().setCursorPos(p[0], p[1]);
+        context.waitTicks(2);
+        context.getInput().holdMouse(0);
+        context.waitTicks(2);
+        for (int i = 1; i <= 6; i++) {
+            context.getInput().setCursorPos(p[0], p[1] - i * 10 * p[2]);
+            context.waitTicks(2);
+        }
+        context.getInput().releaseMouse(0);
+        context.waitTicks(3);
+        int scrolled = context.computeOnClient(client -> ((WinVisualsScreen) client.screen).scrollOffset());
+        shot(context, "wv_gui_scrolled");
+        check("drag-scrolls-list", scrolled > 0);
+        check("drag-does-not-toggle", cfg.hitEffects == before);
+    }
+
+    /** Real attack key on a real mob: hit effects, every ESP style, no ESP through a wall, kill effect. */
+    private static void checkCombat(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
+        world.getServer().runCommand("time set noon");
+        world.getServer().runCommand("gamemode creative @p");
+        world.getServer().runCommand("tp @p ~ ~ ~ 0 28");
+        context.waitTicks(10);
+        world.getServer().runCommand("execute at @p run summon minecraft:cow ~ ~ ~2.2 {NoAI:1b,Silent:1b}");
+        context.waitTicks(30);
+
+        cfg.targetEsp = true;
+        cfg.targetHud = true;
+        for (VisualsConfig.EspStyle style : VisualsConfig.EspStyle.values()) {
+            cfg.espStyle = style;
+            long frames = ru.winlaunch.visuals.TargetEsp.frames();
+            context.waitTicks(8);
+            check("esp-" + style, ru.winlaunch.visuals.TargetEsp.frames() > frames);
+            shot(context, "wv_esp_" + style.name().toLowerCase());
+        }
+
+        for (VisualsConfig.HitStyle style : VisualsConfig.HitStyle.values()) cfg.hitStyles.put(style.name(), true);
+        cfg.hitEffects = true;
+        long spawned = ru.winlaunch.visuals.PerfGovernor.spawnedTotal();
+        context.getInput().pressKey(options -> options.keyAttack);
+        context.waitTicks(3);
+        check("real-hit-spawns-particles", ru.winlaunch.visuals.PerfGovernor.spawnedTotal() > spawned);
+        shot(context, "wv_hit");
+
+        world.getServer().runCommand("execute at @p run fill ~-2 ~ ~1 ~2 ~3 ~1 minecraft:stone");
+        context.waitTicks(15);
+        long hidden = ru.winlaunch.visuals.TargetEsp.frames();
+        context.waitTicks(10);
+        check("esp-hidden-behind-wall", ru.winlaunch.visuals.TargetEsp.frames() == hidden);
+        world.getServer().runCommand("execute at @p run fill ~-2 ~ ~1 ~2 ~3 ~1 minecraft:air");
+        context.waitTicks(15);
+
+        cfg.killEffects = true;
+        context.getInput().pressKey(options -> options.keyAttack);
+        context.waitTicks(3);
+        world.getServer().runCommand("kill @e[type=minecraft:cow]");
+        context.waitTicks(5);
+        check("real-kill-starts-effect", ru.winlaunch.visuals.KillEffects.active() > 0);
+        shot(context, "wv_kill_real");
+        cfg.targetEsp = false;
+        cfg.targetHud = false;
+        context.waitTicks(60);
+    }
+
+    /** Each trail type alone must create particles. */
+    private static void checkTrails(ClientGameTestContext context, VisualsConfig cfg) {
+        cfg.trails = true;
+        cfg.trailDensity = 6;
+        for (VisualsConfig.TrailType type : VisualsConfig.TrailType.values()) {
+            for (VisualsConfig.TrailType other : VisualsConfig.TrailType.values()) {
+                cfg.trailTypes.put(other.name(), other == type);
+            }
+            long spawned = ru.winlaunch.visuals.PerfGovernor.spawnedTotal();
+            // Some trails only emit on a random share of ticks.
+            for (int i = 0; i < 20; i++) {
+                context.runOnClient(client -> ru.winlaunch.visuals.TrailEffects.tick(client.level, client.player, 0.3, 0.0));
+                context.waitTicks(1);
+            }
+            check("trail-" + type, ru.winlaunch.visuals.PerfGovernor.spawnedTotal() > spawned);
+        }
+    }
+
+    /** Every kill effect runs to its end in front of the player and creates particles. */
+    private static void checkKillModes(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
+        world.getServer().runCommand("time set midnight");
+        world.getServer().runCommand("tp @p ~ ~ ~ 0 0");
+        context.waitTicks(60);
+        for (VisualsConfig.KillMode mode : VisualsConfig.KillMode.values()) {
+            long spawned = ru.winlaunch.visuals.PerfGovernor.spawnedTotal();
+            context.runOnClient(client -> ru.winlaunch.visuals.KillEffects.start(client.level,
+                client.player.getX(), client.player.getY(), client.player.getZ() + 6.0, 1.8, mode));
+            context.waitTicks(13);
+            shot(context, "wv_killmode_" + mode.name().toLowerCase());
+            context.waitTicks(50);
+            check("kill-" + mode, ru.winlaunch.visuals.PerfGovernor.spawnedTotal() > spawned
+                && ru.winlaunch.visuals.KillEffects.active() == 0);
+        }
+    }
+
+    /** The particle limit of the menu is a hard cap. */
+    private static void checkLimit(ClientGameTestContext context, VisualsConfig cfg) {
+        context.waitTicks(60);
+        cfg.maxParticles = 40;
+        context.runOnClient(client -> {
+            for (int i = 0; i < 20; i++) {
+                ru.winlaunch.visuals.HitEffects.preview(client.level, client.player.getX(), client.player.getY(),
+                    client.player.getZ() + 4.0);
+            }
+        });
+        int alive = context.computeOnClient(client -> ru.winlaunch.visuals.PerfGovernor.particles());
+        check("particle-limit(alive=" + alive + ")", alive <= 40);
+        cfg.maxParticles = 300;
+    }
+
     @Override
     public void runTest(ClientGameTestContext context) {
         // Software rendering on a CI runner is slow, so keep chunk generation and drawing minimal.
@@ -92,12 +220,13 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             }
             context.waitTicks(30);
             shot(context, "wv_gui_0");
-            for (int tab = 1; tab < 8; tab++) {
+            for (int tab = 1; tab < WinVisualsScreen.tabCount(); tab++) {
                 final int t = tab;
                 context.runOnClient(client -> ((WinVisualsScreen) client.screen).selectTab(t));
                 context.waitTicks(10);
                 shot(context, "wv_gui_" + tab);
             }
+            checkTouchScroll(context, cfg);
 
             context.runOnClient(client -> client.setScreen(null));
             cfg.auroraSky = false;
@@ -134,6 +263,14 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             cfg.cosmeticHalo = true;
             context.waitTicks(10);
             shot(context, "wv_cosmetic_halo");
+
+            context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+            cfg.cosmeticHalo = false;
+            cfg.cosmeticWings = false;
+            checkCombat(context, world, cfg);
+            checkTrails(context, cfg);
+            checkKillModes(context, world, cfg);
+            checkLimit(context, cfg);
             System.out.println("WVTEST done");
         }
     }

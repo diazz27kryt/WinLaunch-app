@@ -10,15 +10,24 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import ru.winlaunch.visuals.GameTuner;
+import ru.winlaunch.visuals.HitEffects;
 import ru.winlaunch.visuals.KillEffects;
 import ru.winlaunch.visuals.PerfGovernor;
 import ru.winlaunch.visuals.VisualsConfig;
 import ru.winlaunch.visuals.VisualsConfig.ColorMode;
+import ru.winlaunch.visuals.VisualsConfig.ColorSource;
+import ru.winlaunch.visuals.VisualsConfig.DecorShape;
+import ru.winlaunch.visuals.VisualsConfig.EspStyle;
+import ru.winlaunch.visuals.VisualsConfig.HitStyle;
+import ru.winlaunch.visuals.VisualsConfig.KillSettings;
+import ru.winlaunch.visuals.VisualsConfig.Preset;
+import ru.winlaunch.visuals.VisualsConfig.TrailType;
 import ru.winlaunch.visuals.VisualsConfig.KillMode;
 import ru.winlaunch.visuals.WinVisuals;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -26,7 +35,8 @@ import java.util.function.Supplier;
 
 /**
  * Win Visuals settings screen. Opens on Right Shift. A black "liquid glass" window: sidebar with the
- * logo and five tabs, a header with window buttons, an animated sky preview and rows with icons.
+ * logo and category tabs, a header with window buttons, an animated sky preview and a scrollable list of
+ * rows. Works with touch: dragging the list scrolls it, sliders react to horizontal drags.
  */
 public class WinVisualsScreen extends Screen {
     // ---- layout (GUI units)
@@ -46,8 +56,15 @@ public class WinVisualsScreen extends Screen {
     private static final int TEXT = 0xFFF5F5F7;
     private static final int TEXT_DIM = 0xFF8E8E96;
 
-    private static final String[] TABS = {"sky", "visuals", "combat", "particles", "cosmetics", "interface", "performance", "settings"};
-    private static final String[] TAB_ICONS = {"moon", "sparkle", "burst", "particles", "star", "monitor", "bolt", "gear"};
+    private static final String[] TABS = {
+        "sky", "visuals", "hits", "trails", "kill", "target", "particles", "cosmetics", "interface", "performance", "settings"
+    };
+    private static final String[] TAB_ICONS = {
+        "moon", "sparkle", "burst", "spiral", "star", "ring", "particles", "cube", "monitor", "bolt", "gear"
+    };
+    private static final String[] PATTERNS = {"BURST", "RING", "SPIRAL", "FOUNTAIN"};
+    /** Finger or mouse movement (GUI units) after which a press becomes a drag. */
+    private static final int DRAG_SLOP = 4;
     private static final int[] PRESETS = {
         0xFFFFFF, 0xC8C8CE, 0xFF8FB8, 0xFF5C8A, 0xB48CFF, 0x6FB8FF, 0x5CF2C0, 0xFFD86B
     };
@@ -64,6 +81,12 @@ public class WinVisualsScreen extends Screen {
     private int tab = 0;
     private long tabChangedAt = 0;
     private Row active;
+    private int scroll;
+    /** A press on the list that has not yet turned into a scroll, a slider drag or a click. */
+    private Row pressedRow;
+    private boolean pressed, scrolling;
+    private double pressX, pressY;
+    private int pressScroll, pressedY;
     private boolean collapsed;
     private int px, py;
     private float scale = 1f;
@@ -177,37 +200,26 @@ public class WinVisualsScreen extends Screen {
 
         int sx = px + 4;
         int sw = SW - 4;
-        icon(g, LOGO, sx + (sw - 46) / 2, py + 10, 46, 0xFFFFFFFF, ease);
-        String name = "WinVisuals";
-        int nameW = (int) (font.width(name) * 1.2f);
-        text(g, name, sx + (sw - nameW) / 2, py + 60, a(TEXT, ease), 1.2f, true);
-        String sub = t("subtitle");
-        float subScale = Math.min(0.75f, (sw - 10f) / Math.max(1, font.width(sub)));
-        int subW = (int) (font.width(sub) * subScale);
-        text(g, sub, sx + (sw - subW) / 2, py + 73, a(TEXT_DIM, ease), subScale, false);
+        icon(g, LOGO, sx + 8, py + 10, 24, 0xFFFFFFFF, ease);
+        text(g, "Win", sx + 36, py + 13, a(TEXT, ease), 1f, true);
+        text(g, "Visuals", sx + 36, py + 23, a(TEXT, ease), 1f, true);
 
         for (int i = 0; i < TABS.length; i++) {
             int ty = navY(i);
             boolean sel = i == tab;
-            boolean hov = inside(mx, my, sx + 6, ty, sw - 12, 13);
-            panel(g, FILL, sx + 6, ty, sw - 12, 13, 6,
+            boolean hov = inside(mx, my, sx + 6, ty, sw - 12, 15);
+            panel(g, FILL, sx + 6, ty, sw - 12, 15, 6,
                 a(sel ? 0x38FFFFFF : (hov ? 0x1CFFFFFF : 0x66000000), ease));
-            panel(g, STROKE, sx + 6, ty, sw - 12, 13, 6, a(sel ? 0xE6FFFFFF : (hov ? 0x66FFFFFF : 0x33FFFFFF), ease));
-            icon(g, tex("icon_" + TAB_ICONS[i]), sx + 13, ty + 1, 11, sel ? 0xFFFFFFFF : 0xFFB4B4BC, ease);
-            text(g, t("tab." + TABS[i]), sx + 30, ty + 3, a(sel ? TEXT : 0xFFC4C4CA, ease), 1f, false);
+            panel(g, STROKE, sx + 6, ty, sw - 12, 15, 6, a(sel ? 0xE6FFFFFF : (hov ? 0x66FFFFFF : 0x33FFFFFF), ease));
+            icon(g, tex("icon_" + TAB_ICONS[i]), sx + 11, ty + 2, 11, sel ? 0xFFFFFFFF : 0xFFB4B4BC, ease);
+            String label = t("tab." + TABS[i]);
+            float ls = Math.min(1f, (sw - 37f) / Math.max(1, font.width(label)));
+            text(g, label, sx + 26, ty + 4, a(sel ? TEXT : 0xFFC4C4CA, ease), ls, false);
         }
-
-        // footer card
-        int fy = py + PH - 4 - 30;
-        panel(g, FILL, sx + 6, fy, sw - 12, 24, 6, a(0x66000000, ease));
-        panel(g, STROKE, sx + 6, fy, sw - 12, 24, 6, a(0x33FFFFFF, ease));
-        icon(g, tex("icon_cube"), sx + 12, fy + 6, 12, 0xFFD0D0D6, ease);
-        text(g, "Minecraft " + mcVersion(), sx + 29, fy + 5, a(0xFFD8D8DE, ease), 0.7f, false);
-        text(g, "Fabric", sx + 29, fy + 14, a(TEXT_DIM, ease), 0.7f, false);
     }
 
     private int navY(int i) {
-        return py + 80 + i * 14;
+        return py + 42 + i * 16;
     }
 
     private void renderHeader(GuiGraphics g, double mx, double my, float ease) {
@@ -251,11 +263,42 @@ public class WinVisualsScreen extends Screen {
         if (hasPreview()) {
             drawPreview(g, cx, py + 36, cw, PREVIEW_H, ta);
         }
-        int y = rowsTop() + off;
+        clampScroll();
+        int top = rowsTop();
+        int bottom = listBottom();
+        boolean over = my >= top && my < bottom;
+        g.enableScissor(cx - 2, top, cx + cw + 4, bottom);
+        int y = top + off - scroll;
         for (Row r : rows) {
-            r.render(g, cx, y, cw, mx, my, ta);
+            if (y + r.h() > top && y < bottom) {
+                r.render(g, cx, y, cw, over ? mx : -1000, over ? my : -1000, ta);
+            }
             y += r.h() + rowGap();
         }
+        g.disableScissor();
+
+        int max = maxScroll();
+        if (max > 0) {
+            int view = bottom - top;
+            int bar = Math.max(14, view * view / (view + max));
+            int by = top + (view - bar) * scroll / max;
+            g.fill(cx + cw + 3, top, cx + cw + 5, bottom, a(0x22FFFFFF, ease));
+            g.fill(cx + cw + 3, by, cx + cw + 5, by + bar, a(0xAAFFFFFF, ease));
+        }
+    }
+
+    private int listBottom() {
+        return buttonsY() - 4;
+    }
+
+    private int maxScroll() {
+        int total = 0;
+        for (Row r : rows) total += r.h() + rowGap();
+        return Math.max(0, total - rowGap() - (listBottom() - rowsTop()));
+    }
+
+    private void clampScroll() {
+        scroll = Math.max(0, Math.min(scroll, maxScroll()));
     }
 
     private void renderButtons(GuiGraphics g, double mx, double my, float ease) {
@@ -374,12 +417,13 @@ public class WinVisualsScreen extends Screen {
         if (inside(mx, my, cx - 20, by, 16, 16)) {
             collapsed = !collapsed;
             active = null;
+            pressed = false;
             return true;
         }
         if (collapsed) return true;
 
         for (int i = 0; i < TABS.length; i++) {
-            if (inside(mx, my, px + 10, navY(i), SW - 16, 13)) {
+            if (inside(mx, my, px + 10, navY(i), SW - 16, 15)) {
                 selectTab(i);
                 return true;
             }
@@ -399,21 +443,51 @@ public class WinVisualsScreen extends Screen {
             return true;
         }
 
-        int y = rowsTop();
-        for (Row r : rows) {
-            if (r.click(bx, y, bw, mx, my)) {
-                active = r;
-                return true;
+        if (inside(mx, my, bx - 2, rowsTop(), bw + 10, listBottom() - rowsTop())) {
+            pressed = true;
+            scrolling = false;
+            pressX = mx;
+            pressY = my;
+            pressScroll = scroll;
+            pressedRow = null;
+            int y = rowsTop() - scroll;
+            for (Row r : rows) {
+                if (my >= y && my < y + r.h()) {
+                    pressedRow = r;
+                    pressedY = y;
+                    break;
+                }
+                y += r.h() + rowGap();
             }
-            y += r.h() + rowGap();
+            return true;
         }
         return super.mouseClicked(event, doubleClick);
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        double mx = toX(event.x());
+        double my = toY(event.y());
         if (active != null) {
-            active.drag(contentX(), contentW(), toX(event.x()));
+            active.drag(contentX(), contentW(), mx);
+            return true;
+        }
+        if (pressed) {
+            double movedX = mx - pressX, movedY = my - pressY;
+            if (!scrolling) {
+                if (Math.abs(movedY) > DRAG_SLOP && Math.abs(movedY) >= Math.abs(movedX)) {
+                    scrolling = true;
+                } else if (Math.abs(movedX) > DRAG_SLOP && pressedRow != null
+                        && pressedRow.draggable(contentX(), contentW(), pressX)) {
+                    active = pressedRow;
+                    pressed = false;
+                    active.drag(contentX(), contentW(), mx);
+                }
+            }
+            if (scrolling) {
+                scroll = pressScroll - (int) Math.round(movedY);
+                clampScroll();
+            }
             return true;
         }
         return super.mouseDragged(event, dx, dy);
@@ -426,7 +500,22 @@ public class WinVisualsScreen extends Screen {
             cfg.save();
             return true;
         }
+        if (pressed) {
+            pressed = false;
+            // A tap: the press never turned into a drag, so it is a click on the row.
+            if (!scrolling && pressedRow != null && rows.contains(pressedRow)) {
+                if (pressedRow.click(contentX(), pressedY, contentW(), pressX, pressY)) cfg.save();
+            }
+            return true;
+        }
         return super.mouseReleased(event);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        scroll -= (int) Math.round(scrollY * 18);
+        clampScroll();
+        return true;
     }
 
     @Override
@@ -444,13 +533,23 @@ public class WinVisualsScreen extends Screen {
         super.onClose();
     }
 
+    /** Closes the menu and plays the enabled hit styles a few blocks in front of the player. */
+    private void previewHit() {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player != null && mc.level != null) {
+            net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
+            HitEffects.preview(mc.level, mc.player.getX() + look.x * 3.0, mc.player.getY(), mc.player.getZ() + look.z * 3.0);
+        }
+        onClose();
+    }
+
     /** Closes the menu and plays the selected kill effect a few blocks in front of the player. */
     private void previewKill() {
         net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.player != null && mc.level != null) {
             net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
             KillEffects.start(mc.level, mc.player.getX() + look.x * 4.0, mc.player.getY(), mc.player.getZ() + look.z * 4.0,
-                1.8, cfg.killMode);
+                1.8, cfg.killEdit);
         }
         onClose();
     }
@@ -463,10 +562,33 @@ public class WinVisualsScreen extends Screen {
 
     // ---------------------------------------------------------------- tabs
 
+    /** Number of tabs (used by the in-CI game test). */
+    public static int tabCount() {
+        return TABS.length;
+    }
+
+    /** Scroll position of the list (used by the in-CI game test). */
+    public int scrollOffset() {
+        return scroll;
+    }
+
+    /** Window position of a point in the middle of the list, in GUI units (used by the in-CI game test). */
+    public double[] listCentre() {
+        double x = contentX() + 40, y = (rowsTop() + listBottom()) / 2.0;
+        return new double[] {(x - width / 2.0) * scale + width / 2.0, (y - height / 2.0) * scale + height / 2.0};
+    }
+
+    /** Scrolls the list of the current tab to its end (used by the in-CI game test). */
+    public void scrollToEnd() {
+        scroll = Integer.MAX_VALUE / 2;
+    }
+
     /** Switches to a tab by index (used by the in-CI game test as well). */
     public void selectTab(int index) {
         if (index >= 0 && index < TABS.length && index != tab) {
             tab = index;
+            scroll = 0;
+            pressed = false;
             tabChangedAt = System.currentTimeMillis();
             buildTab();
         }
@@ -485,33 +607,96 @@ public class WinVisualsScreen extends Screen {
             }
             case "visuals" -> {
                 rows.add(toggle("sun", "nightvision", () -> cfg.nightVision, v -> cfg.nightVision = v));
-                rows.add(toggle("particles", "trails", () -> cfg.trails, v -> cfg.trails = v));
-                rows.add(toggle("bolt", "sprint", () -> cfg.trailOnlySprint, v -> cfg.trailOnlySprint = v));
-                rows.add(toggle("sparkle", "elytra", () -> cfg.trailElytra, v -> cfg.trailElytra = v));
-                rows.add(toggle("burst", "hits", () -> cfg.hitEffects, v -> cfg.hitEffects = v));
                 rows.add(toggle("arrow_up", "jump", () -> cfg.jumpEffects, v -> cfg.jumpEffects = v));
                 rows.add(toggle("ring", "landing", () -> cfg.landingEffects, v -> cfg.landingEffects = v));
+                rows.add(toggle("users", "others", () -> cfg.showOthers, v -> cfg.showOthers = v));
             }
-            case "combat" -> {
-                rows.add(toggle("users", "targetesp", () -> cfg.targetEsp, v -> cfg.targetEsp = v));
-                rows.add(toggle("monitor", "targethud", () -> cfg.targetHud, v -> cfg.targetHud = v));
+            case "hits" -> {
+                rows.add(toggle("burst", "hits", () -> cfg.hitEffects, v -> cfg.hitEffects = v));
+                rows.add(action("check", "hittest", t("do.test"), this::previewHit));
+                for (HitStyle h : HitStyle.values()) {
+                    rows.add(toggle("sparkle", "hit_" + low(h), () -> cfg.hitOn(h), v -> cfg.hitStyles.put(h.name(), v)));
+                }
+                rows.add(slider("particles", "hitamount", 2, 60, 1, () -> (float) cfg.hitParticles, v -> cfg.hitParticles = Math.round(v), Fmt.INT));
+                rows.add(slider("ring", "hitsize", 0.4f, 3f, 0.1f, () -> cfg.hitSize, v -> cfg.hitSize = v, Fmt.TIMES));
+                rows.add(slider("bolt", "hitduration", 0.4f, 3f, 0.1f, () -> cfg.hitDuration, v -> cfg.hitDuration = v, Fmt.TIMES));
+                rows.add(choice("palette", "colorsource", ColorSource.values(), () -> cfg.hitColorSource, v -> cfg.hitColorSource = v, "source"));
+                if (cfg.hitColorSource == ColorSource.CUSTOM) {
+                    rows.add(swatches("owncolor", () -> cfg.hitColor, v -> cfg.hitColor = v));
+                }
+            }
+            case "trails" -> {
+                rows.add(toggle("particles", "trails", () -> cfg.trails, v -> cfg.trails = v));
+                for (TrailType type : TrailType.values()) {
+                    rows.add(toggle("spiral", "trail_" + low(type), () -> cfg.trailOn(type), v -> cfg.trailTypes.put(type.name(), v)));
+                }
+                rows.add(slider("particles", "density", 1, 10, 1, () -> (float) cfg.trailDensity, v -> cfg.trailDensity = Math.round(v), Fmt.INT));
+                rows.add(slider("expand", "traillength", 0.3f, 3f, 0.1f, () -> cfg.trailLength, v -> cfg.trailLength = v, Fmt.TIMES));
+                rows.add(slider("moon", "trailfade", 0.4f, 3f, 0.1f, () -> cfg.trailFade, v -> cfg.trailFade = v, Fmt.TIMES));
+                rows.add(slider("ring", "trailsize", 0.3f, 3f, 0.1f, () -> cfg.trailSize, v -> cfg.trailSize = v, Fmt.TIMES));
+                rows.add(choice("palette", "colorsource", ColorSource.values(), () -> cfg.trailColorSource, v -> cfg.trailColorSource = v, "source"));
+                if (cfg.trailColorSource == ColorSource.CUSTOM) {
+                    rows.add(swatches("owncolor", () -> cfg.trailColor, v -> cfg.trailColor = v));
+                }
+                rows.add(toggle("bolt", "sprint", () -> cfg.trailOnlySprint, v -> cfg.trailOnlySprint = v));
+                rows.add(toggle("sparkle", "elytra", () -> cfg.trailElytra, v -> cfg.trailElytra = v));
+            }
+            case "kill" -> {
+                KillSettings ks = cfg.kill(cfg.killEdit);
                 rows.add(toggle("burst", "killeffect", () -> cfg.killEffects, v -> cfg.killEffects = v));
-                rows.add(action("sparkle", "killmode", t("kill." + cfg.killMode.name().toLowerCase()), () -> {
-                    KillMode[] all = KillMode.values();
-                    cfg.killMode = all[(cfg.killMode.ordinal() + 1) % all.length];
-                    cfg.save();
-                    buildTab();
-                }));
+                rows.add(choice("sparkle", "killmode", KillMode.values(), () -> cfg.killEdit, v -> cfg.killEdit = v, "kill"));
+                rows.add(toggle("check", "killon", () -> ks.enabled, v -> ks.enabled = v));
+                rows.add(action("star", "killtest", t("do.test"), this::previewKill));
+                rows.add(choice("palette", "colorsource", ColorSource.values(), () -> ks.source, v -> ks.source = v, "source"));
+                if (ks.source == ColorSource.CUSTOM) {
+                    rows.add(swatches("owncolor", () -> ks.color, v -> ks.color = v));
+                }
+                rows.add(slider("ring", "killsize", 0.3f, 3f, 0.1f, () -> ks.size, v -> ks.size = v, Fmt.TIMES));
+                rows.add(slider("particles", "killcount", 0.2f, 3f, 0.1f, () -> ks.count, v -> ks.count = v, Fmt.TIMES));
+                rows.add(slider("bolt", "killduration", 0.4f, 3f, 0.1f, () -> ks.duration, v -> ks.duration = v, Fmt.TIMES));
+                if (cfg.killEdit == KillMode.CUSTOM) {
+                    DecorShape[] shapes = DecorShape.values();
+                    rows.add(choice("cube", "killshape", shapes, () -> parseShape(ks.shape), v -> ks.shape = v.name(), "shape"));
+                    rows.add(action("spiral", "killpattern", t("pattern." + ks.pattern.toLowerCase(Locale.ROOT)), () -> {
+                        int i = java.util.Arrays.asList(PATTERNS).indexOf(ks.pattern);
+                        ks.pattern = PATTERNS[(i + 1) % PATTERNS.length];
+                        cfg.save();
+                        buildTab();
+                    }));
+                }
                 rows.add(toggle("bolt", "killsound", () -> cfg.killSound, v -> cfg.killSound = v));
-                rows.add(action("check", "killtest", t("do.test"), this::previewKill));
+                rows.add(toggle("users", "killplayers", () -> cfg.killOnlyPlayers, v -> cfg.killOnlyPlayers = v));
+            }
+            case "target" -> {
+                rows.add(toggle("users", "targetesp", () -> cfg.targetEsp, v -> cfg.targetEsp = v));
+                rows.add(choice("ring", "espstyle", EspStyle.values(), () -> cfg.espStyle, v -> cfg.espStyle = v, "esp"));
+                rows.add(choice("palette", "colorsource", ColorSource.values(), () -> cfg.espColorSource, v -> cfg.espColorSource = v, "source"));
+                if (cfg.espColorSource == ColorSource.CUSTOM) {
+                    rows.add(swatches("owncolor", () -> cfg.espColor, v -> cfg.espColor = v));
+                }
+                rows.add(slider("minus", "espthickness", 0.4f, 4f, 0.1f, () -> cfg.espThickness, v -> cfg.espThickness = v, Fmt.TIMES));
+                rows.add(slider("moon", "espalpha", 0.15f, 1f, 0.05f, () -> cfg.espAlpha, v -> cfg.espAlpha = v, Fmt.PERCENT));
+                rows.add(slider("expand", "espsize", 0.8f, 1.6f, 0.05f, () -> cfg.espSize, v -> cfg.espSize = v, Fmt.PERCENT));
+                rows.add(toggle("monitor", "targethud", () -> cfg.targetHud, v -> cfg.targetHud = v));
             }
             case "particles" -> {
-                rows.add(modes());
-                rows.add(swatches());
+                rows.add(choice("palette", "mode", ColorMode.values(), () -> cfg.colorMode, v -> cfg.colorMode = v, "mode"));
+                rows.add(swatches("color", () -> cfg.color, v -> {
+                    cfg.color = v;
+                    if (cfg.colorMode == ColorMode.RAINBOW || cfg.colorMode == ColorMode.PRESET) cfg.colorMode = ColorMode.SOLID;
+                }));
+                if (cfg.colorMode == ColorMode.GRADIENT) {
+                    rows.add(swatches("color2", () -> cfg.color2, v -> cfg.color2 = v));
+                }
+                if (cfg.colorMode == ColorMode.PRESET) {
+                    rows.add(choice("aurora", "preset", Preset.values(), () -> cfg.preset, v -> cfg.preset = v, "preset"));
+                }
+                rows.add(choice("star", "shape", DecorShape.values(), () -> cfg.decorShape, v -> cfg.decorShape = v, "shape"));
                 rows.add(slider("bolt", "speed", 0.1f, 5f, 0.1f, () -> cfg.colorSpeed, v -> cfg.colorSpeed = v, Fmt.TIMES));
                 rows.add(slider("ring", "size", 0.3f, 3f, 0.1f, () -> cfg.particleSize, v -> cfg.particleSize = v, Fmt.TIMES));
-                rows.add(slider("particles", "density", 0, 10, 1, () -> (float) cfg.trailDensity, v -> cfg.trailDensity = Math.round(v), Fmt.INT));
-                rows.add(toggle("sparkle", "reduced", () -> cfg.reducedParticles, v -> cfg.reducedParticles = v));
+                rows.add(slider("arrow_up", "pspeed", 0.3f, 3f, 0.1f, () -> cfg.particleSpeed, v -> cfg.particleSpeed = v, Fmt.TIMES));
+                rows.add(slider("refresh", "plife", 0.4f, 3f, 0.1f, () -> cfg.particleLifetime, v -> cfg.particleLifetime = v, Fmt.TIMES));
+                rows.add(slider("particles", "pdensity", 0.25f, 3f, 0.05f, () -> cfg.particleDensity, v -> cfg.particleDensity = v, Fmt.PERCENT));
             }
             case "cosmetics" -> {
                 rows.add(toggle("ring", "halo", () -> cfg.cosmeticHalo, v -> cfg.cosmeticHalo = v));
@@ -525,7 +710,6 @@ public class WinVisualsScreen extends Screen {
                 rows.add(toggle("grid", "compact", () -> cfg.compactUi, v -> cfg.compactUi = v));
                 rows.add(slider("expand", "scale", 0.75f, 1.5f, 0.05f, () -> cfg.uiScale, v -> cfg.uiScale = v, Fmt.PERCENT));
                 rows.add(slider("moon", "dim", 0.2f, 0.9f, 0.05f, () -> cfg.backgroundDim, v -> cfg.backgroundDim = v, Fmt.PERCENT));
-                rows.add(toggle("users", "others", () -> cfg.showOthers, v -> cfg.showOthers = v));
             }
             case "performance" -> {
                 rows.add(action("bolt", "perfmode", t("perf." + cfg.perfMode.name().toLowerCase()), () -> {
@@ -542,6 +726,10 @@ public class WinVisualsScreen extends Screen {
                     GameTuner.apply(mc, cfg);
                     flashUntil = System.currentTimeMillis() + 500;
                 }));
+                rows.add(slider("sparkle", "intensityfx", 0.2f, 2f, 0.05f, () -> cfg.effectIntensity, v -> cfg.effectIntensity = v, Fmt.PERCENT));
+                rows.add(slider("particles", "maxparticles", 40, 1000, 20, () -> (float) cfg.maxParticles, v -> cfg.maxParticles = Math.round(v), Fmt.INT));
+                rows.add(slider("expand", "distance", 16, 96, 4, () -> (float) cfg.effectDistance, v -> cfg.effectDistance = Math.round(v), Fmt.INT));
+                rows.add(toggle("minus", "reduced", () -> cfg.reducedParticles, v -> cfg.reducedParticles = v));
                 rows.add(toggle("users", "showfps", () -> cfg.showFps, v -> cfg.showFps = v));
                 rows.add(info("cube", "stats", Math.round(PerfGovernor.fps()) + " FPS, Q" + (PerfGovernor.MAX_LEVEL - PerfGovernor.level())));
             }
@@ -555,6 +743,19 @@ public class WinVisualsScreen extends Screen {
                 rows.add(info("cube", "config", configPath()));
             }
             default -> { }
+        }
+        clampScroll();
+    }
+
+    private static String low(Enum<?> e) {
+        return e.name().toLowerCase(Locale.ROOT);
+    }
+
+    private static DecorShape parseShape(String name) {
+        try {
+            return DecorShape.valueOf(name);
+        } catch (IllegalArgumentException e) {
+            return DecorShape.STAR;
         }
     }
 
@@ -580,6 +781,11 @@ public class WinVisualsScreen extends Screen {
         abstract boolean click(int x, int y, int w, double mx, double my);
 
         void drag(int x, int w, double mx) { }
+
+        /** True when a horizontal drag starting at {@code mx} moves a control in this row. */
+        boolean draggable(int x, int w, double mx) {
+            return false;
+        }
 
         /** Background, icon and the two text lines. */
         void base(GuiGraphics g, int x, int y, int w, boolean hov, float alpha) {
@@ -668,6 +874,11 @@ public class WinVisualsScreen extends Screen {
             }
 
             @Override
+            boolean draggable(int x, int w, double mx) {
+                return mx >= trackX(x, w) - 6 && mx <= trackX(x, w) + trackW(x, w) + 6;
+            }
+
+            @Override
             void drag(int x, int w, double mx) {
                 int tx = trackX(x, w);
                 float p = (float) ((mx - tx) / trackW(x, w));
@@ -720,69 +931,80 @@ public class WinVisualsScreen extends Screen {
         };
     }
 
-    private Row modes() {
-        return new Row(null, "mode") {
+    /** A value picked with two large arrow buttons: previous and next. */
+    private <E extends Enum<E>> Row choice(String icon, String key, E[] all, Supplier<E> get, Consumer<E> set, String prefix) {
+        return new Row(icon, key) {
+            private static final int BOX = 112;
+            private static final int ARROW = 18;
+
             @Override
             void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
-                ColorMode[] all = ColorMode.values();
-                int gap = 4;
-                int cw = (w - gap * (all.length - 1)) / all.length;
-                for (int i = 0; i < all.length; i++) {
-                    int bx = x + i * (cw + gap);
-                    boolean sel = cfg.colorMode == all[i];
-                    boolean hov = inside(mx, my, bx, y, cw, h());
-                    panel(g, FILL, bx, y, cw, h(), 6, a(sel ? 0x38FFFFFF : (hov ? 0x1CFFFFFF : ROW), alpha));
-                    panel(g, STROKE, bx, y, cw, h(), 6, a(sel ? 0xE6FFFFFF : (hov ? BORDER_HOT : BORDER), alpha));
-                    String s = t("mode." + all[i].name().toLowerCase());
-                    text(g, s, bx + (cw - font.width(s)) / 2, y + (h() - 8) / 2, a(sel ? TEXT : 0xFFC4C4CA, alpha), 1f, false);
-                }
+                boolean hov = inside(mx, my, x, y, w, h());
+                base(g, x, y, w, hov, alpha);
+                int bx = x + w - BOX - 6;
+                int by = y + (h() - 14) / 2;
+                arrow(g, bx, by, "<", inside(mx, my, bx, y, ARROW, h()), alpha);
+                arrow(g, bx + BOX - ARROW, by, ">", inside(mx, my, bx + BOX - ARROW, y, ARROW, h()), alpha);
+                String label = t(prefix + "." + low(get.get()));
+                float ls = Math.min(1f, (BOX - ARROW * 2 - 4f) / Math.max(1, font.width(label)));
+                text(g, label, bx + (BOX - (int) (font.width(label) * ls)) / 2, y + (h() - 8) / 2, a(TEXT, alpha), ls, false);
+            }
+
+            private void arrow(GuiGraphics g, int x, int y, String s, boolean hov, float alpha) {
+                panel(g, FILL, x, y, ARROW, 14, 6, a(hov ? 0x44FFFFFF : 0x80000000, alpha));
+                panel(g, STROKE, x, y, ARROW, 14, 6, a(hov ? 0xCCFFFFFF : 0x66FFFFFF, alpha));
+                text(g, s, x + (ARROW - font.width(s)) / 2, y + 3, a(TEXT, alpha), 1f, false);
             }
 
             @Override
             boolean click(int x, int y, int w, double mx, double my) {
-                ColorMode[] all = ColorMode.values();
-                int gap = 4;
-                int cw = (w - gap * (all.length - 1)) / all.length;
-                for (int i = 0; i < all.length; i++) {
-                    if (inside(mx, my, x + i * (cw + gap), y, cw, h())) {
-                        cfg.colorMode = all[i];
-                        cfg.save();
-                        return true;
-                    }
-                }
-                return false;
+                int bx = x + w - BOX - 6;
+                if (!inside(mx, my, bx, y, BOX, h())) return false;
+                int step = mx < bx + ARROW ? all.length - 1 : 1;
+                set.accept(all[(get.get().ordinal() + step) % all.length]);
+                cfg.save();
+                buildTab();
+                return true;
             }
         };
     }
 
-    private Row swatches() {
-        return new Row("palette", "color") {
+    private Row swatches(String key, Supplier<String> get, Consumer<String> set) {
+        return new Row("palette", key) {
+            private static final int SIZE = 12;
+
+            private int startX(int x) {
+                return x + 82;
+            }
+
+            private int gap(int w) {
+                return (w - 82 - 8 - PRESETS.length * SIZE) / (PRESETS.length - 1);
+            }
+
             @Override
             void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
                 panel(g, FILL, x, y, w, h(), 6, a(ROW, alpha));
                 panel(g, STROKE, x, y, w, h(), 6, a(BORDER, alpha));
                 icon(g, tex("icon_palette"), x + 7, y + (h() - 12) / 2, 12, 0xFFE6E6EA, alpha);
-                int start = x + 28;
-                int span = w - 28 - 8;
-                int gap = (span - PRESETS.length * 12) / (PRESETS.length - 1);
+                String label = t("opt." + key);
+                float ls = Math.min(1f, 52f / Math.max(1, font.width(label)));
+                text(g, label, x + 25, y + (h() - 8) / 2, a(TEXT, alpha), ls, false);
+                int current = VisualsConfig.hex(get.get(), -1);
                 for (int i = 0; i < PRESETS.length; i++) {
-                    int sx = start + i * (12 + gap), sy = y + (h() - 12) / 2;
-                    boolean sel = cfg.solidRgb() == PRESETS[i];
-                    if (sel) panel(g, STROKE, sx - 2, sy - 2, 16, 16, 8, a(0xFFFFFFFF, alpha));
-                    panel(g, FILL, sx, sy, 12, 12, 6, a(0xFF000000 | PRESETS[i], alpha));
+                    int sx = startX(x) + i * (SIZE + gap(w)), sy = y + (h() - SIZE) / 2;
+                    if (current == PRESETS[i]) panel(g, STROKE, sx - 2, sy - 2, 16, 16, 8, a(0xFFFFFFFF, alpha));
+                    panel(g, FILL, sx, sy, SIZE, SIZE, 6, a(0xFF000000 | PRESETS[i], alpha));
                 }
             }
 
             @Override
             boolean click(int x, int y, int w, double mx, double my) {
-                int start = x + 28;
-                int span = w - 28 - 8;
-                int gap = (span - PRESETS.length * 12) / (PRESETS.length - 1);
+                int step = SIZE + gap(w);
                 for (int i = 0; i < PRESETS.length; i++) {
-                    if (inside(mx, my, start + i * (12 + gap) - 1, y + (h() - 12) / 2 - 1, 14, 14)) {
-                        cfg.color = String.format("%06X", PRESETS[i]);
-                        if (cfg.colorMode == ColorMode.RAINBOW) cfg.colorMode = ColorMode.SOLID;
+                    if (inside(mx, my, startX(x) + i * step - 1, y, Math.max(SIZE + 2, step), h())) {
+                        set.accept(String.format("%06X", PRESETS[i]));
                         cfg.save();
+                        buildTab();
                         return true;
                     }
                 }
