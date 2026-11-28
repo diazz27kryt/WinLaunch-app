@@ -48,12 +48,15 @@ public final class TargetEsp {
             case CORNERS -> corners(box, color, width);
             case FRAME -> frame(mc, c, Math.max(hw, hz) * 1.25, hh * 1.08, color, width);
             case GLOW -> {
-                // Three stacked outlines: a wide faint one, a middle one and a bright core.
+                // A bright core surrounded by outlines that grow outwards and fade: a soft halo.
                 double rx = Math.max(hw, hz) * 1.25;
-                frame(mc, c, rx, hh * 1.08, argb(cfg.espAlpha * 0.18f, rgb), width * 4.0f);
-                frame(mc, c, rx, hh * 1.08, argb(cfg.espAlpha * 0.40f, rgb), width * 2.2f);
-                frame(mc, c, rx, hh * 1.08, color, width * 0.8f);
+                double ry = hh * 1.08;
+                for (int k = 4; k >= 1; k--) {
+                    frame(mc, c, rx + k * 0.035, ry + k * 0.035, argb(cfg.espAlpha * (0.55f - k * 0.11f), rgb), width * 2.0f);
+                }
+                frame(mc, c, rx, ry, color, width * 1.2f);
                 circle(c.x, box.minY + 0.03, c.z, rx, color, width);
+                circle(c.x, box.minY + 0.03, c.z, rx + 0.09, argb(cfg.espAlpha * 0.3f, rgb), width * 2.0f);
             }
             case MARKER -> marker(box, c, t + partialTick, color, width, Math.max(hw, hz) * 1.3);
         }

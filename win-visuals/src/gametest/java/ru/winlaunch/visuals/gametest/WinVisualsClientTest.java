@@ -80,9 +80,6 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             cfg.espStyle = style;
             long frames = ru.winlaunch.visuals.TargetEsp.frames();
             context.waitTicks(8);
-            System.out.println("WVDIAG " + context.computeOnClient(client -> "pick=" + client.crosshairPickEntity
-                + " visible=" + ru.winlaunch.visuals.CombatTracker.visibleTarget(client)
-                + " pos=" + client.player.position() + " screen=" + client.screen));
             check("esp-" + style, ru.winlaunch.visuals.TargetEsp.frames() > frames);
             shot(context, "wv_esp_" + style.name().toLowerCase());
         }
@@ -233,6 +230,12 @@ public class WinVisualsClientTest implements FabricClientGameTest {
                 shot(context, "wv_gui_" + tab);
             }
             checkTouchScroll(context, cfg);
+            context.runOnClient(client -> client.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
+            context.waitTicks(5);
+            check("pause-menu-has-button", context.computeOnClient(client ->
+                net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(client.screen).stream()
+                    .anyMatch(b -> b.getMessage().getString().equals("WinVisuals"))));
+            shot(context, "wv_pause");
 
             context.runOnClient(client -> client.setScreen(null));
             cfg.auroraSky = false;
