@@ -80,6 +80,9 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             cfg.espStyle = style;
             long frames = ru.winlaunch.visuals.TargetEsp.frames();
             context.waitTicks(8);
+            System.out.println("WVDIAG " + context.computeOnClient(client -> "pick=" + client.crosshairPickEntity
+                + " visible=" + ru.winlaunch.visuals.CombatTracker.visibleTarget(client)
+                + " pos=" + client.player.position() + " screen=" + client.screen));
             check("esp-" + style, ru.winlaunch.visuals.TargetEsp.frames() > frames);
             shot(context, "wv_esp_" + style.name().toLowerCase());
         }
@@ -188,6 +191,9 @@ public class WinVisualsClientTest implements FabricClientGameTest {
                 client.options.renderDistance().set(3);
                 client.options.framerateLimit().set(30);
             });
+            // A mob must not kill the test player in the middle of the night screenshots.
+            world.getServer().runCommand("difficulty peaceful");
+            world.getServer().runCommand("gamemode creative @p");
             world.getServer().runCommand("time set midnight");
             world.getServer().runCommand("weather clear");
             world.getServer().runCommand("tp @p ~ ~ ~ 20 -38");
