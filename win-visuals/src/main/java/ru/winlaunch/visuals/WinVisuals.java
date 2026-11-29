@@ -120,6 +120,7 @@ public class WinVisuals implements ClientModInitializer {
                     HitEffects.hit(level, entity, crit);
                 }
                 CombatTracker.onAttack(level, entity);
+                if (entity instanceof net.minecraft.world.entity.LivingEntity) HitSounds.play(level, entity);
                 if (entity instanceof net.minecraft.world.entity.LivingEntity) Huds.countHit();
             }
             return InteractionResult.PASS;
@@ -146,6 +147,7 @@ public class WinVisuals implements ClientModInitializer {
             states.clear();
             CombatTracker.clear();
             KillEffects.clear();
+            TotemEffects.clear();
             PerfGovernor.reset();
             Huds.reset();
             return;
@@ -164,6 +166,7 @@ public class WinVisuals implements ClientModInitializer {
         Huds.tick(mc.player, level.getGameTime());
         CombatTracker.tick(mc, level, cfg);
         KillEffects.tick(level);
+        TotemEffects.tick(level);
 
         for (Player p : level.players()) {
             if (p != mc.player && !cfg.showOthers) continue;

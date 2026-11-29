@@ -130,6 +130,9 @@ public final class KillEffects {
             case PORTAL: return 30;
             case CUSTOM: return 22;
             case PITBIKE: return 42;
+            case UFO: return 46;
+            case ANVIL: return 34;
+            case DRAGON: return 44;
             case EXPLOSION:
             default: return 18;
         }
@@ -153,6 +156,9 @@ public final class KillEffects {
             case PORTAL -> portal(s);
             case CUSTOM -> custom(s);
             case PITBIKE -> pitbike(s);
+            case UFO -> ufo(s);
+            case ANVIL -> anvil(s);
+            case DRAGON -> dragon(s);
             default -> explosion(s);
         }
     }
@@ -615,11 +621,140 @@ public final class KillEffects {
         if (!cfg.enabled) return;
         ClientLevel level = Minecraft.getInstance().level;
         for (Scene s : SCENES) {
-            if (s.mode != KillMode.PITBIKE || s.level != level) continue;
+            if (s.level != level) continue;
             double t = Math.max(0, s.clock + (partialTick - 1) / s.fx.duration);
+            if (s.mode == KillMode.UFO) drawUfo(s, t);
+            if (s.mode == KillMode.ANVIL) drawAnvil(s, t);
+            if (s.mode == KillMode.DRAGON) drawDragon(s, t);
+            if (s.mode != KillMode.PITBIKE) continue;
             if (t >= 39) continue;
             double x = bikeX(t);
             drawBike(s, x, t);
+        }
+    }
+
+    // ------------------------------------------------------------ UFO, anvil, dragon
+
+    private static void ufo(Scene s) {
+        int a = s.age;
+        if (a == 0) sound(s, SoundEvents.BEACON_DEACTIVATE, 0.8f, 1.8f);
+        if (a == 12) sound(s, SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 0.6f);
+        if (a >= 12 && a <= 30 && a % 3 == 0) ring(s, (a - 12) * 0.16, 0.8f, 10, 0x7CFF9A);
+        if (a == 33) sound(s, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.8f, 1.6f);
+    }
+
+    private static void drawUfo(Scene s, double t) {
+        if (t >= 45) return;
+        // Comes down, hovers while lifting the figure, then shoots away.
+        double h = t < 12 ? 9.0 - 5.6 * Math.sin(t / 12 * Math.PI / 2) : t < 33 ? 3.4 + Math.sin(t * 0.4) * 0.08
+            : 3.4 + (t - 33) * (t - 33) * 0.09;
+        double x = t > 33 ? (t - 33) * (t - 33) * 0.05 : 0;
+        int hull = tint(s, 0x9AA6B8, 0f);
+        quadPrism(s, x, new double[] {-1.3, 1.3, 0.8, -0.8}, new double[] {h, h, h + 0.28, h + 0.28}, 0, 0.8, hull);
+        quadPrism(s, x, new double[] {-0.8, 0.8, 1.3, -1.3}, new double[] {h - 0.22, h - 0.22, h, h}, 0, 0.8, 0x6C7688);
+        quadPrism(s, x, new double[] {-0.55, 0.55, 0.3, -0.3}, new double[] {h + 0.28, h + 0.28, h + 0.72, h + 0.72}, 0, 0.4, 0x7DE8FF);
+        for (int i = -2; i <= 2; i++) {
+            int lamp = ((int) (t / 3) + i) % 2 == 0 ? 0xFFE15A : 0xFF5C8A;
+            quadPrism(s, x + i * 0.5, new double[] {-0.07, 0.07, 0.07, -0.07}, new double[] {h - 0.02, h - 0.02, h + 0.1, h + 0.1}, 0, 0.82, lamp);
+        }
+        if (t >= 12 && t < 33) {
+            for (int i = 0; i < 10; i++) {
+                double a = Math.PI * 2 * i / 10 + t * 0.1;
+                Gizmos.line(point(s, Math.cos(a) * 0.45 * s.fx.size, (h - 0.2) * s.fx.size, Math.sin(a) * 0.45 * s.fx.size),
+                    point(s, Math.cos(a) * 0.9 * s.fx.size, 0.05, Math.sin(a) * 0.9 * s.fx.size), 0x607CFF9A, 5f);
+            }
+            double lift = (t - 12) / 21.0 * (h - 1.0);
+            figure(s, Math.sin(t * 0.5) * 0.15, lift, Math.sin(t * 0.9) * 0.2);
+        }
+    }
+
+    private static void anvil(Scene s) {
+        int a = s.age;
+        if (a == 0) sound(s, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.5f, 0.5f);
+        if (a == 12) {
+            ring(s, 0, 2.6f, 12, GREY);
+            burst(s, s.x, s.y + 0.2, s.z, n(s, 26), 0.26, GREY, 0.12f, 12);
+            sound(s, SoundEvents.GLASS_BREAK, 0.7f, 0.5f);
+            sound(s, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.8f, 0.5f);
+        }
+        if (a == 30) burst(s, s.x, s.y + 0.5, s.z, n(s, 14), 0.18, WHITE, 0.09f, 10);
+    }
+
+    private static void drawAnvil(Scene s, double t) {
+        if (t >= 31) return;
+        double y = t < 12 ? 8.0 * (1 - (t / 12) * (t / 12)) + 0.25 : 0.25;
+        // The figure is squashed flat when the anvil lands.
+        if (t < 12) {
+            quadPrism(s, 0, new double[] {-0.22, 0.22, 0.22, -0.22}, new double[] {0.0, 0.0, 1.3, 1.3}, 0, 0.18, VICTIM);
+        } else {
+            quadPrism(s, 0, new double[] {-0.9, 0.9, 0.9, -0.9}, new double[] {0.02, 0.02, 0.09, 0.09}, 0, 0.55, VICTIM);
+        }
+        int iron = tint(s, 0x4A4A55, 0f);
+        if (t >= 12) y = 0.1;
+        quadPrism(s, 0, new double[] {-0.55, 0.55, 0.45, -0.45}, new double[] {y, y, y + 0.2, y + 0.2}, 0, 0.45, iron);
+        quadPrism(s, 0, new double[] {-0.28, 0.28, 0.2, -0.2}, new double[] {y + 0.2, y + 0.2, y + 0.55, y + 0.55}, 0, 0.24, iron);
+        quadPrism(s, 0, new double[] {-0.8, 0.6, 0.85, -0.55}, new double[] {y + 0.55, y + 0.55, y + 0.95, y + 0.95}, 0, 0.4, iron);
+    }
+
+    private static void dragon(Scene s) {
+        int a = s.age;
+        if (a == 0 || a == 18) sound(s, SoundEvents.ENDERMAN_TELEPORT, 0.5f, 0.5f);
+        if (a == 16) {
+            burst(s, s.x, s.cy(), s.z, n(s, 18), 0.2, ORANGE, 0.1f, 12);
+            sound(s, SoundEvents.PLAYER_ATTACK_SWEEP, 1f, 0.6f);
+        }
+        if (a == 41) {
+            double x = dragonX(a), h = dragonH(a);
+            burst(s, s.x + right(s)[0] * x, s.y + h, s.z + right(s)[1] * x, n(s, 24), 0.24, ORANGE, 0.11f, 12);
+        }
+    }
+
+    private static double dragonX(double t) {
+        return (t - 16) * 0.3;
+    }
+
+    private static double dragonH(double t) {
+        return 1.7 + (t - 16) * (t - 16) * (t < 16 ? 0.025 : 0.007);
+    }
+
+    /** The mod's own small blocky dragon. */
+    private static void drawDragon(Scene s, double t) {
+        if (t >= 41) return;
+        double x = dragonX(t), h = dragonH(t);
+        int skin = tint(s, 0x3FBF6B, 0f);
+        quadPrism(s, x, new double[] {-0.7, 0.5, 0.45, -0.65}, new double[] {h, h + 0.05, h + 0.55, h + 0.45}, 0, 0.28, skin);
+        beam(s, x, 0.4, h + 0.4, 0.95, h + 0.85, 0.24, 0, 0.14, skin);
+        quadPrism(s, x, new double[] {0.85, 1.45, 1.4, 0.85}, new double[] {h + 0.72, h + 0.78, h + 1.0, h + 1.12}, 0, 0.18, skin);
+        beam(s, x, 0.95, h + 1.08, 0.7, h + 1.35, 0.08, 0.12, 0.04, 0xF4E9C8);
+        beam(s, x, 0.95, h + 1.08, 0.7, h + 1.35, 0.08, -0.12, 0.04, 0xF4E9C8);
+        beam(s, x, 1.15, h + 0.98, 1.24, h + 0.99, 0.07, 0, 0.19, 0xFFE15A);
+        beam(s, x, -0.65, h + 0.25, -1.3, h + 0.1, 0.2, 0, 0.12, skin);
+        beam(s, x, -1.3, h + 0.1, -1.85, h + 0.3, 0.12, 0, 0.06, skin);
+        double flap = Math.sin(t * 0.7) * 0.55;
+        for (int side = -1; side <= 1; side += 2) {
+            for (int i = 0; i < 4; i++) {
+                double out = side * (0.36 + i * 0.28);
+                double up = h + 0.45 + flap * (i + 1) * 0.3;
+                quadPrism(s, x, new double[] {-0.5 + i * 0.1, 0.3 - i * 0.06, 0.25 - i * 0.06, -0.55 + i * 0.1},
+                    new double[] {up, up, up + 0.08, up + 0.08}, out, 0.14, 0xE8743B);
+            }
+        }
+        for (double leg : new double[] {-0.17, 0.17}) {
+            beam(s, x, -0.1, h + 0.1, 0.05, h - 0.35, 0.12, leg, 0.07, skin);
+        }
+        // Carried away in the claws after the swoop.
+        if (t >= 16) figure(s, x + 0.05, h - 1.5, Math.sin(t * 0.9) * 0.2);
+        else figure(s, 0, 0, 0);
+    }
+
+    /** A simple standing figure with swinging arms and legs; {@code base} lifts it above the ground. */
+    private static void figure(Scene s, double x, double base, double swing) {
+        quadPrism(s, x, new double[] {-0.2, 0.2, 0.2, -0.2}, new double[] {base + 0.55, base + 0.55, base + 1.15, base + 1.15}, 0, 0.17, VICTIM);
+        quadPrism(s, x, new double[] {-0.17, 0.17, 0.17, -0.17}, new double[] {base + 1.17, base + 1.17, base + 1.5, base + 1.5}, 0, 0.16, VICTIM);
+        for (double side : new double[] {-0.1, 0.1}) {
+            double f = side > 0 ? swing : -swing;
+            beam(s, x, 0, base + 0.55, f, base + 0.02, 0.15, side, 0.07, VICTIM_LEGS);
+            beam(s, x, 0, base + 1.08, -f * 1.6, base + 0.6, 0.11, side * 2.6, 0.055, VICTIM);
         }
     }
 

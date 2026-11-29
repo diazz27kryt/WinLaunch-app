@@ -5,7 +5,10 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "SkyRendererMixin",
-    "DebugRendererMixin"
+    "DebugRendererMixin",
+    "GuiMixin",
+    "LevelRendererMixin",
+    "ClientPacketListenerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

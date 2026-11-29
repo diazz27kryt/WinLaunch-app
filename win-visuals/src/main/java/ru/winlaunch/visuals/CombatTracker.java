@@ -127,11 +127,13 @@ public final class CombatTracker {
         }
         String hpText = String.format("%.1f / %.0f", hp, max);
 
-        gui.fill(x, y, x + w, y + h, 0xB20B0E18);
-        gui.fill(x, y, x + 2, y + h, accent);
-        gui.drawString(mc.font, name, x + 8, y + 6, 0xFFE8ECF6, false);
-        gui.drawString(mc.font, hpText, x + w - 8 - mc.font.width(hpText), y + 6, 0xFFB4B8C6, false);
-        gui.fill(x + 8, y + 21, x + w - 8, y + 26, 0xFF23262F);
-        gui.fill(x + 8, y + 21, x + 8 + (int) ((w - 16) * ratio), y + 26, bar);
+        Huds.begin(gui, "target", x, y, w, h);
+        gui.fill(x, y, x + w, y + h, Huds.fade(0xB20B0E18));
+        gui.fill(x, y, x + 2, y + h, Huds.fade(accent));
+        gui.drawString(mc.font, name, x + 8, y + 6, Huds.fade(0xFFE8ECF6), false);
+        gui.drawString(mc.font, hpText, x + w - 8 - mc.font.width(hpText), y + 6, Huds.fade(0xFFB4B8C6), false);
+        gui.fill(x + 8, y + 21, x + w - 8, y + 26, Huds.fade(0xFF23262F));
+        gui.fill(x + 8, y + 21, x + 8 + (int) ((w - 16) * ratio), y + 26, Huds.fade(bar));
+        Huds.end(gui);
     }
 }
