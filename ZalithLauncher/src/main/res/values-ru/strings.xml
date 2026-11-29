@@ -1274,4 +1274,14 @@
     <string name="guide_joystick_events_lock_text4">Нажмите на кнопку, чтобы отредактировать события срабатывания</string>
     <string name="guide_joystick_events_events_text1">Задействуемые события такие же, как у обычных кнопок, — свободы очень много</string>
     <string name="guide_joystick_events_events_text2">Если нужно только управлять игрой, просто отредактируйте привязки клавиш в разделе «Клавиша»</string>
+    <string name="nav_home">Главная</string>
+    <string name="nav_builds">Сборки</string>
+    <string name="nav_mods">Моды</string>
+    <string name="nav_accounts">Аккаунты</string>
+    <string name="nav_files">Файлы</string>
+    <string name="nav_multiplayer">Сеть</string>
+    <string name="home_tagline">WinLaunch — твой Minecraft лаунчер на Android</string>
+    <string name="home_minecraft_version">Версия Minecraft</string>
+    <string name="home_version_settings">Настройка версий</string>
+    <string name="home_ram_label">ОЗУ</string>
 </resources>
