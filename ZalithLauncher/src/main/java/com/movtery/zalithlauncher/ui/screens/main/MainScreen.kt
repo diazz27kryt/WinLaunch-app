@@ -28,6 +28,14 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import com.movtery.zalithlauncher.ui.screens.content.FirstLoginMenu
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -171,81 +179,125 @@ fun MainScreen(
         backgroundColor().copy(alpha = launcherBackgroundOpacity)
     } else backgroundColor()
 
+    val openAccounts: () -> Unit = {
+        screenBackStackModel.mainScreen.navigateTo(
+            screenKey = NormalNavKey.AccountManager(FirstLoginMenu.NONE)
+        )
+    }
+    val openBuilds: () -> Unit = {
+        screenBackStackModel.mainScreen.removeAndNavigateTo(
+            remove = NestedNavKey.VersionSettings::class,
+            screenKey = NormalNavKey.VersionsManager
+        )
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = backgroundColor,
         contentColor = onBackgroundColor()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-        ) {
-            TopBar(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                mainScreenKey = mainScreenKey,
-                inLauncherScreen = inLauncherScreen,
-                taskRunning = taskRunning,
-                isTasksExpanded = isTaskMenuExpanded,
-                contentColor = onBackgroundColor(),
-                onScreenBack = {
-                    screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
-                },
-                toMainScreen = toMainScreen,
-                toSettingsScreen = {
-                    screenBackStackModel.mainScreen.removeAndNavigateTo(
-                        removes = screenBackStackModel.clearBeforeNavKeys,
-                        screenKey = screenBackStackModel.settingsScreen
-                    )
-                },
-                toDownloadScreen = {
-                    screenBackStackModel.navigateToDownload()
-                },
-                toMultiplayerScreen = {
-                    screenBackStackModel.mainScreen.removeAndNavigateTo(
-                        removes = screenBackStackModel.clearBeforeNavKeys,
-                        screenKey = NormalNavKey.Multiplayer
-                    )
-                },
-                openFileManager = {
-                    eventViewModel.sendEvent(
-                        EventViewModel.Event.OpenFileManager(
-                            rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath
-                        )
-                    )
-                },
-                changeExpandedState = {
-                    changeTasksExpandedState()
-                },
-            )
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                NavStateHost(rootKey = screenBackStackModel.mainScreen) {
-                    NavigationUI(
-                        modifier = Modifier.fillMaxSize(),
-                        screenBackStackModel = screenBackStackModel,
-                        toMainScreen = toMainScreen,
-                        eventViewModel = eventViewModel,
-                        modpackImportViewModel = modpackImportViewModel,
-                        modifyVersionViewModel = modifyVersionViewModel,
-                        submitError = submitError
-                    )
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Фирменный фон WinLaunch, пока пользователь не выбрал свой.
+            if (!isBackgroundValid) {
+                Image(
+                    painter = painterResource(R.drawable.wl_home_bg),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.CenterEnd
+                )
+                if (!inLauncherScreen) {
+                    // На внутренних экранах фон приглушаем, чтобы он не мешал чтению.
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)))
                 }
+            }
 
-                TaskMenu(
-                    isExpanded = isTaskMenuExpanded,
+            Row(modifier = Modifier.fillMaxSize()) {
+                WinSidebar(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .fillMaxWidth(0.3f)
-                        .align(Alignment.CenterStart)
-                        .padding(all = 6.dp)
+                        .width(96.dp),
+                    mainScreenKey = mainScreenKey,
+                    inLauncherScreen = inLauncherScreen,
+                    showTasks = !(isTaskMenuExpanded || taskRunning),
+                    onHome = toMainScreen,
+                    onBuilds = openBuilds,
+                    onMods = {
+                        screenBackStackModel.navigateToDownload(screenBackStackModel.downloadModScreen)
+                    },
+                    onSettings = {
+                        screenBackStackModel.mainScreen.removeAndNavigateTo(
+                            removes = screenBackStackModel.clearBeforeNavKeys,
+                            screenKey = screenBackStackModel.settingsScreen
+                        )
+                    },
+                    onAccounts = openAccounts,
+                    onDownload = {
+                        screenBackStackModel.navigateToDownload()
+                    },
+                    onMultiplayer = {
+                        screenBackStackModel.mainScreen.removeAndNavigateTo(
+                            removes = screenBackStackModel.clearBeforeNavKeys,
+                            screenKey = NormalNavKey.Multiplayer
+                        )
+                    },
+                    onFiles = {
+                        eventViewModel.sendEvent(
+                            EventViewModel.Event.OpenFileManager(
+                                rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath
+                            )
+                        )
+                    },
+                    onTasks = { changeTasksExpandedState() },
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .weight(1f)
                 ) {
-                    changeTasksExpandedState()
+                    if (!inLauncherScreen) {
+                        TopBar(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp, end = 6.dp)
+                                .height(44.dp),
+                            mainScreenKey = mainScreenKey,
+                            contentColor = onBackgroundColor(),
+                            onScreenBack = {
+                                screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
+                            },
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    ) {
+                        NavStateHost(rootKey = screenBackStackModel.mainScreen) {
+                            NavigationUI(
+                                modifier = Modifier.fillMaxSize(),
+                                screenBackStackModel = screenBackStackModel,
+                                toMainScreen = toMainScreen,
+                                eventViewModel = eventViewModel,
+                                modpackImportViewModel = modpackImportViewModel,
+                                modifyVersionViewModel = modifyVersionViewModel,
+                                submitError = submitError
+                            )
+                        }
+
+                        TaskMenu(
+                            isExpanded = isTaskMenuExpanded,
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .fillMaxWidth(0.3f)
+                                .align(Alignment.CenterStart)
+                                .padding(all = 6.dp)
+                        ) {
+                            changeTasksExpandedState()
+                        }
+                    }
                 }
             }
         }
@@ -255,22 +307,10 @@ fun MainScreen(
 @Composable
 private fun <E: TitledNavKey> TopBar(
     mainScreenKey: E?,
-    inLauncherScreen: Boolean,
-    taskRunning: Boolean,
-    isTasksExpanded: Boolean,
     modifier: Modifier = Modifier,
     contentColor: Color,
     onScreenBack: () -> Unit,
-    toMainScreen: () -> Unit,
-    toSettingsScreen: () -> Unit,
-    toDownloadScreen: () -> Unit,
-    toMultiplayerScreen: () -> Unit,
-    openFileManager: () -> Unit,
-    changeExpandedState: () -> Unit,
 ) {
-    val inMultiplayerScreen = mainScreenKey is NormalNavKey.Multiplayer
-    val inDownloadScreen = mainScreenKey is NestedNavKey.Download
-    val inSettingsScreen = mainScreenKey is NestedNavKey.Settings
     val parentRes = mainScreenKey?.title
     val childRes = (mainScreenKey as? BackStackNavKey<*>)?.currentKey?.title
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
@@ -279,61 +319,35 @@ private fun <E: TitledNavKey> TopBar(
         Row(
             modifier = modifier
                 .clip(RoundedCornerShape(18.dp))
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            Color(0xFF171B22),
-                            Color(0xFF101319),
-                            Color(0xFF171B22)
-                        )
-                    )
-                )
-                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
+                .background(Color.Black.copy(alpha = 0.42f))
+                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp))
                 .padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
-            if (!inLauncherScreen) {
-                IconButton(
-                    onClick = {
-                        backDispatcher?.onBackPressed() ?: onScreenBack()
-                    }
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.generic_back),
-                        tint = Color(0xFFE7EAF0)
-                    )
+            IconButton(
+                onClick = {
+                    backDispatcher?.onBackPressed() ?: onScreenBack()
                 }
-                IconButton(
-                    onClick = toMainScreen
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_home_filled),
-                        contentDescription = stringResource(R.string.generic_main_menu),
-                        tint = Color(0xFFB8C1CE)
-                    )
-                }
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = stringResource(R.string.generic_back),
+                    tint = Color(0xFFE7EAF0)
+                )
             }
 
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.Center
             ) {
-                if (inLauncherScreen || parentRes == null) {
+                if (parentRes == null) {
                     Text(
                         text = "WINLAUNCH",
                         color = Color(0xFFF0F2F5),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Black,
                         letterSpacing = 2.sp,
-                        maxLines = 1
-                    )
-                    Text(
-                        text = stringResource(R.string.unofficial_modified_version),
-                        color = Color(0xFF9AA5B4),
-                        fontSize = 8.sp,
-                        letterSpacing = 0.5.sp,
                         maxLines = 1
                     )
                 } else {
@@ -348,138 +362,138 @@ private fun <E: TitledNavKey> TopBar(
                         softWrap = false,
                         maxLines = 1
                     )
-                    Text(
-                        text = "WINLAUNCH CONTROL",
-                        color = Color(0xFF9AA5B4),
-                        fontSize = 8.sp,
-                        letterSpacing = 1.2.sp,
-                        maxLines = 1
-                    )
                 }
             }
+        }
+    }
+}
 
-            AnimatedVisibility(
-                visible = !(isTasksExpanded || taskRunning),
-                enter = slideInVertically(initialOffsetY = { -40 }) + fadeIn(),
-                exit = slideOutVertically(targetOffsetY = { -40 }) + fadeOut()
+/** Левая панель навигации WinLaunch: логотип и основные разделы. */
+@Composable
+private fun <E: TitledNavKey> WinSidebar(
+    mainScreenKey: E?,
+    inLauncherScreen: Boolean,
+    showTasks: Boolean,
+    onHome: () -> Unit,
+    onBuilds: () -> Unit,
+    onMods: () -> Unit,
+    onSettings: () -> Unit,
+    onAccounts: () -> Unit,
+    onDownload: () -> Unit,
+    onMultiplayer: () -> Unit,
+    onFiles: () -> Unit,
+    onTasks: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val childKey = (mainScreenKey as? BackStackNavKey<*>)?.currentKey
+    val inBuilds = mainScreenKey is NormalNavKey.VersionsManager || mainScreenKey is NestedNavKey.VersionSettings
+    val inDownload = mainScreenKey is NestedNavKey.Download
+    val inMods = inDownload && childKey is NestedNavKey.DownloadMod
+    val inSettings = mainScreenKey is NestedNavKey.Settings
+    val inAccounts = mainScreenKey is NormalNavKey.AccountManager
+    val inMultiplayer = mainScreenKey is NormalNavKey.Multiplayer
+
+    Column(
+        modifier = modifier
+            .background(Color.Black.copy(alpha = 0.40f))
+            .drawBehind {
+                drawLine(
+                    color = Color.White.copy(alpha = 0.14f),
+                    start = Offset(size.width - 0.5f, 0f),
+                    end = Offset(size.width - 0.5f, size.height),
+                    strokeWidth = 1f
+                )
+            }
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Image(
+            painter = painterResource(R.drawable.wl_home_logo),
+            contentDescription = "WinLaunch",
+            modifier = Modifier
+                .size(62.dp)
+                .clickable(onClick = onHome),
+            contentScale = ContentScale.Fit
+        )
+        SidebarItem(inLauncherScreen, R.drawable.ic_home_filled, stringResource(R.string.nav_home), onHome)
+        SidebarItem(inBuilds, R.drawable.ic_box, stringResource(R.string.nav_builds), onBuilds)
+        SidebarItem(inMods, R.drawable.ic_extension_outlined, stringResource(R.string.nav_mods), onMods)
+        SidebarItem(inSettings, R.drawable.ic_settings_filled, stringResource(R.string.generic_setting), onSettings)
+        SidebarItem(inAccounts, R.drawable.ic_person_filled, stringResource(R.string.nav_accounts), onAccounts)
+        SidebarItem(inDownload && !inMods, R.drawable.ic_download_2_filled, stringResource(R.string.generic_download), onDownload)
+        SidebarItem(inMultiplayer, R.drawable.ic_group_filled, stringResource(R.string.nav_multiplayer), onMultiplayer)
+        SidebarItem(false, R.drawable.ic_folder_filled, stringResource(R.string.nav_files), onFiles)
+        if (showTasks) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.07f))
+                    .clickable(onClick = onTasks)
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.055f))
-                        .clickable(onClick = changeExpandedState)
-                        .padding(horizontal = 8.dp, vertical = 7.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    LinearProgressIndicator(
-                        modifier = Modifier.width(35.dp),
-                        color = Color(0xFFE2E8F0),
-                        trackColor = Color.White.copy(alpha = 0.12f)
-                    )
-                    Icon(
-                        painter = painterResource(R.drawable.ic_assignment_filled),
-                        contentDescription = stringResource(R.string.main_task_menu),
-                        tint = Color(0xFFD8DEE8),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_assignment_filled),
+                    contentDescription = stringResource(R.string.main_task_menu),
+                    tint = Color(0xFFD8DEE8),
+                    modifier = Modifier.size(18.dp)
+                )
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFFE2E8F0),
+                    trackColor = Color.White.copy(alpha = 0.12f)
+                )
             }
-
-            CompactIconAction(
-                painter = painterResource(R.drawable.ic_folder_filled),
-                description = "Файлы",
-                onClick = openFileManager
-            )
-
-            TopBarRailItem(
-                selected = inMultiplayerScreen,
-                painter = painterResource(R.drawable.ic_group_filled),
-                text = stringResource(R.string.terracotta),
-                onClick = { if (!inMultiplayerScreen) toMultiplayerScreen() }
-            )
-            TopBarRailItem(
-                selected = inDownloadScreen,
-                painter = painterResource(R.drawable.ic_download_2_filled),
-                text = stringResource(R.string.generic_download),
-                onClick = { if (!inDownloadScreen) toDownloadScreen() }
-            )
-            TopBarRailItem(
-                selected = inSettingsScreen,
-                painter = painterResource(R.drawable.ic_settings_filled),
-                text = stringResource(R.string.generic_setting),
-                onClick = { if (!inSettingsScreen) toSettingsScreen() }
-            )
         }
     }
 }
 
 @Composable
-private fun CompactIconAction(
-    painter: Painter,
-    description: String,
-    onClick: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(8.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painter = painter,
-            contentDescription = description,
-            tint = Color(0xFFD8DEE8),
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
-
-@Composable
-private fun TopBarRailItem(
+private fun SidebarItem(
     selected: Boolean,
-    painter: Painter,
-    text: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit = {},
-    textStyle: TextStyle = MaterialTheme.typography.labelMedium
+    icon: Int,
+    label: String,
+    onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(16.dp)
+    val content = if (selected) Color(0xFF11151B) else Color(0xFFF2F4F8)
     Row(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(38.dp)
             .clip(shape)
             .background(
-                if (selected) Color.White.copy(alpha = 0.13f)
-                else Color.Transparent
+                if (selected) Brush.verticalGradient(listOf(Color(0xFFFAFBFC), Color(0xFFB9C0CB)))
+                else Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Black.copy(alpha = 0.35f)))
             )
             .border(
                 1.dp,
-                if (selected) Color.White.copy(alpha = 0.16f) else Color.Transparent,
+                if (selected) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.16f),
                 shape
             )
             .clickable(onClick = onClick)
-            .padding(
-                horizontal = if (selected) 10.dp else 8.dp,
-                vertical = 8.dp
-            ),
+            .padding(horizontal = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Icon(
-            painter = painter,
-            contentDescription = text,
-            tint = if (selected) Color.White else Color(0xFFB8C1CE),
+            painter = painterResource(icon),
+            contentDescription = label,
+            tint = content,
             modifier = Modifier.size(19.dp)
         )
-        AnimatedVisibility(visible = selected) {
-            Text(
-                text = text,
-                style = textStyle,
-                color = Color.White,
-                maxLines = 1
-            )
-        }
+        Text(
+            text = label,
+            color = content.copy(alpha = if (selected) 1f else 0.85f),
+            fontSize = 10.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
