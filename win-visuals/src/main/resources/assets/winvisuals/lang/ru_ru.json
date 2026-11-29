@@ -422,5 +422,17 @@
   "winvisuals.gui.opt.slot3save": "Мой профиль 3: сохранить",
   "winvisuals.gui.desc.slot3save": "Запомнить все настройки",
   "winvisuals.gui.opt.slot3load": "Мой профиль 3: загрузить",
-  "winvisuals.gui.desc.slot3load": "Вернуть сохранённые настройки"
+  "winvisuals.gui.desc.slot3load": "Вернуть сохранённые настройки",
+  "winvisuals.gui.tab.crosshair": "Прицел",
+  "winvisuals.gui.tabdesc.crosshair": "Форма, размер и цвет",
+  "winvisuals.gui.cat.world": "Мир",
+  "winvisuals.gui.catdesc.world": "Небо и эффекты мира",
+  "winvisuals.gui.cat.combat": "Бой",
+  "winvisuals.gui.catdesc.combat": "Удары, победы, тотем, цель",
+  "winvisuals.gui.cat.style": "Стиль",
+  "winvisuals.gui.catdesc.style": "Частицы, следы, косметика",
+  "winvisuals.gui.cat.screen": "Экран",
+  "winvisuals.gui.catdesc.screen": "HUD, прицел, меню",
+  "winvisuals.gui.cat.system": "Система",
+  "winvisuals.gui.catdesc.system": "Производительность и настройки"
 }

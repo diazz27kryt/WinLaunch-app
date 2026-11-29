@@ -422,5 +422,17 @@
   "winvisuals.gui.opt.slot3save": "My profile 3: save",
   "winvisuals.gui.desc.slot3save": "Remember all current settings",
   "winvisuals.gui.opt.slot3load": "My profile 3: load",
-  "winvisuals.gui.desc.slot3load": "Bring the saved settings back"
+  "winvisuals.gui.desc.slot3load": "Bring the saved settings back",
+  "winvisuals.gui.tab.crosshair": "Crosshair",
+  "winvisuals.gui.tabdesc.crosshair": "Shape, size and color",
+  "winvisuals.gui.cat.world": "World",
+  "winvisuals.gui.catdesc.world": "Sky and world effects",
+  "winvisuals.gui.cat.combat": "Combat",
+  "winvisuals.gui.catdesc.combat": "Hits, kills, totem, target",
+  "winvisuals.gui.cat.style": "Style",
+  "winvisuals.gui.catdesc.style": "Particles, trails, cosmetics",
+  "winvisuals.gui.cat.screen": "Screen",
+  "winvisuals.gui.catdesc.screen": "HUD, crosshair, menu",
+  "winvisuals.gui.cat.system": "System",
+  "winvisuals.gui.catdesc.system": "Performance and settings"
 }

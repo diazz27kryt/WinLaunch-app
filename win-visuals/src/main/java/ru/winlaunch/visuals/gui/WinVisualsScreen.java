@@ -60,11 +60,23 @@ public class WinVisualsScreen extends Screen {
     private static final int TEXT = 0xFFF5F5F7;
     private static final int TEXT_DIM = 0xFF8E8E96;
 
-    private static final String[] TABS = {
-        "sky", "visuals", "hits", "trails", "kill", "totem", "target", "hud", "particles", "cosmetics", "interface", "performance", "settings"
+    /** Setting groups. They are shown as foldable headers inside the big categories. */
+    private static final String[] SECTIONS = {
+        "sky", "visuals", "hits", "kill", "totem", "target", "particles", "trails", "cosmetics",
+        "hud", "crosshair", "interface", "performance", "settings"
     };
-    private static final String[] TAB_ICONS = {
-        "moon", "sparkle", "burst", "spiral", "star", "burst", "ring", "grid", "particles", "cube", "monitor", "bolt", "gear"
+    private static final String[] SECTION_ICONS = {
+        "moon", "sparkle", "burst", "star", "burst", "ring", "particles", "spiral", "cube",
+        "grid", "ring", "monitor", "bolt", "gear"
+    };
+    private static final String[] CATEGORIES = {"world", "combat", "style", "screen", "system"};
+    private static final String[] CATEGORY_ICONS = {"moon", "burst", "sparkle", "monitor", "gear"};
+    private static final String[][] CONTENTS = {
+        {"sky", "visuals"},
+        {"hits", "kill", "totem", "target"},
+        {"particles", "trails", "cosmetics"},
+        {"hud", "crosshair", "interface"},
+        {"performance", "settings"}
     };
     private static final String[] PATTERNS = {"BURST", "RING", "SPIRAL", "FOUNTAIN"};
     /** Finger or mouse movement (GUI units) after which a press becomes a drag. */
@@ -82,7 +94,9 @@ public class WinVisualsScreen extends Screen {
     private final VisualsConfig cfg = VisualsConfig.get();
     private final long openedAt = System.currentTimeMillis();
     private final List<Row> rows = new ArrayList<>();
-    private int tab = 0;
+    private int category = 0;
+    /** The unfolded section of each category, or null when all are folded. */
+    private final String[] openSection = new String[CATEGORIES.length];
     /** What the list shows: the selected tab, search results or the favourites. */
     private enum View { TAB, SEARCH, FAVORITES }
 
@@ -148,7 +162,7 @@ public class WinVisualsScreen extends Screen {
     }
 
     private boolean hasPreview() {
-        return view == View.TAB && TABS[tab].equals("sky") && !cfg.compactUi;
+        return view == View.TAB && "sky".equals(openSection[category]) && !cfg.compactUi;
     }
 
     private int rowsTop() {
@@ -215,29 +229,31 @@ public class WinVisualsScreen extends Screen {
         text(g, "Win", sx + 36, py + 13, a(TEXT, ease), 1f, true);
         text(g, "Visuals", sx + 36, py + 23, a(TEXT, ease), 1f, true);
 
-        for (int i = 0; i < TABS.length; i++) {
+        for (int i = 0; i < CATEGORIES.length; i++) {
             int ty = navY(i);
-            boolean sel = i == tab && view == View.TAB;
-            boolean hov = inside(mx, my, sx + 6, ty, sw - 12, 13);
-            panel(g, FILL, sx + 6, ty, sw - 12, 13, 6,
+            boolean sel = i == category && view == View.TAB;
+            boolean hov = inside(mx, my, sx + 6, ty, sw - 12, NAV_H);
+            panel(g, FILL, sx + 6, ty, sw - 12, NAV_H, 7,
                 a(sel ? themed(0x66FFFFFF, accentMix(), 1f) : (hov ? 0x1CFFFFFF : 0x66000000), ease));
-            panel(g, STROKE, sx + 6, ty, sw - 12, 13, 6, a(sel ? 0xE6FFFFFF : (hov ? 0x66FFFFFF : 0x33FFFFFF), ease));
-            icon(g, tex("icon_" + TAB_ICONS[i]), sx + 11, ty + 2, 9, sel ? 0xFFFFFFFF : 0xFFB4B4BC, ease);
-            String label = t("tab." + TABS[i]);
-            float ls = Math.min(1f, (sw - 37f) / Math.max(1, font.width(label)));
-            text(g, label, sx + 26, ty + 3, a(sel ? TEXT : 0xFFC4C4CA, ease), ls, false);
+            panel(g, STROKE, sx + 6, ty, sw - 12, NAV_H, 7, a(sel ? 0xE6FFFFFF : (hov ? 0x66FFFFFF : 0x33FFFFFF), ease));
+            icon(g, tex("icon_" + CATEGORY_ICONS[i]), sx + 12, ty + (NAV_H - 14) / 2, 14, sel ? 0xFFFFFFFF : 0xFFB4B4BC, ease);
+            String label = t("cat." + CATEGORIES[i]);
+            float ls = Math.min(1f, (sw - 45f) / Math.max(1, font.width(label)));
+            text(g, label, sx + 32, ty + (NAV_H - 8) / 2, a(sel ? TEXT : 0xFFC4C4CA, ease), ls, false);
         }
     }
 
+    private static final int NAV_H = 28;
+
     private int navY(int i) {
-        return py + 40 + i * 14;
+        return py + 44 + i * 33;
     }
 
     private void renderHeader(GuiGraphics g, double mx, double my, float ease) {
         int cx = contentX();
-        icon(g, tex("icon_" + TAB_ICONS[tab]), cx, py + 8, 18, 0xFFFFFFFF, ease);
-        String title = view == View.TAB ? t("tab." + TABS[tab]) : t("view." + low(view));
-        String sub = view == View.TAB ? t("tabdesc." + TABS[tab])
+        icon(g, tex("icon_" + CATEGORY_ICONS[category]), cx, py + 8, 18, 0xFFFFFFFF, ease);
+        String title = view == View.TAB ? t("cat." + CATEGORIES[category]) : t("view." + low(view));
+        String sub = view == View.TAB ? t("catdesc." + CATEGORIES[category])
             : view == View.SEARCH ? "> " + query + (System.currentTimeMillis() / 400 % 2 == 0 ? "_" : "") : t("view.favhint");
         text(g, title, cx + 25, py + 8, a(TEXT, ease), 1.5f, true);
         text(g, sub, cx + 25, py + 22, a(TEXT_DIM, ease), 0.8f, false);
@@ -446,9 +462,9 @@ public class WinVisualsScreen extends Screen {
             return true;
         }
 
-        for (int i = 0; i < TABS.length; i++) {
-            if (inside(mx, my, px + 10, navY(i), SW - 16, 14)) {
-                selectTab(i);
+        for (int i = 0; i < CATEGORIES.length; i++) {
+            if (inside(mx, my, px + 10, navY(i), SW - 16, NAV_H)) {
+                selectCategory(i);
                 return true;
             }
         }
@@ -528,7 +544,7 @@ public class WinVisualsScreen extends Screen {
             pressed = false;
             // A tap: the press never turned into a drag, so it is a click on the row.
             if (!scrolling && pressedRow != null && rows.contains(pressedRow)) {
-                if (pressX < contentX() + 22) toggleFavorite(pressedRow.id);
+                if (pressX < contentX() + 22 && !(pressedRow instanceof Header)) toggleFavorite(pressedRow.id);
                 else if (pressedRow.click(contentX(), pressedY, contentW(), pressX, pressY)) cfg.save();
             }
             return true;
@@ -634,9 +650,13 @@ public class WinVisualsScreen extends Screen {
 
     // ---------------------------------------------------------------- tabs
 
-    /** Number of tabs (used by the in-CI game test). */
+    /** Number of setting sections (used by the in-CI game test). */
     public static int tabCount() {
-        return TABS.length;
+        return SECTIONS.length;
+    }
+
+    public static int categoryCount() {
+        return CATEGORIES.length;
     }
 
     /** Scroll position of the list (used by the in-CI game test). */
@@ -655,28 +675,72 @@ public class WinVisualsScreen extends Screen {
         scroll = Integer.MAX_VALUE / 2;
     }
 
-    /** Switches to a tab by index (used by the in-CI game test as well). */
+    /** Shows the category of a section with that section unfolded (used by the in-CI game test). */
     public void selectTab(int index) {
-        if (index >= 0 && index < TABS.length && (index != tab || view != View.TAB)) {
-            view = View.TAB;
-            tab = index;
-            scroll = 0;
-            pressed = false;
-            tabChangedAt = System.currentTimeMillis();
-            buildTab();
+        if (index < 0 || index >= SECTIONS.length) return;
+        for (int c = 0; c < CONTENTS.length; c++) {
+            if (java.util.Arrays.asList(CONTENTS[c]).contains(SECTIONS[index])) {
+                openSection[c] = SECTIONS[index];
+                selectCategory(c);
+            }
         }
+    }
+
+    public void selectCategory(int index) {
+        view = View.TAB;
+        category = index;
+        scroll = 0;
+        pressed = false;
+        tabChangedAt = System.currentTimeMillis();
+        buildTab();
+    }
+
+    /** The unfolded section of the shown category, or an empty string. */
+    public String openedSection() {
+        return openSection[category] == null ? "" : openSection[category];
+    }
+
+    /** Window position of the n-th visible section header, in GUI units (used by the in-CI game test). */
+    public double[] headerCentre(int n) {
+        int y = rowsTop() - scroll;
+        for (Row r : rows) {
+            if (r instanceof Header && n-- == 0) {
+                double x = contentX() + 60, cy = y + r.h() / 2.0;
+                return new double[] {(x - width / 2.0) * scale + width / 2.0, (cy - height / 2.0) * scale + height / 2.0};
+            }
+            y += r.h() + rowGap();
+        }
+        return new double[] {0, 0};
+    }
+
+    /** Folds or unfolds a section; only one is open at a time, and it is scrolled to the top. */
+    private void toggleSection(String name) {
+        openSection[category] = name.equals(openSection[category]) ? null : name;
+        buildTab();
+        scroll = 0;
+        if (openSection[category] != null) {
+            for (Row r : rows) {
+                if (r instanceof Header && r.key.equals(name)) break;
+                scroll += r.h() + rowGap();
+            }
+        }
+        clampScroll();
     }
 
     private void buildTab() {
         rows.clear();
         active = null;
         if (view == View.TAB) {
-            addRows(TABS[tab]);
+            for (String name : CONTENTS[category]) {
+                building = name;
+                rows.add(new Header(name));
+                if (name.equals(openSection[category])) addRows(name);
+            }
         } else {
             List<Row> found = new ArrayList<>();
             java.util.Set<String> seen = new java.util.HashSet<>();
             String q = query.trim().toLowerCase(Locale.ROOT);
-            for (String name : TABS) {
+            for (String name : SECTIONS) {
                 rows.clear();
                 addRows(name);
                 for (Row r : rows) {
@@ -707,15 +771,6 @@ public class WinVisualsScreen extends Screen {
                 rows.add(toggle("arrow_up", "jump", () -> cfg.jumpEffects, v -> cfg.jumpEffects = v));
                 rows.add(toggle("ring", "landing", () -> cfg.landingEffects, v -> cfg.landingEffects = v));
                 rows.add(toggle("users", "others", () -> cfg.showOthers, v -> cfg.showOthers = v));
-                rows.add(toggle("ring", "crosshair", () -> cfg.crosshair, v -> cfg.crosshair = v));
-                rows.add(choice("ring", "crossstyle", VisualsConfig.CrosshairStyle.values(), () -> cfg.crosshairStyle, v -> cfg.crosshairStyle = v, "cross"));
-                rows.add(slider("expand", "crosssize", 1, 15, 1, () -> (float) cfg.crosshairSize, v -> cfg.crosshairSize = Math.round(v), Fmt.INT));
-                rows.add(slider("minus", "crossgap", 0, 10, 1, () -> (float) cfg.crosshairGap, v -> cfg.crosshairGap = Math.round(v), Fmt.INT));
-                rows.add(slider("bolt", "crossthick", 1, 4, 1, () -> (float) cfg.crosshairThickness, v -> cfg.crosshairThickness = Math.round(v), Fmt.INT));
-                rows.add(choice("palette", "crosscolorsource", ColorSource.values(), () -> cfg.crosshairColorSource, v -> cfg.crosshairColorSource = v, "source"));
-                if (cfg.crosshairColorSource == ColorSource.CUSTOM) {
-                    rows.add(swatches("crosscolor", () -> cfg.crosshairColor, v -> cfg.crosshairColor = v));
-                }
                 rows.add(toggle("cube", "blockoutline", () -> cfg.blockOutline, v -> cfg.blockOutline = v));
                 rows.add(choice("cube", "outlinestyle", VisualsConfig.OutlineStyle.values(), () -> cfg.outlineStyle, v -> cfg.outlineStyle = v, "outline"));
                 rows.add(slider("minus", "outlinewidth", 0.4f, 4f, 0.1f, () -> cfg.outlineWidth, v -> cfg.outlineWidth = v, Fmt.TIMES));
@@ -820,6 +875,17 @@ public class WinVisualsScreen extends Screen {
                 rows.add(toggle("burst", "combathud", () -> cfg.combatHud, v -> cfg.combatHud = v));
                 rows.add(toggle("star", "itemhud", () -> cfg.itemHud, v -> cfg.itemHud = v));
                 rows.add(toggle("ring", "damageind", () -> cfg.damageIndicator, v -> cfg.damageIndicator = v));
+            }
+            case "crosshair" -> {
+                rows.add(toggle("ring", "crosshair", () -> cfg.crosshair, v -> cfg.crosshair = v));
+                rows.add(choice("ring", "crossstyle", VisualsConfig.CrosshairStyle.values(), () -> cfg.crosshairStyle, v -> cfg.crosshairStyle = v, "cross"));
+                rows.add(slider("expand", "crosssize", 1, 15, 1, () -> (float) cfg.crosshairSize, v -> cfg.crosshairSize = Math.round(v), Fmt.INT));
+                rows.add(slider("minus", "crossgap", 0, 10, 1, () -> (float) cfg.crosshairGap, v -> cfg.crosshairGap = Math.round(v), Fmt.INT));
+                rows.add(slider("bolt", "crossthick", 1, 4, 1, () -> (float) cfg.crosshairThickness, v -> cfg.crosshairThickness = Math.round(v), Fmt.INT));
+                rows.add(choice("palette", "crosscolorsource", ColorSource.values(), () -> cfg.crosshairColorSource, v -> cfg.crosshairColorSource = v, "source"));
+                if (cfg.crosshairColorSource == ColorSource.CUSTOM) {
+                    rows.add(swatches("crosscolor", () -> cfg.crosshairColor, v -> cfg.crosshairColor = v));
+                }
             }
             case "particles" -> {
                 rows.add(choice("palette", "mode", ColorMode.values(), () -> cfg.colorMode, v -> cfg.colorMode = v, "mode"));
@@ -990,6 +1056,41 @@ public class WinVisualsScreen extends Screen {
                 text(g, t("opt." + key), x + 25, y + 3, a(TEXT, alpha), 1f, false);
                 text(g, t("desc." + key), x + 25, y + 13, a(TEXT_DIM, alpha), 0.75f, false);
             }
+        }
+    }
+
+    /** The foldable title of a section. */
+    private final class Header extends Row {
+        Header(String name) {
+            super(SECTION_ICONS[java.util.Arrays.asList(SECTIONS).indexOf(name)], name);
+        }
+
+        @Override
+        int h() {
+            return cfg.compactUi ? 20 : 28;
+        }
+
+        @Override
+        void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
+            boolean open = key.equals(openSection[category]);
+            boolean hov = inside(mx, my, x, y, w, h());
+            panel(g, FILL, x, y, w, h(), 7, a(open ? themed(0x55FFFFFF, accentMix(), 1f) : (hov ? 0x33FFFFFF : 0xB0141418), alpha));
+            panel(g, STROKE, x, y, w, h(), 7, a(open || hov ? 0xCCFFFFFF : 0x55FFFFFF, alpha));
+            icon(g, tex("icon_" + icon), x + 8, y + (h() - 14) / 2, 14, 0xFFFFFFFF, alpha);
+            if (cfg.compactUi) {
+                text(g, t("tab." + key), x + 29, y + (h() - 8) / 2, a(TEXT, alpha), 1f, true);
+            } else {
+                text(g, t("tab." + key), x + 29, y + 5, a(TEXT, alpha), 1f, true);
+                text(g, t("tabdesc." + key), x + 29, y + 17, a(0xFFB4B4BC, alpha), 0.75f, false);
+            }
+            text(g, open ? "v" : ">", x + w - 14, y + (h() - 8) / 2, a(TEXT, alpha), 1f, true);
+        }
+
+        @Override
+        boolean click(int x, int y, int w, double mx, double my) {
+            if (!inside(mx, my, x, y, w, h())) return false;
+            toggleSection(key);
+            return true;
         }
     }
 

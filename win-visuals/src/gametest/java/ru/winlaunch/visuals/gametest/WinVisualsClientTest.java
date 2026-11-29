@@ -39,6 +39,31 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         if (!ok) throw new AssertionError("Win Visuals check failed: " + name);
     }
 
+    /** Five big categories; a real tap on a section header unfolds it. */
+    private static void checkCategories(ClientGameTestContext context) {
+        check("five-categories", WinVisualsScreen.categoryCount() == 5);
+        context.runOnClient(client -> client.setScreen(new WinVisualsScreen()));
+        context.waitTicks(10);
+        shot(context, "wv_cat_folded");
+        context.runOnClient(client -> ((WinVisualsScreen) client.screen).selectCategory(1));
+        context.waitTicks(10);
+        shot(context, "wv_cat_combat");
+        double[] p = context.computeOnClient(client -> {
+            double[] c = ((WinVisualsScreen) client.screen).headerCentre(2);
+            double k = client.getWindow().getGuiScale();
+            return new double[] {c[0] * k, c[1] * k};
+        });
+        context.getInput().setCursorPos(p[0], p[1]);
+        context.waitTicks(2);
+        context.getInput().holdMouse(0);
+        context.waitTicks(2);
+        context.getInput().releaseMouse(0);
+        context.waitTicks(10);
+        check("tap-unfolds-section", context.computeOnClient(client ->
+            ((WinVisualsScreen) client.screen).openedSection().equals("totem")));
+        shot(context, "wv_cat_totem");
+    }
+
     /** A real press, move and release on the list must scroll it and must not switch anything. */
     private static void checkTouchScroll(ClientGameTestContext context, VisualsConfig cfg) {
         context.runOnClient(client -> ((WinVisualsScreen) client.screen).selectTab(2));
@@ -427,6 +452,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
                 context.waitTicks(10);
                 shot(context, "wv_gui_" + tab);
             }
+            checkCategories(context);
             checkTouchScroll(context, cfg);
             context.runOnClient(client -> client.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
             context.waitTicks(5);
