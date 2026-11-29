@@ -56,6 +56,14 @@ public final class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerM
         if (cfg.cosmeticWings && !state.isFallFlying) {
             wings(poseStack, collector, state);
         }
+        if (cfg.cosmeticCape && !state.isFallFlying) cape(poseStack, collector, state, rgb);
+        if (cfg.cosmeticAura) aura(poseStack, collector, state, rgb);
+        if (cfg.cosmeticMask) {
+            poseStack.pushPose();
+            getParentModel().head.translateAndRotate(poseStack);
+            mask(poseStack, collector, rgb);
+            poseStack.popPose();
+        }
         if (cfg.cosmeticHat || cfg.cosmeticHalo) {
             poseStack.pushPose();
             getParentModel().head.translateAndRotate(poseStack);
@@ -162,6 +170,71 @@ public final class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerM
             poseStack.popPose();
         }
         poseStack.popPose();
+    }
+
+    // ---------------------------------------------------------------- cape, mask, aura
+
+    /** A cloth that waves and lifts while walking, in strips from the shoulders down. */
+    private void cape(PoseStack poseStack, SubmitNodeCollector collector, AvatarRenderState state, int rgb) {
+        float walk = Math.min(1f, state.walkAnimationSpeed);
+        float time = state.ageInTicks;
+        poseStack.pushPose();
+        getParentModel().body.translateAndRotate(poseStack);
+        poseStack.translate(0f, 0.02f, 0.17f);
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(WHITE), (pose, out) -> {
+            int parts = 8;
+            for (int i = 0; i < parts; i++) {
+                float k0 = (float) i / parts, k1 = (float) (i + 1) / parts;
+                float z0 = k0 * (0.05f + 0.55f * walk) + (float) Math.sin(time * 0.15f + k0 * 4f) * 0.03f * k0;
+                float z1 = k1 * (0.05f + 0.55f * walk) + (float) Math.sin(time * 0.15f + k1 * 4f) * 0.03f * k1;
+                quad(pose, out, -0.28f, k0 * 0.95f, z0, 0.28f, k0 * 0.95f, z0, 0.28f, k1 * 0.95f, z1,
+                    -0.28f, k1 * 0.95f, z1, argb(235, i == parts - 1 ? mix(rgb, 0.55f) : shade(rgb, 1f - k0 * 0.45f)));
+            }
+        });
+        poseStack.popPose();
+    }
+
+    /** A half mask over the lower face with two glowing stripes. */
+    private static void mask(PoseStack poseStack, SubmitNodeCollector collector, int rgb) {
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(WHITE), (pose, out) -> {
+            flat(pose, out, -0.27f, -0.22f, 0.27f, -0.01f, -0.285f, argb(245, 0x15151A));
+            flat(pose, out, -0.2f, -0.16f, -0.05f, -0.13f, -0.29f, argb(255, rgb));
+            flat(pose, out, 0.05f, -0.16f, 0.2f, -0.13f, -0.29f, argb(255, rgb));
+            flat(pose, out, -0.14f, -0.07f, 0.14f, -0.05f, -0.29f, argb(255, mix(rgb, 0.4f)));
+        });
+    }
+
+    /** Two rings travelling up and down around the body. */
+    private static void aura(PoseStack poseStack, SubmitNodeCollector collector, AvatarRenderState state, int rgb) {
+        float time = state.ageInTicks * 0.07f;
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(WHITE), (pose, out) -> {
+            for (int i = 0; i < 2; i++) {
+                float y = 0.55f + (float) Math.sin(time + i * Math.PI) * 0.85f;
+                torus(pose, out, y, 0.62f, 0.014f, argb(210, mix(rgb, 0.35f)));
+                torus(pose, out, y, 0.62f, 0.045f, argb(45, rgb));
+            }
+        });
+    }
+
+    private static void flat(PoseStack.Pose pose, VertexConsumer out, float x0, float y0, float x1, float y1, float z, int color) {
+        quad(pose, out, x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z, color);
+    }
+
+    /** Both windings, so it is visible from either side. */
+    private static void quad(PoseStack.Pose pose, VertexConsumer out, float ax, float ay, float az, float bx, float by, float bz,
+                             float cx, float cy, float cz, float dx, float dy, float dz, int color) {
+        vertex(pose, out, ax, ay, az, 0.5f, 0.5f, color);
+        vertex(pose, out, bx, by, bz, 0.5f, 0.5f, color);
+        vertex(pose, out, cx, cy, cz, 0.5f, 0.5f, color);
+        vertex(pose, out, dx, dy, dz, 0.5f, 0.5f, color);
+        vertex(pose, out, dx, dy, dz, 0.5f, 0.5f, color);
+        vertex(pose, out, cx, cy, cz, 0.5f, 0.5f, color);
+        vertex(pose, out, bx, by, bz, 0.5f, 0.5f, color);
+        vertex(pose, out, ax, ay, az, 0.5f, 0.5f, color);
+    }
+
+    private static int shade(int rgb, float k) {
+        return ru.winlaunch.visuals.Palette.scale(rgb, k);
     }
 
     // ---------------------------------------------------------------- helpers

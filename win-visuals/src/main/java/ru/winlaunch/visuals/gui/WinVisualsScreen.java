@@ -13,6 +13,10 @@ import ru.winlaunch.visuals.GameTuner;
 import ru.winlaunch.visuals.HitEffects;
 import ru.winlaunch.visuals.KillEffects;
 import ru.winlaunch.visuals.PerfGovernor;
+import ru.winlaunch.visuals.HitSounds;
+import ru.winlaunch.visuals.Profiles;
+import ru.winlaunch.visuals.TotemEffects;
+import net.minecraft.client.input.CharacterEvent;
 import ru.winlaunch.visuals.VisualsConfig;
 import ru.winlaunch.visuals.VisualsConfig.ColorMode;
 import ru.winlaunch.visuals.VisualsConfig.ColorSource;
@@ -57,10 +61,10 @@ public class WinVisualsScreen extends Screen {
     private static final int TEXT_DIM = 0xFF8E8E96;
 
     private static final String[] TABS = {
-        "sky", "visuals", "hits", "trails", "kill", "target", "hud", "particles", "cosmetics", "interface", "performance", "settings"
+        "sky", "visuals", "hits", "trails", "kill", "totem", "target", "hud", "particles", "cosmetics", "interface", "performance", "settings"
     };
     private static final String[] TAB_ICONS = {
-        "moon", "sparkle", "burst", "spiral", "star", "ring", "grid", "particles", "cube", "monitor", "bolt", "gear"
+        "moon", "sparkle", "burst", "spiral", "star", "burst", "ring", "grid", "particles", "cube", "monitor", "bolt", "gear"
     };
     private static final String[] PATTERNS = {"BURST", "RING", "SPIRAL", "FOUNTAIN"};
     /** Finger or mouse movement (GUI units) after which a press becomes a drag. */
@@ -79,6 +83,13 @@ public class WinVisualsScreen extends Screen {
     private final long openedAt = System.currentTimeMillis();
     private final List<Row> rows = new ArrayList<>();
     private int tab = 0;
+    /** What the list shows: the selected tab, search results or the favourites. */
+    private enum View { TAB, SEARCH, FAVORITES }
+
+    private View view = View.TAB;
+    private String query = "";
+    /** The tab the rows being built belong to. */
+    private String building = "sky";
     private long tabChangedAt = 0;
     private Row active;
     private int scroll;
@@ -137,7 +148,7 @@ public class WinVisualsScreen extends Screen {
     }
 
     private boolean hasPreview() {
-        return TABS[tab].equals("sky") && !cfg.compactUi;
+        return view == View.TAB && TABS[tab].equals("sky") && !cfg.compactUi;
     }
 
     private int rowsTop() {
@@ -174,8 +185,8 @@ public class WinVisualsScreen extends Screen {
         int h = panelH();
         // window body
         panel(g, FILL, px - 1, py - 1, PW + 2, h + 2, 9, a(0x30000000, ease));
-        panel(g, FILL, px, py, PW, h, 8, a(PANEL, ease));
-        panel(g, STROKE, px, py, PW, h, 8, a(0x5CFFFFFF, ease));
+        panel(g, FILL, px, py, PW, h, 8, a(themed(PANEL, 0.10f, cfg.menuOpacity), ease));
+        panel(g, STROKE, px, py, PW, h, 8, a(themed(0x7CFFFFFF, accentMix(), 1f), ease));
 
         if (collapsed) {
             renderBar(g, mx, my, ease);
@@ -195,7 +206,7 @@ public class WinVisualsScreen extends Screen {
     }
 
     private void renderSidebar(GuiGraphics g, double mx, double my, float ease) {
-        panel(g, FILL, px + 4, py + 4, SW - 4, PH - 8, 6, a(SIDEBAR, ease));
+        panel(g, FILL, px + 4, py + 4, SW - 4, PH - 8, 6, a(themed(SIDEBAR, 0.07f, cfg.menuOpacity), ease));
         panel(g, STROKE, px + 4, py + 4, SW - 4, PH - 8, 6, a(0x2EFFFFFF, ease));
 
         int sx = px + 4;
@@ -206,12 +217,12 @@ public class WinVisualsScreen extends Screen {
 
         for (int i = 0; i < TABS.length; i++) {
             int ty = navY(i);
-            boolean sel = i == tab;
-            boolean hov = inside(mx, my, sx + 6, ty, sw - 12, 14);
-            panel(g, FILL, sx + 6, ty, sw - 12, 14, 6,
-                a(sel ? 0x38FFFFFF : (hov ? 0x1CFFFFFF : 0x66000000), ease));
-            panel(g, STROKE, sx + 6, ty, sw - 12, 14, 6, a(sel ? 0xE6FFFFFF : (hov ? 0x66FFFFFF : 0x33FFFFFF), ease));
-            icon(g, tex("icon_" + TAB_ICONS[i]), sx + 11, ty + 2, 10, sel ? 0xFFFFFFFF : 0xFFB4B4BC, ease);
+            boolean sel = i == tab && view == View.TAB;
+            boolean hov = inside(mx, my, sx + 6, ty, sw - 12, 13);
+            panel(g, FILL, sx + 6, ty, sw - 12, 13, 6,
+                a(sel ? themed(0x66FFFFFF, accentMix(), 1f) : (hov ? 0x1CFFFFFF : 0x66000000), ease));
+            panel(g, STROKE, sx + 6, ty, sw - 12, 13, 6, a(sel ? 0xE6FFFFFF : (hov ? 0x66FFFFFF : 0x33FFFFFF), ease));
+            icon(g, tex("icon_" + TAB_ICONS[i]), sx + 11, ty + 2, 9, sel ? 0xFFFFFFFF : 0xFFB4B4BC, ease);
             String label = t("tab." + TABS[i]);
             float ls = Math.min(1f, (sw - 37f) / Math.max(1, font.width(label)));
             text(g, label, sx + 26, ty + 3, a(sel ? TEXT : 0xFFC4C4CA, ease), ls, false);
@@ -219,14 +230,19 @@ public class WinVisualsScreen extends Screen {
     }
 
     private int navY(int i) {
-        return py + 42 + i * 15;
+        return py + 40 + i * 14;
     }
 
     private void renderHeader(GuiGraphics g, double mx, double my, float ease) {
         int cx = contentX();
         icon(g, tex("icon_" + TAB_ICONS[tab]), cx, py + 8, 18, 0xFFFFFFFF, ease);
-        text(g, t("tab." + TABS[tab]), cx + 25, py + 8, a(TEXT, ease), 1.5f, true);
-        text(g, t("tabdesc." + TABS[tab]), cx + 25, py + 22, a(TEXT_DIM, ease), 0.8f, false);
+        String title = view == View.TAB ? t("tab." + TABS[tab]) : t("view." + low(view));
+        String sub = view == View.TAB ? t("tabdesc." + TABS[tab])
+            : view == View.SEARCH ? "> " + query + (System.currentTimeMillis() / 400 % 2 == 0 ? "_" : "") : t("view.favhint");
+        text(g, title, cx + 25, py + 8, a(TEXT, ease), 1.5f, true);
+        text(g, sub, cx + 25, py + 22, a(TEXT_DIM, ease), 0.8f, false);
+        circleButton(g, closeX() - 60, py + 7, view == View.SEARCH || inside(mx, my, closeX() - 60, py + 7, 16, 16), ease, "ring");
+        circleButton(g, closeX() - 40, py + 7, view == View.FAVORITES || inside(mx, my, closeX() - 40, py + 7, 16, 16), ease, "star");
         windowButtons(g, mx, my, ease);
     }
 
@@ -421,6 +437,14 @@ public class WinVisualsScreen extends Screen {
             return true;
         }
         if (collapsed) return true;
+        if (inside(mx, my, cx - 60, by, 16, 16)) {
+            setView(view == View.SEARCH ? View.TAB : View.SEARCH);
+            return true;
+        }
+        if (inside(mx, my, cx - 40, by, 16, 16)) {
+            setView(view == View.FAVORITES ? View.TAB : View.FAVORITES);
+            return true;
+        }
 
         for (int i = 0; i < TABS.length; i++) {
             if (inside(mx, my, px + 10, navY(i), SW - 16, 14)) {
@@ -504,7 +528,8 @@ public class WinVisualsScreen extends Screen {
             pressed = false;
             // A tap: the press never turned into a drag, so it is a click on the row.
             if (!scrolling && pressedRow != null && rows.contains(pressedRow)) {
-                if (pressedRow.click(contentX(), pressedY, contentW(), pressX, pressY)) cfg.save();
+                if (pressX < contentX() + 22) toggleFavorite(pressedRow.id);
+                else if (pressedRow.click(contentX(), pressedY, contentW(), pressX, pressY)) cfg.save();
             }
             return true;
         }
@@ -524,7 +549,54 @@ public class WinVisualsScreen extends Screen {
             onClose();
             return true;
         }
+        if (view == View.SEARCH && event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE) {
+            if (!query.isEmpty()) setQuery(query.substring(0, query.length() - 1));
+            return true;
+        }
         return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        if (view != View.SEARCH) return super.charTyped(event);
+        if (query.length() < 24) setQuery(query + event.codepointAsString());
+        return true;
+    }
+
+    private void setView(View next) {
+        view = next;
+        query = "";
+        scroll = 0;
+        pressed = false;
+        buildTab();
+    }
+
+    /** Fills the search box (also used by the game test). */
+    public void setQuery(String text) {
+        view = View.SEARCH;
+        query = text;
+        scroll = 0;
+        buildTab();
+    }
+
+    /** Opens the favourites list (used by the game test). */
+    public void showFavorites() {
+        setView(View.FAVORITES);
+    }
+
+    public int rowCount() {
+        return rows.size();
+    }
+
+    public void toggleFavorite(String id) {
+        if (!cfg.favorites.remove(id)) cfg.favorites.add(id);
+        cfg.save();
+        if (view == View.FAVORITES) buildTab();
+    }
+
+    /** Rebuilds the rows after a value was changed by another screen. */
+    public void refresh() {
+        buildTab();
     }
 
     @Override
@@ -585,7 +657,8 @@ public class WinVisualsScreen extends Screen {
 
     /** Switches to a tab by index (used by the in-CI game test as well). */
     public void selectTab(int index) {
-        if (index >= 0 && index < TABS.length && index != tab) {
+        if (index >= 0 && index < TABS.length && (index != tab || view != View.TAB)) {
+            view = View.TAB;
             tab = index;
             scroll = 0;
             pressed = false;
@@ -597,7 +670,31 @@ public class WinVisualsScreen extends Screen {
     private void buildTab() {
         rows.clear();
         active = null;
-        switch (TABS[tab]) {
+        if (view == View.TAB) {
+            addRows(TABS[tab]);
+        } else {
+            List<Row> found = new ArrayList<>();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            String q = query.trim().toLowerCase(Locale.ROOT);
+            for (String name : TABS) {
+                rows.clear();
+                addRows(name);
+                for (Row r : rows) {
+                    boolean match = view == View.FAVORITES ? cfg.favorites.contains(r.id)
+                        : !q.isEmpty() && (t("opt." + r.key) + " " + t("desc." + r.key) + " " + t("tab." + name))
+                            .toLowerCase(Locale.ROOT).contains(q);
+                    if (match && seen.add(r.key)) found.add(r);
+                }
+            }
+            rows.clear();
+            rows.addAll(found);
+        }
+        clampScroll();
+    }
+
+    private void addRows(String name) {
+        building = name;
+        switch (name) {
             case "sky" -> {
                 rows.add(toggle("aurora", "aurora", () -> cfg.auroraSky, v -> cfg.auroraSky = v));
                 rows.add(slider("sun", "intensity", 0.1f, 2f, 0.05f, () -> cfg.skyIntensity, v -> cfg.skyIntensity = v, Fmt.PERCENT));
@@ -610,10 +707,31 @@ public class WinVisualsScreen extends Screen {
                 rows.add(toggle("arrow_up", "jump", () -> cfg.jumpEffects, v -> cfg.jumpEffects = v));
                 rows.add(toggle("ring", "landing", () -> cfg.landingEffects, v -> cfg.landingEffects = v));
                 rows.add(toggle("users", "others", () -> cfg.showOthers, v -> cfg.showOthers = v));
+                rows.add(toggle("ring", "crosshair", () -> cfg.crosshair, v -> cfg.crosshair = v));
+                rows.add(choice("ring", "crossstyle", VisualsConfig.CrosshairStyle.values(), () -> cfg.crosshairStyle, v -> cfg.crosshairStyle = v, "cross"));
+                rows.add(slider("expand", "crosssize", 1, 15, 1, () -> (float) cfg.crosshairSize, v -> cfg.crosshairSize = Math.round(v), Fmt.INT));
+                rows.add(slider("minus", "crossgap", 0, 10, 1, () -> (float) cfg.crosshairGap, v -> cfg.crosshairGap = Math.round(v), Fmt.INT));
+                rows.add(slider("bolt", "crossthick", 1, 4, 1, () -> (float) cfg.crosshairThickness, v -> cfg.crosshairThickness = Math.round(v), Fmt.INT));
+                rows.add(choice("palette", "crosscolorsource", ColorSource.values(), () -> cfg.crosshairColorSource, v -> cfg.crosshairColorSource = v, "source"));
+                if (cfg.crosshairColorSource == ColorSource.CUSTOM) {
+                    rows.add(swatches("crosscolor", () -> cfg.crosshairColor, v -> cfg.crosshairColor = v));
+                }
+                rows.add(toggle("cube", "blockoutline", () -> cfg.blockOutline, v -> cfg.blockOutline = v));
+                rows.add(choice("cube", "outlinestyle", VisualsConfig.OutlineStyle.values(), () -> cfg.outlineStyle, v -> cfg.outlineStyle = v, "outline"));
+                rows.add(slider("minus", "outlinewidth", 0.4f, 4f, 0.1f, () -> cfg.outlineWidth, v -> cfg.outlineWidth = v, Fmt.TIMES));
+                rows.add(choice("palette", "outlinecolorsource", ColorSource.values(), () -> cfg.outlineColorSource, v -> cfg.outlineColorSource = v, "source"));
+                if (cfg.outlineColorSource == ColorSource.CUSTOM) {
+                    rows.add(swatches("outlinecolor", () -> cfg.outlineColor, v -> cfg.outlineColor = v));
+                }
             }
             case "hits" -> {
                 rows.add(toggle("burst", "hits", () -> cfg.hitEffects, v -> cfg.hitEffects = v));
                 rows.add(action("check", "hittest", t("do.test"), this::previewHit));
+                rows.add(choice("bolt", "hitsound", VisualsConfig.HitSound.values(), () -> cfg.hitSound, v -> cfg.hitSound = v, "hitsound"));
+                rows.add(slider("expand", "hitvolume", 0.1f, 1f, 0.05f, () -> cfg.hitVolume, v -> cfg.hitVolume = v, Fmt.PERCENT));
+                rows.add(action("check", "soundtest", t("do.test"), () -> {
+                    if (client().level != null && client().player != null) HitSounds.play(client().level, client().player);
+                }));
                 for (HitStyle h : HitStyle.values()) {
                     rows.add(toggle("sparkle", "hit_" + low(h), () -> cfg.hitOn(h), v -> cfg.hitStyles.put(h.name(), v)));
                 }
@@ -624,6 +742,20 @@ public class WinVisualsScreen extends Screen {
                 if (cfg.hitColorSource == ColorSource.CUSTOM) {
                     rows.add(swatches("owncolor", () -> cfg.hitColor, v -> cfg.hitColor = v));
                 }
+            }
+            case "totem" -> {
+                rows.add(toggle("burst", "totem", () -> cfg.totemEffects, v -> cfg.totemEffects = v));
+                rows.add(choice("sparkle", "totemstyle", VisualsConfig.TotemStyle.values(), () -> cfg.totemStyle, v -> cfg.totemStyle = v, "totem"));
+                rows.add(action("check", "totemtest", t("do.test"), this::previewTotem));
+                rows.add(choice("palette", "totemcolorsource", ColorSource.values(), () -> cfg.totemColorSource, v -> cfg.totemColorSource = v, "source"));
+                if (cfg.totemColorSource == ColorSource.CUSTOM) {
+                    rows.add(swatches("totemcolor", () -> cfg.totemColor, v -> cfg.totemColor = v));
+                }
+                rows.add(slider("ring", "totemsize", 0.4f, 2.5f, 0.1f, () -> cfg.totemSize, v -> cfg.totemSize = v, Fmt.TIMES));
+                rows.add(slider("particles", "totemcount", 0.2f, 2.5f, 0.1f, () -> cfg.totemCount, v -> cfg.totemCount = v, Fmt.TIMES));
+                rows.add(slider("bolt", "totemduration", 0.4f, 2.5f, 0.1f, () -> cfg.totemDuration, v -> cfg.totemDuration = v, Fmt.TIMES));
+                rows.add(toggle("bolt", "totemsound", () -> cfg.totemSound, v -> cfg.totemSound = v));
+                rows.add(toggle("users", "totemothers", () -> cfg.totemOthers, v -> cfg.totemOthers = v));
             }
             case "trails" -> {
                 rows.add(toggle("particles", "trails", () -> cfg.trails, v -> cfg.trails = v));
@@ -680,6 +812,7 @@ public class WinVisualsScreen extends Screen {
                 rows.add(toggle("monitor", "targethud", () -> cfg.targetHud, v -> cfg.targetHud = v));
             }
             case "hud" -> {
+                rows.add(action("expand", "hudedit", t("do.open"), () -> client().setScreen(new HudEditorScreen(this))));
                 rows.add(toggle("cube", "armorhud", () -> cfg.armorHud, v -> cfg.armorHud = v));
                 rows.add(toggle("monitor", "targethud", () -> cfg.targetHud, v -> cfg.targetHud = v));
                 rows.add(toggle("grid", "keystrokes", () -> cfg.keystrokes, v -> cfg.keystrokes = v));
@@ -711,8 +844,13 @@ public class WinVisualsScreen extends Screen {
                 rows.add(toggle("ring", "halo", () -> cfg.cosmeticHalo, v -> cfg.cosmeticHalo = v));
                 rows.add(toggle("burst", "hat", () -> cfg.cosmeticHat, v -> cfg.cosmeticHat = v));
                 rows.add(toggle("sparkle", "wings", () -> cfg.cosmeticWings, v -> cfg.cosmeticWings = v));
+                rows.add(toggle("cloud", "cape", () -> cfg.cosmeticCape, v -> cfg.cosmeticCape = v));
+                rows.add(toggle("users", "mask", () -> cfg.cosmeticMask, v -> cfg.cosmeticMask = v));
+                rows.add(toggle("spiral", "aura", () -> cfg.cosmeticAura, v -> cfg.cosmeticAura = v));
             }
             case "interface" -> {
+                rows.add(choice("palette", "theme", VisualsConfig.Theme.values(), () -> cfg.theme, v -> cfg.theme = v, "theme"));
+                rows.add(slider("moon", "menuopacity", 0.4f, 1f, 0.05f, () -> cfg.menuOpacity, v -> cfg.menuOpacity = v, Fmt.PERCENT));
                 rows.add(toggle("sparkle", "island", () -> cfg.showIsland, v -> cfg.showIsland = v));
                 rows.add(toggle("monitor", "hud", () -> cfg.showHud, v -> cfg.showHud = v));
                 rows.add(toggle("sparkle", "animations", () -> cfg.uiAnimations, v -> cfg.uiAnimations = v));
@@ -721,6 +859,26 @@ public class WinVisualsScreen extends Screen {
                 rows.add(slider("moon", "dim", 0.2f, 0.9f, 0.05f, () -> cfg.backgroundDim, v -> cfg.backgroundDim = v, Fmt.PERCENT));
             }
             case "performance" -> {
+                for (Profiles.Builtin profile : Profiles.Builtin.values()) {
+                    rows.add(action("bolt", "profile_" + low(profile), t("do.apply"), () -> {
+                        Profiles.apply(profile);
+                        flash();
+                        buildTab();
+                    }));
+                }
+                for (int i = 1; i <= 3; i++) {
+                    int slot = i;
+                    rows.add(action("check", "slot" + slot + "save", t("do.save"), () -> {
+                        if (Profiles.save(slot)) flash();
+                        buildTab();
+                    }));
+                    if (Profiles.exists(slot)) {
+                        rows.add(action("refresh", "slot" + slot + "load", t("do.apply"), () -> {
+                            if (Profiles.load(slot)) flash();
+                            buildTab();
+                        }));
+                    }
+                }
                 rows.add(action("bolt", "perfmode", t("perf." + cfg.perfMode.name().toLowerCase()), () -> {
                     VisualsConfig.PerfMode[] all = VisualsConfig.PerfMode.values();
                     cfg.perfMode = all[(cfg.perfMode.ordinal() + 1) % all.length];
@@ -753,7 +911,24 @@ public class WinVisualsScreen extends Screen {
             }
             default -> { }
         }
-        clampScroll();
+    }
+
+    private net.minecraft.client.Minecraft client() {
+        return net.minecraft.client.Minecraft.getInstance();
+    }
+
+    private void previewTotem() {
+        net.minecraft.client.Minecraft mc = client();
+        if (mc.player != null && mc.level != null) {
+            net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
+            TotemEffects.preview(mc.level, mc.player.getX() + look.x * 3.5, mc.player.getY(), mc.player.getZ() + look.z * 3.5,
+                mc.player.getYRot() + 180f, cfg.totemStyle);
+        }
+        onClose();
+    }
+
+    private void flash() {
+        flashUntil = System.currentTimeMillis() + 500;
     }
 
     private static String low(Enum<?> e) {
@@ -775,8 +950,11 @@ public class WinVisualsScreen extends Screen {
     private abstract class Row {
         final String icon;
         final String key;
+        /** Stable name used by the favourites. */
+        final String id;
 
         Row(String icon, String key) {
+            this.id = building + ":" + key;
             this.icon = icon;
             this.key = key;
         }
@@ -798,10 +976,13 @@ public class WinVisualsScreen extends Screen {
 
         /** Background, icon and the two text lines. */
         void base(GuiGraphics g, int x, int y, int w, boolean hov, float alpha) {
-            panel(g, FILL, x, y, w, h(), 6, a(hov ? 0xB0141418 : ROW, alpha));
-            panel(g, STROKE, x, y, w, h(), 6, a(hov ? BORDER_HOT : BORDER, alpha));
+            panel(g, FILL, x, y, w, h(), 6, a(themed(hov ? 0xB0141418 : ROW, 0.12f, 1f), alpha));
+            panel(g, STROKE, x, y, w, h(), 6, a(hov ? themed(BORDER_HOT, accentMix(), 1f) : BORDER, alpha));
             if (icon != null) {
                 icon(g, tex("icon_" + icon), x + 7, y + (h() - 12) / 2, 12, 0xFFE6E6EA, alpha);
+            }
+            if (cfg.favorites.contains(id)) {
+                icon(g, tex("icon_star"), x + 2, y + 2, 7, 0xFFFFD54A, alpha);
             }
             if (cfg.compactUi) {
                 text(g, t("opt." + key), x + 25, y + (h() - 8) / 2, a(TEXT, alpha), 1f, false);
@@ -823,7 +1004,7 @@ public class WinVisualsScreen extends Screen {
                 anim += ((get.getAsBoolean() ? 1f : 0f) - anim) * 0.3f;
                 int sw = 26, sh = 12;
                 int sx = x + w - sw - 8, sy = y + (h() - sh) / 2;
-                panel(g, FILL, sx, sy, sw, sh, 6, a(blend(0xFF2B2B30, 0xFF7C7C84, anim), alpha));
+                panel(g, FILL, sx, sy, sw, sh, 6, a(blend(0xFF2B2B30, 0xFF000000 | themeColor(0x7C7C84), anim), alpha));
                 panel(g, STROKE, sx, sy, sw, sh, 6, a(0x55FFFFFF, alpha));
                 int kx = sx + 1 + (int) ((sw - sh) * anim);
                 panel(g, FILL, kx, sy + 1, sh - 2, sh - 2, 5, a(0xFFF4F4F7, alpha));
@@ -987,7 +1168,7 @@ public class WinVisualsScreen extends Screen {
             }
 
             private int gap(int w) {
-                return (w - 82 - 8 - PRESETS.length * SIZE) / (PRESETS.length - 1);
+                return (w - 82 - 8 - 36 - PRESETS.length * SIZE) / (PRESETS.length - 1);
             }
 
             @Override
@@ -995,6 +1176,7 @@ public class WinVisualsScreen extends Screen {
                 panel(g, FILL, x, y, w, h(), 6, a(ROW, alpha));
                 panel(g, STROKE, x, y, w, h(), 6, a(BORDER, alpha));
                 icon(g, tex("icon_palette"), x + 7, y + (h() - 12) / 2, 12, 0xFFE6E6EA, alpha);
+                if (cfg.favorites.contains(id)) icon(g, tex("icon_star"), x + 2, y + 2, 7, 0xFFFFD54A, alpha);
                 String label = t("opt." + key);
                 float ls = Math.min(1f, 52f / Math.max(1, font.width(label)));
                 text(g, label, x + 25, y + (h() - 8) / 2, a(TEXT, alpha), ls, false);
@@ -1004,10 +1186,18 @@ public class WinVisualsScreen extends Screen {
                     if (current == PRESETS[i]) panel(g, STROKE, sx - 2, sy - 2, 16, 16, 8, a(0xFFFFFFFF, alpha));
                     panel(g, FILL, sx, sy, SIZE, SIZE, 6, a(0xFF000000 | PRESETS[i], alpha));
                 }
+                int bx = x + w - 36, by = y + (h() - 14) / 2;
+                panel(g, FILL, bx, by, 30, 14, 6, a(0xFF000000 | Math.max(0, current), alpha));
+                panel(g, STROKE, bx, by, 30, 14, 6, a(0xFFFFFFFF, alpha));
+                text(g, "...", bx + 11, by + 1, a(current > 0x909090 ? 0xFF101014 : TEXT, alpha), 1f, false);
             }
 
             @Override
             boolean click(int x, int y, int w, double mx, double my) {
+                if (inside(mx, my, x + w - 38, y, 36, h())) {
+                    client().setScreen(new ColorPickerScreen(WinVisualsScreen.this, get, set));
+                    return true;
+                }
                 int step = SIZE + gap(w);
                 for (int i = 0; i < PRESETS.length; i++) {
                     if (inside(mx, my, startX(x) + i * step - 1, y, Math.max(SIZE + 2, step), h())) {
@@ -1049,6 +1239,30 @@ public class WinVisualsScreen extends Screen {
         int base = argb >>> 24;
         int na = Math.max(0, Math.min(255, (int) (base * alpha)));
         return (na << 24) | (argb & 0xFFFFFF);
+    }
+
+    private int themeColor(int fallback) {
+        return switch (cfg.theme) {
+            case MONO -> fallback;
+            case VIOLET -> 0x9B6BFF;
+            case OCEAN -> 0x2FA8E8;
+            case SAKURA -> 0xF27BAA;
+            case EMERALD -> 0x30C98B;
+            case SUNSET -> 0xF28A3C;
+        };
+    }
+
+    private float accentMix() {
+        return 0.85f;
+    }
+
+    /** Tints a base colour with the theme accent and multiplies its opacity. */
+    private int themed(int argb, float mix, float opacity) {
+        int alpha = Math.min(255, (int) ((argb >>> 24) * opacity / 0.9f));
+        if (opacity == 1f) alpha = argb >>> 24;
+        int rgb = argb & 0xFFFFFF;
+        if (cfg.theme != VisualsConfig.Theme.MONO) rgb = blend(0xFF000000 | rgb, 0xFF000000 | themeColor(rgb), mix) & 0xFFFFFF;
+        return (alpha << 24) | rgb;
     }
 
     private static int argb(int alpha, int rgb) {

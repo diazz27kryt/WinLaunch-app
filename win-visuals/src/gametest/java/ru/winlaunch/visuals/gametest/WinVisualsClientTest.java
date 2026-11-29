@@ -148,6 +148,142 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.damageIndicator = false;
     }
 
+    private static void drag(ClientGameTestContext context, double fromX, double fromY, double toX, double toY) {
+        double k = context.computeOnClient(client -> (double) client.getWindow().getGuiScale());
+        context.getInput().setCursorPos(fromX * k, fromY * k);
+        context.waitTicks(2);
+        context.getInput().holdMouse(0);
+        context.waitTicks(2);
+        for (int i = 1; i <= 4; i++) {
+            context.getInput().setCursorPos((fromX + (toX - fromX) * i / 4) * k, (fromY + (toY - fromY) * i / 4) * k);
+            context.waitTicks(2);
+        }
+        context.getInput().releaseMouse(0);
+        context.waitTicks(3);
+    }
+
+    /** Menu extras: themes, search, favourites, colour picker, HUD editor and profiles. */
+    private static void checkMenuExtras(ClientGameTestContext context, VisualsConfig cfg) {
+        context.runOnClient(client -> client.setScreen(new WinVisualsScreen()));
+        context.waitTicks(5);
+        cfg.theme = VisualsConfig.Theme.VIOLET;
+        context.waitTicks(5);
+        shot(context, "wv_theme");
+        context.runOnClient(client -> ((WinVisualsScreen) client.screen).setQuery("totem"));
+        context.waitTicks(5);
+        check("search-finds-rows", context.computeOnClient(client -> ((WinVisualsScreen) client.screen).rowCount()) > 3);
+        shot(context, "wv_search");
+        context.runOnClient(client -> {
+            cfg.favorites.clear();
+            ((WinVisualsScreen) client.screen).toggleFavorite("hits:hits");
+            ((WinVisualsScreen) client.screen).showFavorites();
+        });
+        context.waitTicks(5);
+        check("favorites-list", context.computeOnClient(client -> ((WinVisualsScreen) client.screen).rowCount()) == 1);
+        shot(context, "wv_favorites");
+
+        String[] picked = {"3366FF"};
+        context.runOnClient(client -> client.setScreen(new ru.winlaunch.visuals.gui.ColorPickerScreen(
+            client.screen, () -> picked[0], v -> picked[0] = v)));
+        context.waitTicks(5);
+        shot(context, "wv_picker");
+        context.runOnClient(client -> ((ru.winlaunch.visuals.gui.ColorPickerScreen) client.screen).accept());
+        context.waitTicks(3);
+        check("picker-keeps-color(" + picked[0] + ")", picked[0].equals("3366FF") && cfg.recentColors.contains("3366FF"));
+
+        cfg.hudLayout.clear();
+        context.runOnClient(client -> client.setScreen(new ru.winlaunch.visuals.gui.HudEditorScreen(client.screen)));
+        context.waitTicks(5);
+        int[] r = context.computeOnClient(client -> ru.winlaunch.visuals.Huds.rect("keys",
+            client.screen.width, client.screen.height));
+        drag(context, r[0] + 8, r[1] + 8, r[0] + 78, r[1] + 40);
+        check("hud-editor-drag-moves-panel", cfg.hud("keys").x > 40 && cfg.hud("keys").y > 15);
+        shot(context, "wv_hudedit");
+        context.runOnClient(client -> client.setScreen(null));
+
+        cfg.maxParticles = 333;
+        check("profile-save", ru.winlaunch.visuals.Profiles.save(1));
+        ru.winlaunch.visuals.Profiles.apply(ru.winlaunch.visuals.Profiles.Builtin.WEAK_PHONE);
+        check("builtin-profile", cfg.maxParticles == 80);
+        check("profile-load", ru.winlaunch.visuals.Profiles.load(1) && cfg.maxParticles == 333);
+        cfg.theme = VisualsConfig.Theme.MONO;
+        cfg.maxParticles = 300;
+        cfg.favorites.clear();
+        context.waitTicks(5);
+    }
+
+    /** Crosshair, block outline, totem effects (including a real totem pop), hit sounds and new cosmetics. */
+    private static void checkNewVisuals(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
+        world.getServer().runCommand("time set noon");
+        world.getServer().runCommand("tp @p ~ ~ ~ 0 55");
+        context.waitTicks(20);
+        cfg.crosshair = true;
+        cfg.crosshairStyle = VisualsConfig.CrosshairStyle.CIRCLE;
+        cfg.crosshairColor = "5CF2C0";
+        cfg.blockOutline = true;
+        cfg.outlineStyle = VisualsConfig.OutlineStyle.FILLED;
+        cfg.outlineWidth = 2f;
+        long crosshairs = ru.winlaunch.visuals.Crosshair.drawn();
+        long outlines = ru.winlaunch.visuals.WorldExtras.outlines();
+        context.waitTicks(10);
+        check("custom-crosshair-drawn", ru.winlaunch.visuals.Crosshair.drawn() > crosshairs);
+        check("block-outline-drawn", ru.winlaunch.visuals.WorldExtras.outlines() > outlines);
+        shot(context, "wv_crosshair_outline");
+        cfg.outlineStyle = VisualsConfig.OutlineStyle.CORNERS;
+        cfg.crosshairStyle = VisualsConfig.CrosshairStyle.CROSS;
+        context.waitTicks(5);
+        shot(context, "wv_crosshair_corners");
+        cfg.crosshair = false;
+        cfg.blockOutline = false;
+
+        for (VisualsConfig.HitSound sound : VisualsConfig.HitSound.values()) {
+            cfg.hitSound = sound;
+            context.runOnClient(client -> ru.winlaunch.visuals.HitSounds.play(client.level, client.player));
+        }
+        cfg.hitSound = VisualsConfig.HitSound.OFF;
+
+        world.getServer().runCommand("tp @p ~ ~ ~ 0 5");
+        context.waitTicks(20);
+        for (VisualsConfig.TotemStyle style : VisualsConfig.TotemStyle.values()) {
+            long spawned = ru.winlaunch.visuals.PerfGovernor.spawnedTotal();
+            context.runOnClient(client -> ru.winlaunch.visuals.TotemEffects.preview(client.level, client.player.getX(),
+                client.player.getY(), client.player.getZ() + 4.0, 180f, style));
+            context.waitTicks(8);
+            shot(context, "wv_totem_" + style.name().toLowerCase());
+            context.waitTicks(40);
+            check("totem-" + style, ru.winlaunch.visuals.PerfGovernor.spawnedTotal() > spawned
+                && ru.winlaunch.visuals.TotemEffects.active() == 0);
+        }
+
+        // A real totem pop: the server reports it and the network hook must start the effect.
+        cfg.totemEffects = true;
+        world.getServer().runCommand("item replace entity @p weapon.offhand with minecraft:totem_of_undying");
+        world.getServer().runCommand("gamemode survival @p");
+        context.waitTicks(30);
+        world.getServer().runCommand("damage @p 100 minecraft:magic");
+        context.waitTicks(4);
+        check("real-totem-pop-starts-effect", ru.winlaunch.visuals.TotemEffects.active() > 0);
+        world.getServer().runCommand("gamemode creative @p");
+        world.getServer().runCommand("effect clear @p");
+        cfg.totemEffects = false;
+        context.waitTicks(50);
+
+        cfg.cosmeticCape = true;
+        cfg.cosmeticMask = true;
+        cfg.cosmeticAura = true;
+        world.getServer().runCommand("tp @p ~ ~ ~ 20 12");
+        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+        context.waitTicks(15);
+        shot(context, "wv_cos2_back");
+        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+        context.waitTicks(10);
+        shot(context, "wv_cos2_front");
+        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        cfg.cosmeticCape = false;
+        cfg.cosmeticMask = false;
+        cfg.cosmeticAura = false;
+    }
+
     /** Each trail type alone must create particles. */
     private static void checkTrails(ClientGameTestContext context, VisualsConfig cfg) {
         cfg.trails = true;
@@ -188,6 +324,10 @@ public class WinVisualsClientTest implements FabricClientGameTest {
                 world.getServer().runCommand("tp @p ~ ~ ~ 18 12");
                 shot(context, "wv_pitbike_close");
                 world.getServer().runCommand("tp @p ~ ~ ~ 0 0");
+            }
+            if (mode == VisualsConfig.KillMode.UFO || mode == VisualsConfig.KillMode.DRAGON) {
+                context.waitTicks(4);
+                shot(context, "wv_killmode_" + mode.name().toLowerCase() + "_b");
             }
             context.waitTicks(50);
             check("kill-" + mode, ru.winlaunch.visuals.PerfGovernor.spawnedTotal() > spawned
@@ -326,6 +466,8 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             cfg.cosmeticWings = false;
             checkCombat(context, world, cfg);
             checkHuds(context, world, cfg);
+            checkMenuExtras(context, cfg);
+            checkNewVisuals(context, world, cfg);
             checkTrails(context, cfg);
             checkKillModes(context, world, cfg);
             checkLimit(context, cfg);

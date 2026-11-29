@@ -34,6 +34,120 @@ public class VisualsConfig {
 
     public enum EspStyle { BOX, CORNERS, FRAME, GLOW, MARKER }
 
+    public enum TotemStyle { GOLD, PHOENIX, ANGEL, SOULS, CRYSTAL, LIGHTNING, SAKURA, CUSTOM }
+
+    public enum HitSound { OFF, DING, POP, CRIT, CHIME, ARROW }
+
+    public enum CrosshairStyle { CROSS, T_SHAPE, DOT, CIRCLE, SQUARE }
+
+    public enum OutlineStyle { BOX, CORNERS, FILLED }
+
+    public enum Theme { MONO, VIOLET, OCEAN, SAKURA, EMERALD, SUNSET }
+
+    /** Where one HUD panel was moved to (offset from its normal place) and how it looks. */
+    public static class HudLayout {
+        public float x = 0f;
+        public float y = 0f;
+        public float scale = 1f;
+        public float alpha = 1f;
+    }
+
+    public boolean totemEffects = false;
+    public boolean totemOthers = true;
+    public TotemStyle totemStyle = TotemStyle.GOLD;
+    public ColorSource totemColorSource = ColorSource.NATURAL;
+    public String totemColor = "FFD54A";
+    public float totemSize = 1f;
+    public float totemCount = 1f;
+    public float totemDuration = 1f;
+    public boolean totemSound = true;
+
+    public HitSound hitSound = HitSound.OFF;
+    public float hitVolume = 0.6f;
+
+    public boolean crosshair = false;
+    public CrosshairStyle crosshairStyle = CrosshairStyle.CROSS;
+    public ColorSource crosshairColorSource = ColorSource.CUSTOM;
+    public String crosshairColor = "FFFFFF";
+    public int crosshairSize = 5;
+    public int crosshairGap = 2;
+    public int crosshairThickness = 1;
+
+    public boolean blockOutline = false;
+    public OutlineStyle outlineStyle = OutlineStyle.BOX;
+    public ColorSource outlineColorSource = ColorSource.THEME;
+    public String outlineColor = "FFFFFF";
+    public float outlineWidth = 1f;
+
+    public boolean cosmeticCape = false;
+    public boolean cosmeticMask = false;
+    public boolean cosmeticAura = false;
+
+    public Theme theme = Theme.MONO;
+    public float menuOpacity = 0.9f;
+    public java.util.Set<String> favorites = new java.util.LinkedHashSet<>();
+    public Map<String, HudLayout> hudLayout = new LinkedHashMap<>();
+    /** Colours picked recently in the colour picker, newest first. */
+    public java.util.List<String> recentColors = new java.util.ArrayList<>();
+
+    public HudLayout hud(String id) {
+        return hudLayout.computeIfAbsent(id, k -> new HudLayout());
+    }
+
+    public String toJson() {
+        return GSON.toJson(this);
+    }
+
+    /** Replaces every option with the ones from a saved profile. */
+    public boolean loadFrom(String json) {
+        VisualsConfig other = GSON.fromJson(json, VisualsConfig.class);
+        if (other == null) return false;
+        other.sanitize();
+        copyFrom(other);
+        save();
+        return true;
+    }
+
+    private void copyFrom(VisualsConfig other) {
+        for (Field f : VisualsConfig.class.getDeclaredFields()) {
+            int m = f.getModifiers();
+            if (Modifier.isStatic(m) || Modifier.isFinal(m) || !Modifier.isPublic(m)) continue;
+            try {
+                f.set(this, f.get(other));
+            } catch (IllegalAccessException ignored) {
+                // public fields only, cannot happen
+            }
+        }
+    }
+
+    private void sanitizeExtras() {
+        if (totemStyle == null) totemStyle = TotemStyle.GOLD;
+        if (totemColorSource == null) totemColorSource = ColorSource.NATURAL;
+        if (hitSound == null) hitSound = HitSound.OFF;
+        if (crosshairStyle == null) crosshairStyle = CrosshairStyle.CROSS;
+        if (crosshairColorSource == null) crosshairColorSource = ColorSource.CUSTOM;
+        if (outlineStyle == null) outlineStyle = OutlineStyle.BOX;
+        if (outlineColorSource == null) outlineColorSource = ColorSource.THEME;
+        if (theme == null) theme = Theme.MONO;
+        if (favorites == null) favorites = new java.util.LinkedHashSet<>();
+        if (hudLayout == null) hudLayout = new LinkedHashMap<>();
+        if (recentColors == null) recentColors = new java.util.ArrayList<>();
+        recentColors.removeIf(c -> c == null || !c.matches("[0-9A-Fa-f]{6}"));
+        totemSize = Math.max(0.4f, Math.min(totemSize, 2.5f));
+        totemCount = Math.max(0.2f, Math.min(totemCount, 2.5f));
+        totemDuration = Math.max(0.4f, Math.min(totemDuration, 2.5f));
+        hitVolume = Math.max(0.1f, Math.min(hitVolume, 1f));
+        crosshairSize = Math.max(1, Math.min(crosshairSize, 15));
+        crosshairGap = Math.max(0, Math.min(crosshairGap, 10));
+        crosshairThickness = Math.max(1, Math.min(crosshairThickness, 4));
+        outlineWidth = Math.max(0.4f, Math.min(outlineWidth, 4f));
+        menuOpacity = Math.max(0.4f, Math.min(menuOpacity, 1f));
+        for (HudLayout h : hudLayout.values()) {
+            h.scale = Math.max(0.5f, Math.min(h.scale, 2f));
+            h.alpha = Math.max(0.2f, Math.min(h.alpha, 1f));
+        }
+    }
+
     /** Settings of one kill effect. */
     public static class KillSettings {
         public boolean enabled = false;
@@ -131,7 +245,7 @@ public class VisualsConfig {
 
     public enum KillMode {
         SHAHED, FREEZE, SINGULARITY, DUEL, EXPLOSION,
-        LIGHTNING, FIREWORK, SOUL, HEART, RAINBOW, CRYSTAL, SNOW, STAR, ELECTRIC, PORTAL, CUSTOM, PITBIKE
+        LIGHTNING, FIREWORK, SOUL, HEART, RAINBOW, CRYSTAL, SNOW, STAR, ELECTRIC, PORTAL, CUSTOM, PITBIKE, UFO, ANVIL, DRAGON
     }
 
     /** OFF = no limits, AUTO = lowers the mod's cost when FPS drops, MAX = lightest sky and fewest particles. */
@@ -249,6 +363,7 @@ public class VisualsConfig {
     }
 
     private void sanitize() {
+        sanitizeExtras();
         if (colorMode == null) colorMode = ColorMode.RAINBOW;
         if (killMode == null) killMode = KillMode.EXPLOSION;
         if (perfMode == null) perfMode = PerfMode.AUTO;
@@ -315,16 +430,7 @@ public class VisualsConfig {
 
     /** Restores every option to its default value (the file is rewritten by the next save). */
     public void resetToDefaults() {
-        VisualsConfig defaults = new VisualsConfig();
-        for (Field f : VisualsConfig.class.getDeclaredFields()) {
-            int m = f.getModifiers();
-            if (Modifier.isStatic(m) || Modifier.isFinal(m) || !Modifier.isPublic(m)) continue;
-            try {
-                f.set(this, f.get(defaults));
-            } catch (IllegalAccessException ignored) {
-                // public fields only, cannot happen
-            }
-        }
+        copyFrom(new VisualsConfig());
         applyDeviceDefaults();
         sanitize();
     }
