@@ -2,6 +2,7 @@ package ru.winlaunch.visuals;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.particles.ParticleTypes;
@@ -608,7 +609,7 @@ public final class KillEffects {
         return -0.9 + d * 0.22 + d * d * 0.004;
     }
 
-    /** Draws the line models of the running pit bike scenes. Called once per rendered frame. */
+    /** Draws the models of the running pit bike scenes. Called once per rendered frame. */
     public static void render(float partialTick) {
         VisualsConfig cfg = VisualsConfig.get();
         if (!cfg.enabled) return;
@@ -618,61 +619,143 @@ public final class KillEffects {
             double t = Math.max(0, s.clock + (partialTick - 1) / s.fx.duration);
             if (t >= 39) continue;
             double x = bikeX(t);
-            int body = 0xFF000000 | tint(s, 0xFF7A1A, 0f);
-            // Wheels with spinning spokes.
-            for (double wx : new double[] {-0.65, 0.65}) {
-                wheel(s, x, wx, 0.32, 0.32, x * 3.0);
-            }
-            // Frame, tank, seat, fork, handlebar, mudguards and exhaust.
-            seg(s, x, -0.65, 0.32, -0.2, 0.55, body, 9);
-            seg(s, x, -0.2, 0.55, 0.15, 0.35, body, 9);
-            seg(s, x, 0.15, 0.35, -0.65, 0.32, 0xFF55555F, 7);
-            seg(s, x, -0.2, 0.55, 0.35, 0.8, body, 12);
-            seg(s, x, -0.75, 0.78, -0.1, 0.74, 0xFF18181C, 11);
-            seg(s, x, 0.65, 0.32, 0.4, 1.0, 0xFFD8D8E0, 7);
-            seg(s, x, 0.4, 1.0, 0.28, 1.12, 0xFF18181C, 7);
-            seg(s, x, 0.4, 0.74, 0.92, 0.68, body, 9);
-            seg(s, x, -0.75, 0.78, -1.02, 0.68, body, 9);
-            seg(s, x, 0.1, 0.34, -0.9, 0.5, 0xFFA0A0AA, 6);
-            // Rider: legs, back, head with helmet, arms to the handlebar.
-            seg(s, x, 0.05, 0.4, 0.05, 0.75, 0xFF2B3550, 8);
-            seg(s, x, 0.05, 0.75, -0.35, 0.85, 0xFF2B3550, 9);
-            seg(s, x, -0.35, 0.85, -0.1, 1.4, 0xFF30303A, 12);
-            seg(s, x, -0.13, 1.33, 0.28, 1.12, 0xFF30303A, 6);
-            seg(s, x, -0.1, 1.52, 0.02, 1.66, body, 16);
-            // After the hit the victim rides across the front of the bike, arms and legs waving.
-            if (t >= BIKE_HIT) {
-                double flap = Math.sin(t * 1.3) * 0.14;
-                int skin = 0xFFF2F2F7;
-                seg(s, x, 0.55, 1.05, 1.15, 1.18, skin, 12);
-                seg(s, x, 1.2, 1.2, 1.38, 1.3, skin, 15);
-                seg(s, x, 1.05, 1.17, 1.2 + flap, 1.65, skin, 6);
-                seg(s, x, 0.85, 1.12, 0.75 - flap, 1.58, skin, 6);
-                seg(s, x, 0.55, 1.05, 0.95 + flap, 0.72, skin, 7);
-                seg(s, x, 0.55, 1.05, 1.18 - flap, 0.82, skin, 7);
-            }
+            drawBike(s, x, t);
         }
     }
 
-    /** A line in the side plane of the bike: {@code a} along the road, {@code h} above the ground. */
-    private static void seg(Scene s, double x, double a0, double h0, double a1, double h1, int color, float width) {
-        double k = s.fx.size;
-        double[] r = right(s);
-        double p0 = x + a0 * k, p1 = x + a1 * k;
-        Gizmos.line(new Vec3(s.x + r[0] * p0, s.y + h0 * k, s.z + r[1] * p0),
-            new Vec3(s.x + r[0] * p1, s.y + h1 * k, s.z + r[1] * p1), color, width);
-    }
+    private static final int TYRE = 0x1B1B20, METAL = 0xB9BCC6, DARK = 0x26262D, GOLDEN = 0xD9A62E, PLATE = 0xF1F1F4;
+    private static final int JEANS = 0x2E3D63, JACKET = 0x3A3A45, VICTIM = 0xE9E9F0, VICTIM_LEGS = 0x8A93B8;
 
-    private static void wheel(Scene s, double x, double centre, double height, double radius, double spin) {
-        for (int i = 0; i < 14; i++) {
-            double a = Math.PI * 2 * i / 14, b = Math.PI * 2 * (i + 1) / 14;
-            seg(s, x, centre + Math.cos(a) * radius, height + Math.sin(a) * radius, centre + Math.cos(b) * radius, height + Math.sin(b) * radius,
-                0xFF141418, 10);
+    /**
+     * The mod's own solid low-poly pit bike. Coordinates: along the road (forward is positive), height above
+     * the ground and, for the width, distance to the side from the middle plane.
+     */
+    private static void drawBike(Scene s, double x, double t) {
+        int body = tint(s, 0xFF7A1A, 0f);
+
+        for (double wx : new double[] {-0.68, 0.68}) {
+            solidWheel(s, x, wx, 0.34, x * 3.0 / Math.max(0.3, s.fx.size), body);
         }
+
+        // Frame, swingarm and engine with cooling fins.
+        for (double side : new double[] {-0.1, 0.1}) {
+            beam(s, x, -0.68, 0.34, -0.12, 0.45, 0.07, side, 0.025, DARK);
+            beam(s, x, -0.12, 0.45, 0.40, 0.86, 0.08, side * 0.8, 0.025, body);
+            beam(s, x, -0.12, 0.45, -0.62, 0.74, 0.06, side * 0.8, 0.02, body);
+            // Front fork: golden upper tubes, metal lower tubes.
+            beam(s, x, 0.68, 0.34, 0.54, 0.69, 0.07, side, 0.028, METAL);
+            beam(s, x, 0.54, 0.69, 0.40, 1.04, 0.09, side, 0.035, GOLDEN);
+        }
+        quadPrism(s, x, new double[] {-0.14, 0.22, 0.24, -0.08}, new double[] {0.30, 0.30, 0.54, 0.56}, 0, 0.14, METAL);
         for (int i = 0; i < 4; i++) {
-            double a = spin + Math.PI * i / 2;
-            seg(s, x, centre, height, centre + Math.cos(a) * radius * 0.8, height + Math.sin(a) * radius * 0.8, 0xFFB8B8C2, 3);
+            beam(s, x, 0.02, 0.55 + i * 0.045, 0.27, 0.58 + i * 0.045, 0.022, 0, 0.12, DARK);
         }
+
+        // Tank with side shrouds, long flat seat and tail.
+        quadPrism(s, x, new double[] {-0.10, 0.36, 0.30, -0.10}, new double[] {0.64, 0.72, 0.98, 0.88}, 0, 0.14, body);
+        quadPrism(s, x, new double[] {0.08, 0.50, 0.40, 0.04}, new double[] {0.56, 0.84, 0.94, 0.76}, 0.15, 0.025, body);
+        quadPrism(s, x, new double[] {0.08, 0.50, 0.40, 0.04}, new double[] {0.56, 0.84, 0.94, 0.76}, -0.15, 0.025, body);
+        quadPrism(s, x, new double[] {-0.72, -0.06, -0.08, -0.74}, new double[] {0.78, 0.80, 0.89, 0.86}, 0, 0.10, DARK);
+        quadPrism(s, x, new double[] {-1.08, -0.68, -0.70, -1.06}, new double[] {0.80, 0.72, 0.86, 0.87}, 0, 0.11, body);
+        quadPrism(s, x, new double[] {-0.58, -0.20, -0.26, -0.62}, new double[] {0.58, 0.60, 0.74, 0.74}, 0.13, 0.015, PLATE);
+        quadPrism(s, x, new double[] {-0.58, -0.20, -0.26, -0.62}, new double[] {0.58, 0.60, 0.74, 0.74}, -0.13, 0.015, PLATE);
+
+        // Front mudguard, number plate, handlebar, grips and exhaust.
+        beam(s, x, 0.48, 0.72, 0.74, 0.78, 0.045, 0, 0.11, body);
+        beam(s, x, 0.74, 0.78, 1.04, 0.68, 0.04, 0, 0.09, body);
+        quadPrism(s, x, new double[] {0.47, 0.55, 0.48, 0.40}, new double[] {0.88, 0.90, 1.10, 1.08}, 0, 0.11, PLATE);
+        quadPrism(s, x, new double[] {0.32, 0.40, 0.40, 0.32}, new double[] {1.12, 1.12, 1.18, 1.18}, 0, 0.36, DARK);
+        beam(s, x, 0.14, 0.36, -0.40, 0.42, 0.07, 0.17, 0.035, METAL);
+        beam(s, x, -0.40, 0.42, -0.98, 0.60, 0.11, 0.17, 0.055, DARK);
+        beam(s, x, -0.04, 0.30, 0.10, 0.30, 0.04, 0, 0.26, METAL);
+
+        // Rider: boots, bent legs, leaning body, arms to the grips and a helmet with a visor.
+        for (double side : new double[] {-0.19, 0.19}) {
+            beam(s, x, 0.04, 0.33, 0.18, 0.33, 0.09, side, 0.07, DARK);
+            beam(s, x, 0.08, 0.38, 0.14, 0.78, 0.13, side, 0.07, JEANS);
+            beam(s, x, 0.14, 0.80, -0.30, 0.94, 0.16, side * 0.8, 0.08, JEANS);
+            beam(s, x, -0.14, 1.34, 0.12, 1.17, 0.10, side * 1.35, 0.05, JACKET);
+            beam(s, x, 0.12, 1.17, 0.35, 1.15, 0.09, side * 1.55, 0.045, JACKET);
+        }
+        beam(s, x, -0.30, 0.94, -0.10, 1.40, 0.24, 0, 0.19, JACKET);
+        quadPrism(s, x, new double[] {-0.20, 0.08, 0.04, -0.20}, new double[] {1.48, 1.50, 1.76, 1.78}, 0, 0.15, body);
+        quadPrism(s, x, new double[] {0.07, 0.11, 0.08, 0.04}, new double[] {1.56, 1.57, 1.68, 1.68}, 0, 0.13, DARK);
+
+        // After the hit the victim lies across the front of the bike, arms and legs waving.
+        if (t >= BIKE_HIT) {
+            double flap = Math.sin(t * 1.3) * 0.14;
+            beam(s, x, 0.62, 1.12, 1.18, 1.24, 0.24, 0, 0.18, VICTIM);
+            quadPrism(s, x, new double[] {1.22, 1.52, 1.48, 1.18}, new double[] {1.14, 1.22, 1.52, 1.44}, 0, 0.15, VICTIM);
+            for (double side : new double[] {-0.23, 0.23}) {
+                double f = side > 0 ? flap : -flap;
+                beam(s, x, 1.08, 1.22, 1.22 + f, 1.72, 0.09, side, 0.05, VICTIM);
+                beam(s, x, 0.64, 1.12, 1.04 + f, 0.86, 0.12, side * 0.6, 0.065, VICTIM_LEGS);
+                beam(s, x, 1.04 + f, 0.86, 1.28 - f, 0.62, 0.10, side * 0.6, 0.055, VICTIM_LEGS);
+            }
+        }
+    }
+
+    /** Knobby tyre, coloured rim, spinning spokes and a hub. */
+    private static void solidWheel(Scene s, double x, double centre, double height, double spin, int rim) {
+        int parts = 14;
+        for (int i = 0; i < parts; i++) {
+            double a = spin + Math.PI * 2 * i / parts, b = spin + Math.PI * 2 * (i + 1) / parts;
+            ringPiece(s, x, centre, height, a, b, 0.24, 0.34, 0.085, TYRE);
+            ringPiece(s, x, centre, height, a, b, 0.205, 0.24, 0.05, rim);
+        }
+        for (int i = 0; i < 6; i++) {
+            double a = spin + Math.PI * i / 3;
+            beam(s, x, centre, height, centre + Math.cos(a) * 0.21, height + Math.sin(a) * 0.21, 0.018, 0, 0.012, METAL);
+        }
+        beam(s, x, centre - 0.05, height, centre + 0.05, height, 0.10, 0, 0.12, METAL);
+    }
+
+    private static void ringPiece(Scene s, double x, double centre, double height, double a, double b,
+                                  double in, double out, double half, int color) {
+        quadPrism(s, x,
+            new double[] {centre + Math.cos(a) * in, centre + Math.cos(a) * out, centre + Math.cos(b) * out, centre + Math.cos(b) * in},
+            new double[] {height + Math.sin(a) * in, height + Math.sin(a) * out, height + Math.sin(b) * out, height + Math.sin(b) * in},
+            0, half, color);
+    }
+
+    /** A bar from one side-view point to another with the given thickness and half width. */
+    private static void beam(Scene s, double x, double a0, double h0, double a1, double h1, double thick,
+                             double side, double half, int color) {
+        double da = a1 - a0, dh = h1 - h0;
+        double len = Math.max(1.0e-4, Math.sqrt(da * da + dh * dh));
+        double na = -dh / len * thick / 2, nh = da / len * thick / 2;
+        quadPrism(s, x, new double[] {a0 + na, a1 + na, a1 - na, a0 - na},
+            new double[] {h0 + nh, h1 + nh, h1 - nh, h0 - nh}, side, half, color);
+    }
+
+    /** A solid made by giving a four-cornered side outline a width. */
+    private static void quadPrism(Scene s, double x, double[] along, double[] up, double side, double half, int color) {
+        Vec3[] near = new Vec3[4], far = new Vec3[4];
+        for (int i = 0; i < 4; i++) {
+            near[i] = point(s, x + along[i] * s.fx.size, up[i] * s.fx.size, (side + half) * s.fx.size);
+            far[i] = point(s, x + along[i] * s.fx.size, up[i] * s.fx.size, (side - half) * s.fx.size);
+        }
+        // Fixed shades per face give the flat colours some volume.
+        face(near[0], near[1], near[2], near[3], color, 1.0f);
+        face(far[0], far[1], far[2], far[3], color, 0.82f);
+        float[] shade = {1.12f, 0.9f, 0.55f, 0.72f};
+        for (int i = 0; i < 4; i++) {
+            int n = (i + 1) % 4;
+            face(near[i], near[n], far[n], far[i], color, shade[i]);
+        }
+    }
+
+    private static Vec3 point(Scene s, double along, double up, double side) {
+        double[] r = right(s);
+        double fx = Math.cos(s.facing), fz = Math.sin(s.facing);
+        return new Vec3(s.x + r[0] * along + fx * side, s.y + up, s.z + r[1] * along + fz * side);
+    }
+
+    /** Drawn with both windings so that the face is visible whichever way it is culled. */
+    private static void face(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int color, float shade) {
+        GizmoStyle style = GizmoStyle.fill(0xFF000000 | Palette.scale(color, shade));
+        Gizmos.rect(a, b, c, d, style);
+        Gizmos.rect(d, c, b, a, style);
     }
 
     // ---------------------------------------------------------------- helpers

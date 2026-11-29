@@ -168,7 +168,8 @@ public class WinVisualsClientTest implements FabricClientGameTest {
 
     /** Every kill effect runs to its end in front of the player and creates particles. */
     private static void checkKillModes(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
-        world.getServer().runCommand("time set midnight");
+        world.getServer().runCommand("time set noon");
+        world.getServer().runCommand("effect clear @p");
         world.getServer().runCommand("tp @p ~ ~ ~ 0 0");
         context.waitTicks(60);
         for (VisualsConfig.KillMode mode : VisualsConfig.KillMode.values()) {
@@ -180,6 +181,13 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             if (mode == VisualsConfig.KillMode.PITBIKE) {
                 // The shot itself takes 6 ticks, so this one shows the bike carrying the victim away.
                 shot(context, "wv_pitbike_away");
+                context.waitTicks(40);
+                context.runOnClient(client -> ru.winlaunch.visuals.KillEffects.start(client.level,
+                    client.player.getX(), client.player.getY(), client.player.getZ() + 3.2, 1.8, mode));
+                context.waitTicks(11);
+                world.getServer().runCommand("tp @p ~ ~ ~ 18 12");
+                shot(context, "wv_pitbike_close");
+                world.getServer().runCommand("tp @p ~ ~ ~ 0 0");
             }
             context.waitTicks(50);
             check("kill-" + mode, ru.winlaunch.visuals.PerfGovernor.spawnedTotal() > spawned
