@@ -319,6 +319,28 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.cosmeticAura = false;
     }
 
+    /** Every stretch ratio must scale the world projection horizontally and leave it alone vertically. */
+    private static void checkStretch(ClientGameTestContext context, VisualsConfig cfg) {
+        float[] normal = context.computeOnClient(client -> {
+            var m = client.gameRenderer.getProjectionMatrix(70f);
+            return new float[] {m.m00(), m.m11(), (float) client.getWindow().getWidth() / client.getWindow().getHeight()};
+        });
+        shot(context, "wv_stretch_off");
+        for (VisualsConfig.Stretch s : VisualsConfig.Stretch.values()) {
+            cfg.stretch = s;
+            float[] now = context.computeOnClient(client -> {
+                var m = client.gameRenderer.getProjectionMatrix(70f);
+                return new float[] {m.m00(), m.m11()};
+            });
+            float expected = s == VisualsConfig.Stretch.OFF ? 1f : Math.max(1f, normal[2] / s.ratio);
+            check("stretch-" + s, Math.abs(now[0] / normal[0] - expected) < 0.001f && now[1] == normal[1]);
+        }
+        cfg.stretch = VisualsConfig.Stretch.R4_3;
+        context.waitTicks(5);
+        shot(context, "wv_stretch_43");
+        cfg.stretch = VisualsConfig.Stretch.OFF;
+    }
+
     /** Each trail type alone must create particles. */
     private static void checkTrails(ClientGameTestContext context, VisualsConfig cfg) {
         cfg.trails = true;
@@ -504,6 +526,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             checkHuds(context, world, cfg);
             checkMenuExtras(context, cfg);
             checkNewVisuals(context, world, cfg);
+            checkStretch(context, cfg);
             checkTrails(context, cfg);
             checkKillModes(context, world, cfg);
             checkLimit(context, cfg);

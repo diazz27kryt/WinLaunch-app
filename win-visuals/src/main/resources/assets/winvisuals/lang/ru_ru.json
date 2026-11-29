@@ -432,7 +432,16 @@
   "winvisuals.gui.cat.style": "Стиль",
   "winvisuals.gui.catdesc.style": "Частицы, следы, косметика",
   "winvisuals.gui.cat.screen": "Экран",
-  "winvisuals.gui.catdesc.screen": "HUD, прицел, меню",
+  "winvisuals.gui.catdesc.screen": "HUD, прицел, растяг, меню",
   "winvisuals.gui.cat.system": "Система",
-  "winvisuals.gui.catdesc.system": "Производительность и настройки"
+  "winvisuals.gui.catdesc.system": "Производительность и настройки",
+  "winvisuals.gui.tab.stretch": "Растяг экрана",
+  "winvisuals.gui.tabdesc.stretch": "16:9, 4:3 и другие",
+  "winvisuals.gui.opt.stretchratio": "Формат растяга",
+  "winvisuals.gui.desc.stretchratio": "Тянет мир, HUD не меняется",
+  "winvisuals.gui.stretch.off": "Выкл",
+  "winvisuals.gui.stretch.r16_9": "16:9",
+  "winvisuals.gui.stretch.r16_10": "16:10",
+  "winvisuals.gui.stretch.r4_3": "4:3",
+  "winvisuals.gui.stretch.r5_4": "5:4"
 }

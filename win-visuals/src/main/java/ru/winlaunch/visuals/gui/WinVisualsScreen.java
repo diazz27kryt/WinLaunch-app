@@ -63,11 +63,11 @@ public class WinVisualsScreen extends Screen {
     /** Setting groups. They are shown as foldable headers inside the big categories. */
     private static final String[] SECTIONS = {
         "sky", "visuals", "hits", "kill", "totem", "target", "particles", "trails", "cosmetics",
-        "hud", "crosshair", "interface", "performance", "settings"
+        "hud", "crosshair", "stretch", "interface", "performance", "settings"
     };
     private static final String[] SECTION_ICONS = {
         "moon", "sparkle", "burst", "star", "burst", "ring", "particles", "spiral", "cube",
-        "grid", "ring", "monitor", "bolt", "gear"
+        "grid", "ring", "expand", "monitor", "bolt", "gear"
     };
     private static final String[] CATEGORIES = {"world", "combat", "style", "screen", "system"};
     private static final String[] CATEGORY_ICONS = {"moon", "burst", "sparkle", "monitor", "gear"};
@@ -75,7 +75,7 @@ public class WinVisualsScreen extends Screen {
         {"sky", "visuals"},
         {"hits", "kill", "totem", "target"},
         {"particles", "trails", "cosmetics"},
-        {"hud", "crosshair", "interface"},
+        {"hud", "crosshair", "stretch", "interface"},
         {"performance", "settings"}
     };
     private static final String[] PATTERNS = {"BURST", "RING", "SPIRAL", "FOUNTAIN"};
@@ -887,6 +887,7 @@ public class WinVisualsScreen extends Screen {
                     rows.add(swatches("crosscolor", () -> cfg.crosshairColor, v -> cfg.crosshairColor = v));
                 }
             }
+            case "stretch" -> rows.add(choice("expand", "stretchratio", VisualsConfig.Stretch.values(), () -> cfg.stretch, v -> cfg.stretch = v, "stretch"));
             case "particles" -> {
                 rows.add(choice("palette", "mode", ColorMode.values(), () -> cfg.colorMode, v -> cfg.colorMode = v, "mode"));
                 rows.add(swatches("color", () -> cfg.color, v -> {

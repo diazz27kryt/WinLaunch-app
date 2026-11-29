@@ -44,6 +44,19 @@ public class VisualsConfig {
 
     public enum Theme { MONO, VIOLET, OCEAN, SAKURA, EMERALD, SUNSET }
 
+    /** Aspect ratio the world picture is stretched from. */
+    public enum Stretch {
+        OFF(0f), R16_9(16f / 9f), R16_10(16f / 10f), R4_3(4f / 3f), R5_4(5f / 4f);
+
+        public final float ratio;
+
+        Stretch(float ratio) {
+            this.ratio = ratio;
+        }
+    }
+
+    public Stretch stretch = Stretch.OFF;
+
     /** Where one HUD panel was moved to (offset from its normal place) and how it looks. */
     public static class HudLayout {
         public float x = 0f;
@@ -129,6 +142,7 @@ public class VisualsConfig {
         if (outlineStyle == null) outlineStyle = OutlineStyle.BOX;
         if (outlineColorSource == null) outlineColorSource = ColorSource.THEME;
         if (theme == null) theme = Theme.MONO;
+        if (stretch == null) stretch = Stretch.OFF;
         if (favorites == null) favorites = new java.util.LinkedHashSet<>();
         if (hudLayout == null) hudLayout = new LinkedHashMap<>();
         if (recentColors == null) recentColors = new java.util.ArrayList<>();

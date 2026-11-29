@@ -432,7 +432,16 @@
   "winvisuals.gui.cat.style": "Style",
   "winvisuals.gui.catdesc.style": "Particles, trails, cosmetics",
   "winvisuals.gui.cat.screen": "Screen",
-  "winvisuals.gui.catdesc.screen": "HUD, crosshair, menu",
+  "winvisuals.gui.catdesc.screen": "HUD, crosshair, stretch, menu",
   "winvisuals.gui.cat.system": "System",
-  "winvisuals.gui.catdesc.system": "Performance and settings"
+  "winvisuals.gui.catdesc.system": "Performance and settings",
+  "winvisuals.gui.tab.stretch": "Screen stretch",
+  "winvisuals.gui.tabdesc.stretch": "16:9, 4:3 and more",
+  "winvisuals.gui.opt.stretchratio": "Aspect ratio",
+  "winvisuals.gui.desc.stretchratio": "Stretches the world, HUD stays",
+  "winvisuals.gui.stretch.off": "Off",
+  "winvisuals.gui.stretch.r16_9": "16:9",
+  "winvisuals.gui.stretch.r16_10": "16:10",
+  "winvisuals.gui.stretch.r4_3": "4:3",
+  "winvisuals.gui.stretch.r5_4": "5:4"
 }
