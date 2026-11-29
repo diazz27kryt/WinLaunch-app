@@ -304,7 +304,10 @@ public class VisualsConfig {
     /** Per-effect settings (key = KillMode name). An enabled effect is played on a kill; with several, one at random. */
     public Map<String, KillSettings> killFx = new LinkedHashMap<>();
     /** The effect currently shown in the menu. */
+    /** The effect picked in the menu. */
     public KillMode killEdit = KillMode.EXPLOSION;
+    /** When on, a random one of the effects marked for it plays instead of the picked one. */
+    public boolean killRandom = false;
 
     private static VisualsConfig instance;
 

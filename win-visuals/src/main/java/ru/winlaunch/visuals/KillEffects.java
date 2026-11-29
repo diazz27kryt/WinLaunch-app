@@ -78,11 +78,17 @@ public final class KillEffects {
         SCENES.clear();
     }
 
-    /** Plays one of the enabled effects (a random one when several are on). Does nothing when all are off. */
+    /** Plays the effect picked in the menu, or in random mode one of the effects marked for it. */
     public static void start(ClientLevel level, Entity e) {
-        List<KillMode> on = VisualsConfig.get().enabledKills();
+        VisualsConfig cfg = VisualsConfig.get();
+        List<KillMode> on = cfg.killRandom ? cfg.enabledKills() : List.of(cfg.killEdit);
         if (on.isEmpty()) return;
         start(level, e.getX(), e.getY(), e.getZ(), e.getBbHeight(), on.get(level.random.nextInt(on.size())));
+    }
+
+    /** The newest running effect (used by the game test). */
+    public static KillMode lastMode() {
+        return SCENES.isEmpty() ? null : SCENES.get(SCENES.size() - 1).mode;
     }
 
     /** Scenes running right now (used by the game test). */
