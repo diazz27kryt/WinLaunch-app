@@ -177,6 +177,10 @@ public class WinVisualsClientTest implements FabricClientGameTest {
                 client.player.getX(), client.player.getY(), client.player.getZ() + 6.0, 1.8, mode));
             context.waitTicks(13);
             shot(context, "wv_killmode_" + mode.name().toLowerCase());
+            if (mode == VisualsConfig.KillMode.PITBIKE) {
+                // The shot itself takes 6 ticks, so this one shows the bike carrying the victim away.
+                shot(context, "wv_pitbike_away");
+            }
             context.waitTicks(50);
             check("kill-" + mode, ru.winlaunch.visuals.PerfGovernor.spawnedTotal() > spawned
                 && ru.winlaunch.visuals.KillEffects.active() == 0);

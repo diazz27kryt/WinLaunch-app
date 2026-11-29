@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import ru.winlaunch.visuals.KillEffects;
 import ru.winlaunch.visuals.TargetEsp;
 
 /** Adds the Target ESP lines at the moment the level renderer gathers its per-frame 3D lines. */
@@ -15,5 +16,6 @@ public abstract class DebugRendererMixin {
     private void winvisuals$targetEsp(Frustum frustum, double camX, double camY, double camZ, float partialTick,
                                       CallbackInfo ci) {
         TargetEsp.render(partialTick);
+        KillEffects.render(partialTick);
     }
 }

@@ -286,5 +286,6 @@
   "winvisuals.gui.opt.damageind": "Индикатор урона",
   "winvisuals.gui.desc.damageind": "Откуда пришёл урон",
   "winvisuals.gui.tab.hud": "HUD",
-  "winvisuals.gui.tabdesc.hud": "Панели на экране"
+  "winvisuals.gui.tabdesc.hud": "Панели на экране",
+  "winvisuals.gui.kill.pitbike": "Питбайк"
 }

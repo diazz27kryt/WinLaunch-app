@@ -2,6 +2,8 @@ package ru.winlaunch.visuals;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -126,6 +128,7 @@ public final class KillEffects {
             case ELECTRIC: return 22;
             case PORTAL: return 30;
             case CUSTOM: return 22;
+            case PITBIKE: return 42;
             case EXPLOSION:
             default: return 18;
         }
@@ -148,6 +151,7 @@ public final class KillEffects {
             case ELECTRIC -> electric(s);
             case PORTAL -> portal(s);
             case CUSTOM -> custom(s);
+            case PITBIKE -> pitbike(s);
             default -> explosion(s);
         }
     }
@@ -560,6 +564,114 @@ public final class KillEffects {
         if (a == 0) {
             ring(s, 0, 2.0f, 14, color);
             sound(s, SoundEvents.FIREWORK_ROCKET_BLAST, 0.8f, 1.2f);
+        }
+    }
+
+    /** Tick at which the bike reaches the victim. */
+    private static final double BIKE_HIT = 12;
+
+    /** Sounds, dust and the final disappearing puff; the bike itself is drawn every frame by {@link #render}. */
+    private static void pitbike(Scene s) {
+        int a = s.age;
+        if (a == 0 || a == 6 || a == 18 || a == 26) sound(s, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.6f, 0.5f);
+        if (a == (int) BIKE_HIT) {
+            glow(s, Shape.GLOW, s.x, s.cy(), s.z, 0, 0, 0, WHITE, 0f, 0.8f, 4, 0.9f);
+            burst(s, s.x, s.cy(), s.z, n(s, 14), 0.2, YELLOW, 0.09f, 10);
+            sound(s, SoundEvents.PLAYER_ATTACK_CRIT, 1f, 0.6f);
+        }
+        if (a <= 38) {
+            double back = bikeX(a) - 0.9 * s.fx.size;
+            double[] r = right(s);
+            for (int i = 0; i < n(s, 2); i++) {
+                glow(s, Shape.SMOKE, s.x + r[0] * back, s.y + 0.15, s.z + r[1] * back,
+                    -r[0] * 0.04, 0.03, -r[1] * 0.04, GREY, 0.1f * i, 0.18f, 12, 0.8f);
+            }
+        }
+        if (a == 39) {
+            double[] r = right(s);
+            double x = s.x + r[0] * bikeX(a), z = s.z + r[1] * bikeX(a);
+            glow(s, Shape.GLOW, x, s.y + 0.8, z, 0, 0, 0, WHITE, 0f, 1.2f, 5, 0.9f);
+            burst(s, x, s.y + 0.8, z, n(s, 24), 0.22, WHITE, 0.1f, 12);
+        }
+    }
+
+    /** Horizontal direction of travel: across the player's view, so the bike is seen from the side. */
+    private static double[] right(Scene s) {
+        return new double[] {-Math.sin(s.facing), Math.cos(s.facing)};
+    }
+
+    /** Distance of the bike's centre from the victim along the road at a time in ticks. */
+    private static double bikeX(double t) {
+        // Arrives with its front wheel at the victim, then speeds away.
+        if (t < BIKE_HIT) return -0.9 - (BIKE_HIT - t) * 0.55;
+        double d = t - BIKE_HIT;
+        return -0.9 + d * 0.22 + d * d * 0.004;
+    }
+
+    /** Draws the line models of the running pit bike scenes. Called once per rendered frame. */
+    public static void render(float partialTick) {
+        VisualsConfig cfg = VisualsConfig.get();
+        if (!cfg.enabled) return;
+        ClientLevel level = Minecraft.getInstance().level;
+        for (Scene s : SCENES) {
+            if (s.mode != KillMode.PITBIKE || s.level != level) continue;
+            double t = Math.max(0, s.clock + (partialTick - 1) / s.fx.duration);
+            if (t >= 39) continue;
+            double x = bikeX(t);
+            int body = 0xFF000000 | tint(s, 0xFF7A1A, 0f);
+            // Wheels with spinning spokes.
+            for (double wx : new double[] {-0.65, 0.65}) {
+                wheel(s, x, wx, 0.32, 0.32, x * 3.0);
+            }
+            // Frame, tank, seat, fork, handlebar, mudguards and exhaust.
+            seg(s, x, -0.65, 0.32, -0.2, 0.55, body, 9);
+            seg(s, x, -0.2, 0.55, 0.15, 0.35, body, 9);
+            seg(s, x, 0.15, 0.35, -0.65, 0.32, 0xFF55555F, 7);
+            seg(s, x, -0.2, 0.55, 0.35, 0.8, body, 12);
+            seg(s, x, -0.75, 0.78, -0.1, 0.74, 0xFF18181C, 11);
+            seg(s, x, 0.65, 0.32, 0.4, 1.0, 0xFFD8D8E0, 7);
+            seg(s, x, 0.4, 1.0, 0.28, 1.12, 0xFF18181C, 7);
+            seg(s, x, 0.4, 0.74, 0.92, 0.68, body, 9);
+            seg(s, x, -0.75, 0.78, -1.02, 0.68, body, 9);
+            seg(s, x, 0.1, 0.34, -0.9, 0.5, 0xFFA0A0AA, 6);
+            // Rider: legs, back, head with helmet, arms to the handlebar.
+            seg(s, x, 0.05, 0.4, 0.05, 0.75, 0xFF2B3550, 8);
+            seg(s, x, 0.05, 0.75, -0.35, 0.85, 0xFF2B3550, 9);
+            seg(s, x, -0.35, 0.85, -0.1, 1.4, 0xFF30303A, 12);
+            seg(s, x, -0.13, 1.33, 0.28, 1.12, 0xFF30303A, 6);
+            seg(s, x, -0.1, 1.52, 0.02, 1.66, body, 16);
+            // After the hit the victim rides across the front of the bike, arms and legs waving.
+            if (t >= BIKE_HIT) {
+                double flap = Math.sin(t * 1.3) * 0.14;
+                int skin = 0xFFF2F2F7;
+                seg(s, x, 0.55, 1.05, 1.15, 1.18, skin, 12);
+                seg(s, x, 1.2, 1.2, 1.38, 1.3, skin, 15);
+                seg(s, x, 1.05, 1.17, 1.2 + flap, 1.65, skin, 6);
+                seg(s, x, 0.85, 1.12, 0.75 - flap, 1.58, skin, 6);
+                seg(s, x, 0.55, 1.05, 0.95 + flap, 0.72, skin, 7);
+                seg(s, x, 0.55, 1.05, 1.18 - flap, 0.82, skin, 7);
+            }
+        }
+    }
+
+    /** A line in the side plane of the bike: {@code a} along the road, {@code h} above the ground. */
+    private static void seg(Scene s, double x, double a0, double h0, double a1, double h1, int color, float width) {
+        double k = s.fx.size;
+        double[] r = right(s);
+        double p0 = x + a0 * k, p1 = x + a1 * k;
+        Gizmos.line(new Vec3(s.x + r[0] * p0, s.y + h0 * k, s.z + r[1] * p0),
+            new Vec3(s.x + r[0] * p1, s.y + h1 * k, s.z + r[1] * p1), color, width);
+    }
+
+    private static void wheel(Scene s, double x, double centre, double height, double radius, double spin) {
+        for (int i = 0; i < 14; i++) {
+            double a = Math.PI * 2 * i / 14, b = Math.PI * 2 * (i + 1) / 14;
+            seg(s, x, centre + Math.cos(a) * radius, height + Math.sin(a) * radius, centre + Math.cos(b) * radius, height + Math.sin(b) * radius,
+                0xFF141418, 10);
+        }
+        for (int i = 0; i < 4; i++) {
+            double a = spin + Math.PI * i / 2;
+            seg(s, x, centre, height, centre + Math.cos(a) * radius * 0.8, height + Math.sin(a) * radius * 0.8, 0xFFB8B8C2, 3);
         }
     }
 

@@ -286,5 +286,6 @@
   "winvisuals.gui.opt.damageind": "Damage indicator",
   "winvisuals.gui.desc.damageind": "Where damage came from",
   "winvisuals.gui.tab.hud": "HUD",
-  "winvisuals.gui.tabdesc.hud": "On-screen panels"
+  "winvisuals.gui.tabdesc.hud": "On-screen panels",
+  "winvisuals.gui.kill.pitbike": "Pit bike"
 }
