@@ -832,7 +832,13 @@ public class WinVisualsScreen extends Screen {
                 KillSettings ks = cfg.kill(cfg.killEdit);
                 rows.add(toggle("burst", "killeffect", () -> cfg.killEffects, v -> cfg.killEffects = v));
                 rows.add(choice("sparkle", "killmode", KillMode.values(), () -> cfg.killEdit, v -> cfg.killEdit = v, "kill"));
-                rows.add(toggle("check", "killon", () -> ks.enabled, v -> ks.enabled = v));
+                rows.add(toggle("refresh", "killrandom", () -> cfg.killRandom, v -> {
+                    cfg.killRandom = v;
+                    buildTab();
+                }));
+                if (cfg.killRandom) {
+                    rows.add(toggle("check", "killon", () -> ks.enabled, v -> ks.enabled = v));
+                }
                 rows.add(action("star", "killtest", t("do.test"), this::previewKill));
                 rows.add(choice("palette", "colorsource", ColorSource.values(), () -> ks.source, v -> ks.source = v, "source"));
                 if (ks.source == ColorSource.CUSTOM) {

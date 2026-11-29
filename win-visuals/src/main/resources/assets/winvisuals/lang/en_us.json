@@ -96,7 +96,7 @@
   "winvisuals.gui.opt.killeffect": "Kill effects",
   "winvisuals.gui.desc.killeffect": "Effect after a defeated target",
   "winvisuals.gui.opt.killmode": "Effect",
-  "winvisuals.gui.desc.killmode": "Which effect to edit",
+  "winvisuals.gui.desc.killmode": "The effect that plays on a kill",
   "winvisuals.gui.opt.killsound": "Effect sound",
   "winvisuals.gui.desc.killsound": "Only you hear it",
   "winvisuals.gui.opt.killtest": "Preview",
@@ -150,8 +150,8 @@
   "winvisuals.gui.desc.trailfade": "How fast it fades",
   "winvisuals.gui.opt.trailsize": "Size",
   "winvisuals.gui.desc.trailsize": "Trail particle size",
-  "winvisuals.gui.opt.killon": "Use this effect",
-  "winvisuals.gui.desc.killon": "Random one of the enabled",
+  "winvisuals.gui.opt.killon": "In the random list",
+  "winvisuals.gui.desc.killon": "This effect may be picked",
   "winvisuals.gui.opt.killsize": "Size",
   "winvisuals.gui.desc.killsize": "Effect size",
   "winvisuals.gui.opt.killcount": "Amount",
@@ -443,5 +443,7 @@
   "winvisuals.gui.stretch.r16_9": "16:9",
   "winvisuals.gui.stretch.r16_10": "16:10",
   "winvisuals.gui.stretch.r4_3": "4:3",
-  "winvisuals.gui.stretch.r5_4": "5:4"
+  "winvisuals.gui.stretch.r5_4": "5:4",
+  "winvisuals.gui.opt.killrandom": "Random effect",
+  "winvisuals.gui.desc.killrandom": "Play a random one of the marked effects"
 }

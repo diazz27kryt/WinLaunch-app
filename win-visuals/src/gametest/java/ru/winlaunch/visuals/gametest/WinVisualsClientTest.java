@@ -319,6 +319,20 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.cosmeticAura = false;
     }
 
+    /** A kill must play the effect picked in the menu, not another one. */
+    private static void checkKillSelection(ClientGameTestContext context, VisualsConfig cfg) {
+        cfg.killRandom = false;
+        for (VisualsConfig.KillMode mode : VisualsConfig.KillMode.values()) {
+            context.runOnClient(client -> ru.winlaunch.visuals.KillEffects.clear());
+            cfg.killEdit = mode;
+            context.runOnClient(client -> ru.winlaunch.visuals.KillEffects.start(client.level, client.player));
+            check("kill-selected-" + mode, context.computeOnClient(client ->
+                ru.winlaunch.visuals.KillEffects.lastMode() == mode));
+        }
+        context.runOnClient(client -> ru.winlaunch.visuals.KillEffects.clear());
+        cfg.killEdit = VisualsConfig.KillMode.EXPLOSION;
+    }
+
     /** Every stretch ratio must scale the world projection horizontally and leave it alone vertically. */
     private static void checkStretch(ClientGameTestContext context, VisualsConfig cfg) {
         float[] normal = context.computeOnClient(client -> {
@@ -526,6 +540,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             checkHuds(context, world, cfg);
             checkMenuExtras(context, cfg);
             checkNewVisuals(context, world, cfg);
+            checkKillSelection(context, cfg);
             checkStretch(context, cfg);
             checkTrails(context, cfg);
             checkKillModes(context, world, cfg);

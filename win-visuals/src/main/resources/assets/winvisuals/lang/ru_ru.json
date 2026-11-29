@@ -96,7 +96,7 @@
   "winvisuals.gui.opt.killeffect": "Kill Effects",
   "winvisuals.gui.desc.killeffect": "Эффект после победы над целью",
   "winvisuals.gui.opt.killmode": "Эффект",
-  "winvisuals.gui.desc.killmode": "Какой эффект настраивать",
+  "winvisuals.gui.desc.killmode": "Этот эффект играет при убийстве",
   "winvisuals.gui.opt.killsound": "Звук эффекта",
   "winvisuals.gui.desc.killsound": "Звук слышишь только ты",
   "winvisuals.gui.opt.killtest": "Предпросмотр",
@@ -150,8 +150,8 @@
   "winvisuals.gui.desc.trailfade": "Как быстро гаснет",
   "winvisuals.gui.opt.trailsize": "Размер",
   "winvisuals.gui.desc.trailsize": "Размер частиц следа",
-  "winvisuals.gui.opt.killon": "Использовать",
-  "winvisuals.gui.desc.killon": "Из включённых берётся случайный",
+  "winvisuals.gui.opt.killon": "В списке случайных",
+  "winvisuals.gui.desc.killon": "Этот эффект может выпасть",
   "winvisuals.gui.opt.killsize": "Размер",
   "winvisuals.gui.desc.killsize": "Размер эффекта",
   "winvisuals.gui.opt.killcount": "Количество",
@@ -443,5 +443,7 @@
   "winvisuals.gui.stretch.r16_9": "16:9",
   "winvisuals.gui.stretch.r16_10": "16:10",
   "winvisuals.gui.stretch.r4_3": "4:3",
-  "winvisuals.gui.stretch.r5_4": "5:4"
+  "winvisuals.gui.stretch.r5_4": "5:4",
+  "winvisuals.gui.opt.killrandom": "Случайный эффект",
+  "winvisuals.gui.desc.killrandom": "Играть случайный из отмеченных"
 }
