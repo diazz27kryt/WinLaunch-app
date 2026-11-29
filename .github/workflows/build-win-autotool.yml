@@ -1,0 +1,29 @@
+name: Build Win AutoTool
+
+# Experimental separate mod. The jar is only uploaded as an artifact: it is not added to any pack.
+on:
+  push:
+    paths:
+      - 'win-autotool/**'
+      - '.github/workflows/build-win-autotool.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.0'
+      - name: Build mod
+        working-directory: win-autotool
+        run: gradle build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win-autotool
+          path: win-autotool/build/libs/win-autotool-1.0.0.jar

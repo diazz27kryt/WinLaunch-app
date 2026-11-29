@@ -1,0 +1,18 @@
+{
+  "winautotool.enabled": "AutoTool",
+  "winautotool.restore": "Restore slot",
+  "winautotool.switch_delay": "Switch delay (ticks)",
+  "winautotool.restore_delay": "Restore delay (ticks)",
+  "winautotool.durability": "Keep durability",
+  "winautotool.priority": "Enchantment priority",
+  "winautotool.priority.speed": "Speed",
+  "winautotool.priority.fortune": "Fortune",
+  "winautotool.priority.silk_touch": "Silk Touch",
+  "winautotool.on": "on",
+  "winautotool.off": "off",
+  "winautotool.done": "Done",
+  "winautotool.msg.on": "AutoTool on",
+  "winautotool.msg.off": "AutoTool off",
+  "key.winautotool.toggle": "Toggle AutoTool",
+  "key.category.winautotool.main": "Win AutoTool"
+}

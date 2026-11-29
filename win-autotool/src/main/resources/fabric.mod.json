@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "winautotool",
+  "version": "${version}",
+  "name": "Win AutoTool (experimental)",
+  "description": "Selects the best hotbar tool while you mine a block. Off by default. Check server rules before use.",
+  "authors": ["WinLaunch"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["ru.winlaunch.autotool.AutoToolMod"] },
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }
+}

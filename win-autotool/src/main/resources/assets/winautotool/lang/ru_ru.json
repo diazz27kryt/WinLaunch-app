@@ -1,0 +1,18 @@
+{
+  "winautotool.enabled": "AutoTool",
+  "winautotool.restore": "Возвращать слот",
+  "winautotool.switch_delay": "Задержка выбора (тики)",
+  "winautotool.restore_delay": "Задержка возврата (тики)",
+  "winautotool.durability": "Беречь прочность",
+  "winautotool.priority": "Приоритет чар",
+  "winautotool.priority.speed": "Скорость",
+  "winautotool.priority.fortune": "Удача",
+  "winautotool.priority.silk_touch": "Шёлковое касание",
+  "winautotool.on": "вкл",
+  "winautotool.off": "выкл",
+  "winautotool.done": "Готово",
+  "winautotool.msg.on": "AutoTool включён",
+  "winautotool.msg.off": "AutoTool выключен",
+  "key.winautotool.toggle": "Вкл/выкл AutoTool",
+  "key.category.winautotool.main": "Win AutoTool"
+}
