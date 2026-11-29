@@ -53,7 +53,7 @@ object WinLaunchOptimizationPack {
         CoreProject("AANobbMI", "Sodium", required = true),
         CoreProject("gvQqBUqZ", "Lithium"),
         CoreProject("uXXizFIs", "FerriteCore"),
-        CoreProject("5ZwdcRci", "ImmediatelyFast"),
+        // ImmediatelyFast is left out on purpose: it broke the game interface on a phone (hand and HUD vanished).
         CoreProject("NNAgCjsB", "EntityCulling"),
         CoreProject("nmDcB62a", "ModernFix"),
         CoreProject("51shyZVL", "MoreCulling"),

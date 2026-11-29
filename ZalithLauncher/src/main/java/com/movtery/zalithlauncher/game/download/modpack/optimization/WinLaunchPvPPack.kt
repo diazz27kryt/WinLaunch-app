@@ -36,7 +36,7 @@ object WinLaunchPvPPack {
         Project("sodium", required = true),
         Project("lithium"),
         Project("ferrite-core"),
-        Project("immediatelyfast"),
+        // ImmediatelyFast is left out on purpose: it broke the game interface on a phone (hand and HUD vanished).
         Project("entityculling"),
         Project("modernfix"),
         Project("moreculling"),
