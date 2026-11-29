@@ -34,12 +34,16 @@ public class HudEditorScreen extends Screen {
         g.fill(0, 0, width, height, 0x60000000);
     }
 
-    private int barX() {
-        return (width - BUTTONS.length * (BW + 2)) / 2;
+    private int buttonX(int i) {
+        return width / 2 - 2 * (BW + 2) + (i % 4) * (BW + 2) + (i / 4) * (BW + 2) / 2;
+    }
+
+    private int buttonY(int i) {
+        return barY() + (i / 4) * 20;
     }
 
     private int barY() {
-        return height / 2 - 40;
+        return height / 2 - 50;
     }
 
     @Override
@@ -61,11 +65,11 @@ public class HudEditorScreen extends Screen {
             (width - font.width(I18n.get("winvisuals.gui.hudedit.hint"))) / 2, barY() - 24, 0xFFB4B8C6, true);
         g.drawString(font, info, (width - font.width(info)) / 2, barY() - 12, 0xFFFFD54A, true);
         for (int i = 0; i < BUTTONS.length; i++) {
-            int x = barX() + i * (BW + 2);
-            g.fill(x, barY(), x + BW, barY() + 18, 0xE01B1B20);
-            g.renderOutline(x, barY(), BW, 18, 0x88FFFFFF);
+            int x = buttonX(i), y = buttonY(i);
+            g.fill(x, y, x + BW, y + 18, 0xE01B1B20);
+            g.renderOutline(x, y, BW, 18, 0x88FFFFFF);
             String label = I18n.get("winvisuals.gui.hudedit." + BUTTONS[i]);
-            g.drawString(font, label, x + (BW - font.width(label)) / 2, barY() + 5, 0xFFF5F5F7, false);
+            g.drawString(font, label, x + (BW - font.width(label)) / 2, y + 5, 0xFFF5F5F7, false);
         }
     }
 
@@ -73,8 +77,8 @@ public class HudEditorScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mx = event.x(), my = event.y();
         for (int i = 0; i < BUTTONS.length; i++) {
-            int x = barX() + i * (BW + 2);
-            if (mx >= x && mx < x + BW && my >= barY() && my < barY() + 18) {
+            int x = buttonX(i), y = buttonY(i);
+            if (mx >= x && mx < x + BW && my >= y && my < y + 18) {
                 press(BUTTONS[i]);
                 return true;
             }

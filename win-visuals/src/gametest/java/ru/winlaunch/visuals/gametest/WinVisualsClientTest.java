@@ -278,6 +278,16 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
         context.waitTicks(10);
         shot(context, "wv_cos2_front");
+        // Without armour the cape and mask can be checked on the screenshot as well.
+        for (String slot : new String[] {"armor.head", "armor.chest"}) {
+            world.getServer().runCommand("item replace entity @p " + slot + " with minecraft:air");
+        }
+        context.runOnClient(client -> client.getToastManager().clear());
+        context.waitTicks(10);
+        shot(context, "wv_cos3_front");
+        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+        context.waitTicks(10);
+        shot(context, "wv_cos3_back");
         context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         cfg.cosmeticCape = false;
         cfg.cosmeticMask = false;

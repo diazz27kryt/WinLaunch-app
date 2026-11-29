@@ -180,7 +180,8 @@ public final class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerM
         float time = state.ageInTicks;
         poseStack.pushPose();
         getParentModel().body.translateAndRotate(poseStack);
-        poseStack.translate(0f, 0.02f, 0.17f);
+        // Just behind the chestplate, so armour does not swallow it.
+        poseStack.translate(0f, 0.02f, 0.205f);
         collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(WHITE), (pose, out) -> {
             int parts = 8;
             for (int i = 0; i < parts; i++) {
@@ -197,10 +198,10 @@ public final class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerM
     /** A half mask over the lower face with two glowing stripes. */
     private static void mask(PoseStack poseStack, SubmitNodeCollector collector, int rgb) {
         collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(WHITE), (pose, out) -> {
-            flat(pose, out, -0.27f, -0.22f, 0.27f, -0.01f, -0.285f, argb(245, 0x15151A));
-            flat(pose, out, -0.2f, -0.16f, -0.05f, -0.13f, -0.29f, argb(255, rgb));
-            flat(pose, out, 0.05f, -0.16f, 0.2f, -0.13f, -0.29f, argb(255, rgb));
-            flat(pose, out, -0.14f, -0.07f, 0.14f, -0.05f, -0.29f, argb(255, mix(rgb, 0.4f)));
+            flat(pose, out, -0.27f, -0.22f, 0.27f, -0.01f, -0.322f, argb(245, 0x15151A));
+            flat(pose, out, -0.2f, -0.16f, -0.05f, -0.13f, -0.327f, argb(255, rgb));
+            flat(pose, out, 0.05f, -0.16f, 0.2f, -0.13f, -0.327f, argb(255, rgb));
+            flat(pose, out, -0.14f, -0.07f, 0.14f, -0.05f, -0.327f, argb(255, mix(rgb, 0.4f)));
         });
     }
 
