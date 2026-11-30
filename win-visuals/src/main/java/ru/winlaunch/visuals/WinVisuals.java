@@ -61,6 +61,7 @@ public class WinVisuals implements ClientModInitializer {
         nightKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.winvisuals.nightvision", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, category));
 
+        TitleWallpaper.init();
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
 
         // Touch screens have no Right Shift: the pause menu gets a button that opens the same screen.

@@ -928,6 +928,7 @@ public class WinVisualsScreen extends Screen {
                 rows.add(toggle("monitor", "hud", () -> cfg.showHud, v -> cfg.showHud = v));
                 rows.add(toggle("sparkle", "animations", () -> cfg.uiAnimations, v -> cfg.uiAnimations = v));
                 rows.add(toggle("grid", "compact", () -> cfg.compactUi, v -> cfg.compactUi = v));
+                rows.add(toggle("moon", "titlewall", () -> cfg.titleWallpaper, v -> cfg.titleWallpaper = v));
                 rows.add(slider("expand", "scale", 0.75f, 1.5f, 0.05f, () -> cfg.uiScale, v -> cfg.uiScale = v, Fmt.PERCENT));
                 rows.add(slider("moon", "dim", 0.2f, 0.9f, 0.05f, () -> cfg.backgroundDim, v -> cfg.backgroundDim = v, Fmt.PERCENT));
             }

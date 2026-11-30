@@ -445,5 +445,12 @@
   "winvisuals.gui.stretch.r4_3": "4:3",
   "winvisuals.gui.stretch.r5_4": "5:4",
   "winvisuals.gui.opt.killrandom": "Random effect",
-  "winvisuals.gui.desc.killrandom": "Play a random one of the marked effects"
+  "winvisuals.gui.desc.killrandom": "Play a random one of the marked effects",
+  "winvisuals.gui.opt.titlewall": "Main menu wallpapers",
+  "winvisuals.gui.desc.titlewall": "Instead of the Minecraft panorama; switch with the top right button",
+  "winvisuals.title.play": "Play",
+  "winvisuals.title.servers": "Servers",
+  "winvisuals.title.options": "Settings",
+  "winvisuals.title.language": "Language",
+  "winvisuals.title.quit": "Quit Game"
 }

@@ -421,6 +421,39 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.maxParticles = 300;
     }
 
+    /** The main menu of the game: still wallpaper by default, a real tap on the switch cycles through all of them. */
+    private static void checkTitle(ClientGameTestContext context) {
+        context.waitTicks(60);
+        check("title-screen-is-open", context.computeOnClient(client ->
+            client.screen instanceof net.minecraft.client.gui.screens.TitleScreen));
+        check("wallpaper-default-still", ru.winlaunch.visuals.TitleWallpaper.index() == 0);
+        long drawn = ru.winlaunch.visuals.TitleWallpaper.drawn();
+        context.waitTicks(10);
+        check("wallpaper-drawn", ru.winlaunch.visuals.TitleWallpaper.drawn() > drawn);
+        shot(context, "wv_title_0");
+        for (int i = 1; i < ru.winlaunch.visuals.TitleWallpaper.COUNT; i++) {
+            double[] p = context.computeOnClient(client -> {
+                int[] a = ru.winlaunch.visuals.TitleWallpaper.area(client.screen.width, client.screen.height, 5);
+                double k = client.getWindow().getGuiScale();
+                return new double[] {(a[0] + a[2] / 2.0) * k, (a[1] + a[3] / 2.0) * k};
+            });
+            context.getInput().setCursorPos(p[0], p[1]);
+            context.waitTicks(2);
+            context.getInput().holdMouse(0);
+            context.waitTicks(2);
+            context.getInput().releaseMouse(0);
+            context.waitTicks(30);
+            final int want = i;
+            check("wallpaper-switch-" + i, ru.winlaunch.visuals.TitleWallpaper.index() == want);
+            shot(context, "wv_title_" + i);
+            context.waitTicks(20);
+            shot(context, "wv_title_" + i + "b");
+        }
+        // The last tap goes back to the still picture, which is also the default.
+        ru.winlaunch.visuals.TitleWallpaper.next();
+        check("wallpaper-wraps", ru.winlaunch.visuals.TitleWallpaper.index() == 0);
+    }
+
     @Override
     public void runTest(ClientGameTestContext context) {
         // Software rendering on a CI runner is slow, so keep chunk generation and drawing minimal.
@@ -430,6 +463,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             client.options.simulationDistance().set(5);
             client.options.framerateLimit().set(10);   // keep the CPU free for the server while it generates the world
         });
+        checkTitle(context);
         try (TestSingleplayerContext world = context.worldBuilder()
             .setUseConsistentSettings(false)
             .adjustSettings(ui -> {

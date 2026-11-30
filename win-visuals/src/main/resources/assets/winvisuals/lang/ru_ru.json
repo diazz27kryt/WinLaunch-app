@@ -445,5 +445,12 @@
   "winvisuals.gui.stretch.r4_3": "4:3",
   "winvisuals.gui.stretch.r5_4": "5:4",
   "winvisuals.gui.opt.killrandom": "Случайный эффект",
-  "winvisuals.gui.desc.killrandom": "Играть случайный из отмеченных"
+  "winvisuals.gui.desc.killrandom": "Играть случайный из отмеченных",
+  "winvisuals.gui.opt.titlewall": "Обои главного меню",
+  "winvisuals.gui.desc.titlewall": "Вместо панорамы Minecraft; смена — кнопка справа сверху",
+  "winvisuals.title.play": "Играть",
+  "winvisuals.title.servers": "Сервера",
+  "winvisuals.title.options": "Настройки",
+  "winvisuals.title.language": "Язык",
+  "winvisuals.title.quit": "Выйти"
 }

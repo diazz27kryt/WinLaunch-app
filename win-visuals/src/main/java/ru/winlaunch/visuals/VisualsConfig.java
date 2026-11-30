@@ -143,6 +143,7 @@ public class VisualsConfig {
         if (outlineColorSource == null) outlineColorSource = ColorSource.THEME;
         if (theme == null) theme = Theme.MONO;
         if (stretch == null) stretch = Stretch.OFF;
+        if (wallpaperIndex < 0 || wallpaperIndex >= 6) wallpaperIndex = 0;
         if (favorites == null) favorites = new java.util.LinkedHashSet<>();
         if (hudLayout == null) hudLayout = new LinkedHashMap<>();
         if (recentColors == null) recentColors = new java.util.ArrayList<>();
@@ -194,6 +195,9 @@ public class VisualsConfig {
     public boolean showHud = true;
     public boolean uiAnimations = true;
     public boolean compactUi = false;
+    /** Wallpapers instead of the vanilla panorama on the main menu of the game. */
+    public boolean titleWallpaper = true;
+    public int wallpaperIndex = 0;
     public float uiScale = 1.0f;
     public boolean reducedParticles = false;
     public float backgroundDim = 0.55f;
