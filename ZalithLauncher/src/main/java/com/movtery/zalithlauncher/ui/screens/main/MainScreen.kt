@@ -68,6 +68,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import android.net.Uri
+import com.movtery.zalithlauncher.ui.components.VideoPlayer
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -197,14 +200,25 @@ fun MainScreen(
         contentColor = onBackgroundColor()
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            // Фирменный фон WinLaunch, пока пользователь не выбрал свой.
+            // Фирменные живые обои WinLaunch, пока пользователь не выбрал свой фон.
             if (!isBackgroundValid) {
+                // Картинка остаётся под видео: она видна, пока плеер готовится.
                 Image(
                     painter = painterResource(R.drawable.wl_home_bg),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop,
                     alignment = Alignment.CenterEnd
+                )
+                val context = LocalContext.current
+                val wallpaper = remember {
+                    Uri.parse("android.resource://${context.packageName}/${WALLPAPERS.random()}")
+                }
+                VideoPlayer(
+                    videoUri = wallpaper,
+                    modifier = Modifier.fillMaxSize(),
+                    // На внутренних экранах кадр замирает: так лаунчер меньше греет телефон.
+                    autoPlay = inLauncherScreen
                 )
                 if (!inLauncherScreen) {
                     // На внутренних экранах фон приглушаем, чтобы он не мешал чтению.
@@ -851,3 +865,9 @@ private fun TaskItem(
         }
     }
 }
+
+/** Живые обои, вшитые в лаунчер (res/raw). Каждый запуск выбирается случайный. */
+private val WALLPAPERS = listOf(
+    R.raw.wl_wall_1, R.raw.wl_wall_2, R.raw.wl_wall_3,
+    R.raw.wl_wall_4, R.raw.wl_wall_5, R.raw.wl_wall_6
+)
