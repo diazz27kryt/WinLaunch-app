@@ -9,7 +9,11 @@
     "GuiMixin",
     "GameRendererMixin",
     "LevelRendererMixin",
-    "ClientPacketListenerMixin"
+    "ClientPacketListenerMixin",
+    "ScreenMixin",
+    "TitleScreenMixin",
+    "LogoRendererMixin",
+    "SplashRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
