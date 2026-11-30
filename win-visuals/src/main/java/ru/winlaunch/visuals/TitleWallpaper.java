@@ -41,7 +41,7 @@ public final class TitleWallpaper {
     public static final int COUNT = 6;
     private static final int[] FRAMES = {0, 132, 132, 28, 108, 132};
     private static final int FPS = 12;
-    private static final int VW = 640, VH = 360;
+    private static final int VW = 1280, VH = 720;
     private static final int DW = 1672, DH = 941;
     private static final Identifier TEX = Identifier.fromNamespaceAndPath("winvisuals", "title_wallpaper");
 
@@ -57,7 +57,7 @@ public final class TitleWallpaper {
     private static final String[] LABELS = {"play", "servers", "options", "language", "quit"};
 
     /** Sampler with linear filtering so scaled frames stay smooth. */
-    private static final class WallTexture extends DynamicTexture {
+    static final class WallTexture extends DynamicTexture {
         WallTexture(NativeImage image) {
             super(() -> "winvisuals_wallpaper", image);
             smooth();
@@ -102,9 +102,9 @@ public final class TitleWallpaper {
         return Math.floorMod(VisualsConfig.get().wallpaperIndex, COUNT);
     }
 
-    public static void next() {
+    public static void select(int index) {
         VisualsConfig cfg = VisualsConfig.get();
-        cfg.wallpaperIndex = (index() + 1) % COUNT;
+        cfg.wallpaperIndex = Math.floorMod(index, COUNT);
         cfg.save();
     }
 
@@ -126,6 +126,8 @@ public final class TitleWallpaper {
     }
 
     public static void release() {
+        generation++;
+        pending = false;
         if (texture != null) {
             Minecraft.getInstance().getTextureManager().release(TEX);
             texture = null;
@@ -161,27 +163,96 @@ public final class TitleWallpaper {
         }
     }
 
-    /** Decodes one frame straight into the texture. */
-    private static void frame(Minecraft mc, int index, int n) {
-        byte[] data = read(mc, String.format("wallpapers/w%d/%04d.jpg", index, n + 1));
-        if (data == null || texture == null || texture.getPixels() == null) return;
+    /** A decoded frame waiting for the render thread. */
+    private static final class Ready {
+        ByteBuffer px;
+        int w, h, n, gen;
+    }
+
+    private static final Object LOCK = new Object();
+    private static Ready ready;
+    private static boolean pending;
+    private static int generation;
+    private static final java.util.concurrent.ExecutorService POOL = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "winvisuals-wallpaper");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** Decodes a JPEG into a new NativeImage (STB is bundled with the game). */
+    static NativeImage decodeImage(byte[] data) {
         ByteBuffer src = MemoryUtil.memAlloc(data.length);
         try (MemoryStack stack = MemoryStack.stackPush()) {
             src.put(data).flip();
             IntBuffer w = stack.mallocInt(1), h = stack.mallocInt(1), c = stack.mallocInt(1);
             ByteBuffer px = STBImage.stbi_load_from_memory(src, w, h, c, 4);
-            if (px == null) return;
+            if (px == null) return null;
             try {
-                NativeImage img = texture.getPixels();
-                if (w.get(0) == img.getWidth() && h.get(0) == img.getHeight()) {
-                    MemoryUtil.memCopy(MemoryUtil.memAddress(px), img.getPointer(), (long) w.get(0) * h.get(0) * 4L);
-                    texture.upload();
-                }
+                NativeImage img = new NativeImage(w.get(0), h.get(0), false);
+                MemoryUtil.memCopy(MemoryUtil.memAddress(px), img.getPointer(), (long) w.get(0) * h.get(0) * 4L);
+                return img;
             } finally {
                 STBImage.stbi_image_free(px);
             }
         } finally {
             MemoryUtil.memFree(src);
+        }
+    }
+
+    static byte[] readResource(String path) {
+        return read(Minecraft.getInstance(), path);
+    }
+
+    /** Decodes the next frame on a worker thread so the menu never waits for the JPEG. */
+    private static void requestFrame(Minecraft mc, int index, int n) {
+        pending = true;
+        final int gen = generation;
+        POOL.execute(() -> {
+            Ready r = null;
+            byte[] data = read(mc, String.format("wallpapers/w%d/%04d.jpg", index, n + 1));
+            if (data != null) {
+                ByteBuffer src = MemoryUtil.memAlloc(data.length);
+                try (MemoryStack stack = MemoryStack.stackPush()) {
+                    src.put(data).flip();
+                    IntBuffer w = stack.mallocInt(1), h = stack.mallocInt(1), c = stack.mallocInt(1);
+                    ByteBuffer px = STBImage.stbi_load_from_memory(src, w, h, c, 4);
+                    if (px != null) {
+                        r = new Ready();
+                        r.px = px;
+                        r.w = w.get(0);
+                        r.h = h.get(0);
+                        r.n = n;
+                        r.gen = gen;
+                    }
+                } finally {
+                    MemoryUtil.memFree(src);
+                }
+            }
+            synchronized (LOCK) {
+                if (ready != null) STBImage.stbi_image_free(ready.px);
+                ready = r;
+            }
+        });
+    }
+
+    /** Copies a finished frame into the texture; the copy itself is a single memcpy. */
+    private static void takeFrame() {
+        Ready r;
+        synchronized (LOCK) {
+            r = ready;
+            ready = null;
+        }
+        if (r == null) return;
+        pending = false;
+        try {
+            NativeImage img = texture == null ? null : texture.getPixels();
+            if (r.gen == generation && img != null && r.w == img.getWidth() && r.h == img.getHeight()) {
+                MemoryUtil.memCopy(MemoryUtil.memAddress(r.px), img.getPointer(), (long) r.w * r.h * 4L);
+                texture.upload();
+                lastFrame = r.n;
+            }
+        } finally {
+            STBImage.stbi_image_free(r.px);
         }
     }
 
@@ -194,10 +265,8 @@ public final class TitleWallpaper {
         if (texture == null) return;
         if (index > 0) {
             int n = (int) ((System.nanoTime() - startNanos) / (1_000_000_000L / FPS)) % FRAMES[index];
-            if (n != lastFrame) {
-                lastFrame = n;
-                frame(mc, index, n);
-            }
+            takeFrame();
+            if (n != lastFrame && !pending) requestFrame(mc, index, n);
         }
         int tw = index == 0 ? DW : VW, th = index == 0 ? DH : VH;
         // The still picture keeps its menu layout; frames and other menus fill the screen.
@@ -285,7 +354,7 @@ public final class TitleWallpaper {
                 case 2 -> mc.setScreen(new OptionsScreen(screen, mc.options));
                 case 3 -> mc.setScreen(new LanguageSelectScreen(screen, mc.options, mc.getLanguageManager()));
                 case 4 -> mc.stop();
-                default -> next();
+                default -> mc.setScreen(new WallpaperScreen(screen));
             }
             return true;
         }
