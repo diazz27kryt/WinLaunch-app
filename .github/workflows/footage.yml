@@ -1,0 +1,43 @@
+name: Cosmetics footage
+on:
+  push:
+    branches: ['footage/cosmetics']
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '21'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '9.2.0'}
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 libopenal1 ffmpeg
+      - name: Record
+        working-directory: win-visuals
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+          MESA_GL_VERSION_OVERRIDE: '4.5'
+          MESA_GLSL_VERSION_OVERRIDE: '450'
+          LP_NUM_THREADS: '4'
+          WL_PACK_ZIP: ${{ github.workspace }}/ZalithLauncher/src/main/assets/winlaunch/WinLaunch.zip
+          JAVA_TOOL_OPTIONS: '-Xmx4g -Xms1g'
+        run: xvfb-run -a -s "-screen 0 1280x1280x24" gradle runClientGametest --no-daemon --stacktrace
+      - name: Encode and publish
+        if: always()
+        run: |
+          mkdir -p /tmp/out
+          for d in /tmp/wvframes/*/; do
+            [ -d "$d" ] || continue
+            n=$(basename "$d")
+            ffmpeg -loglevel error -framerate 20 -i "$d/%05d.png" -vf "pad=ceil(iw/2)*2:ceil(ih/2)*2" -c:v libx264 -crf 18 -pix_fmt yuv420p /tmp/out/$n.mp4
+          done
+          ls -la /tmp/out
+          cd /tmp/out && git init -q && git checkout -q -b footage/cosmetics-out && git add . \
+            && git -c user.name=ci -c user.email=ci@localhost commit -qm footage \
+            && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" footage/cosmetics-out
