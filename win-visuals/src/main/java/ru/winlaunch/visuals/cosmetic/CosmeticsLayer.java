@@ -411,10 +411,12 @@ public final class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerM
             poseStack.pushPose();
             part.translateAndRotate(poseStack);
             collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(WHITE), (pose, out) -> {
-                for (int layer = 0; layer < 2; layer++) {
-                    float g = 0.035f + layer * 0.045f;
-                    box(pose, out, b[0] - g, b[1] - g, b[2] - g, b[3] + g, b[4] + g, b[5] + g, layer == 0 ? mix(rgb, 0.3f) : rgb,
-                        layer == 0 ? 70 : 32);
+                // Thin and faint: a haze around the silhouette, not a coat over the skin.
+                float[] margin = {0.03f, 0.065f, 0.11f};
+                int[] alpha = {20, 11, 6};
+                for (int layer = 0; layer < margin.length; layer++) {
+                    float g = margin[layer];
+                    box(pose, out, b[0] - g, b[1] - g, b[2] - g, b[3] + g, b[4] + g, b[5] + g, mix(rgb, 0.3f), alpha[layer]);
                 }
             });
             poseStack.popPose();
