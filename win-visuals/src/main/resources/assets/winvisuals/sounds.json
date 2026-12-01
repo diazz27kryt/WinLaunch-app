@@ -1,0 +1,10 @@
+{
+  "shahed_alarm": {
+    "sounds": [
+      {
+        "name": "winvisuals:shahed_alarm",
+        "stream": false
+      }
+    ]
+  }
+}

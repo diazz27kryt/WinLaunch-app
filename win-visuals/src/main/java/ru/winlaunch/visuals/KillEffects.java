@@ -2,6 +2,7 @@ package ru.winlaunch.visuals;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.Identifier;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.phys.Vec3;
@@ -40,6 +41,10 @@ public final class KillEffects {
     private static final int GOLD = 0xFFD36B;
     private static final int STEEL = 0xDDE6F2;
     private static final int GREY = 0xB8BCC8;
+    private static final int RED = 0xFF2A2A;
+    /** Air-raid siren with a rotor buzz, shipped as winvisuals:shahed_alarm (assets/winvisuals/sounds). */
+    private static final SoundEvent SHAHED_ALARM = SoundEvent.createVariableRangeEvent(
+        Identifier.fromNamespaceAndPath("winvisuals", "shahed_alarm"));
 
     private static final int MAX_SCENES = 12;
 
@@ -120,7 +125,7 @@ public final class KillEffects {
 
     private static int lifetime(KillMode mode) {
         switch (mode) {
-            case SHAHED: return 24;
+            case SHAHED: return 56;
             case FREEZE: return 30;
             case SINGULARITY: return 34;
             case DUEL: return 22;
@@ -172,30 +177,72 @@ public final class KillEffects {
     // ------------------------------------------------------------------ modes
 
     /** A loitering drone dives from above the player onto the victim and blows up. */
+    /** Drone strike: a quadcopter with spinning rotors and a red beacon flies in, dives under an air-raid siren, then blows up. */
     private static void shahed(Scene s) {
         int a = s.age;
+        RandomSource r = s.level.random;
         double cx = s.x, cy = s.cy(), cz = s.z;
-        if (a == 0) sound(s, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.9f, 0.6f);
-        if (a < 16) {
+        final int dive = 26;
+        if (a == 0) sound(s, SHAHED_ALARM, 0.9f, 1f);
+
+        if (a < dive) {
+            double u = 1.0 - a / (double) dive;          // 1 far away -> 0 on the target
             double dx = Math.cos(s.facing), dz = Math.sin(s.facing);
             double wx = -dz, wz = dx;
-            for (int j = 0; j < 4; j++) {
-                double k = (a + j / 4.0) / 16.0;
-                double u = 1.0 - k;
-                double px = cx + dx * 14.0 * u;
-                double pz = cz + dz * 14.0 * u;
-                double py = cy + 14.0 * Math.pow(u, 1.3);
-                glow(s, Shape.GLOW, px, py, pz, 0, 0, 0, WHITE, 0f, 0.18f, 2, 1f);
-                glow(s, Shape.GLOW, px + dx * 0.35, py + 0.08, pz + dz * 0.35, 0, 0, 0, ORANGE, 0.05f, 0.15f, 9, 0.85f);
-                // Delta wings: two small grey points behind the nose.
-                glow(s, Shape.GLOW, px + dx * 0.25 + wx * 0.4, py, pz + dz * 0.25 + wz * 0.4, 0, 0, 0, GREY, 0.1f, 0.07f, 2, 1f);
-                glow(s, Shape.GLOW, px + dx * 0.25 - wx * 0.4, py, pz + dz * 0.25 - wz * 0.4, 0, 0, 0, GREY, 0.1f, 0.07f, 2, 1f);
-                if (j == 0) s.level.addParticle(ParticleTypes.SMOKE, px + dx * 0.4, py, pz + dz * 0.4, 0, 0, 0);
+            double px = cx + dx * 14.0 * u;
+            double pz = cz + dz * 14.0 * u;
+            double py = cy + 0.5 + 12.0 * u * u;
+            boolean diving = a >= 16;
+
+            // Body and arms of the quadcopter.
+            glow(s, Shape.GLOW, px, py, pz, 0, 0, 0, WHITE, 0f, 0.22f, 2, 1f);
+            glow(s, Shape.GLOW, px + dx * 0.3, py + 0.05, pz + dz * 0.3, 0, 0, 0, ORANGE, 0.05f, 0.14f, 3, 0.9f);
+            for (int sign = -1; sign <= 1; sign += 2) {
+                double ax = px + wx * 0.55 * sign, az = pz + wz * 0.55 * sign;
+                glow(s, Shape.GLOW, ax, py, az, 0, 0, 0, GREY, 0.1f, 0.1f, 2, 1f);
+                // Spinning rotor disc: a flat ring at each arm end, a little bigger each tick so it reads as motion.
+                glow(s, Shape.RING, ax, py + 0.06, az, 0, 0, 0, GREY, 0.02f * (a % 3), 0.2f + 0.02f * (a % 2), 2, 0.7f);
             }
-        } else if (a == 16) {
-            explode(s, 1.5f, true);
-        } else if (a <= 22) {
-            embers(s, 3);
+
+            // Red beacon that blinks while it flies.
+            if ((a / 4) % 2 == 0) {
+                glow(s, Shape.GLOW, px, py + 0.2, pz, 0, 0, 0, RED, 0f, 0.14f, 3, 1f);
+            }
+
+            // Exhaust: smoke from the back, sparks once it dives.
+            if (a % 2 == 0) {
+                s.level.addParticle(ParticleTypes.SMOKE, px - dx * 0.4, py, pz - dz * 0.4, 0, 0.01, 0);
+            }
+            if (diving) {
+                for (int i = 0; i < n(s, 3); i++) {
+                    glow(s, Shape.SPARKLE, px - dx * r.nextDouble() * 0.8 + (r.nextDouble() - 0.5) * 0.3,
+                        py + (r.nextDouble() - 0.5) * 0.3, pz - dz * r.nextDouble() * 0.8 + (r.nextDouble() - 0.5) * 0.3,
+                        (r.nextDouble() - 0.5) * 0.02, 0.01, (r.nextDouble() - 0.5) * 0.02, GOLD, 0.05f, 0.1f, 10, 1f);
+                }
+            }
+        } else if (a == dive) {
+            // Impact.
+            explode(s, 1.8f, true);
+            ring(s, 0, 4.2f, 22, ORANGE);
+            ring(s, 0, 2.8f, 18, YELLOW);
+            burst(s, cx, cy, cz, n(s, 28), 0.45, STEEL, 0.1f, 22);
+            burst(s, cx, cy, cz, n(s, 14), 0.3, GOLD, 0.09f, 20);
+            for (int i = 0; i < n(s, 10); i++) {
+                s.level.addParticle(ParticleTypes.CLOUD, cx + (r.nextDouble() - 0.5) * 1.6, s.y + 0.1,
+                    cz + (r.nextDouble() - 0.5) * 1.6, 0, 0.02, 0);
+            }
+        } else {
+            // Aftermath: fire at the base, smoke column rising, ash and embers drifting down.
+            int t = a - dive;
+            if (t <= 14) embers(s, 3);
+            if (t % 3 == 0 && t > 3) {
+                s.level.addParticle(ParticleTypes.LARGE_SMOKE, cx + (r.nextDouble() - 0.5) * 0.8, s.y + 0.2,
+                    cz + (r.nextDouble() - 0.5) * 0.8, 0, 0.05 + r.nextDouble() * 0.04, 0);
+            }
+            if (t % 2 == 0 && t <= 26) {
+                glow(s, Shape.GLOW, cx + (r.nextDouble() - 0.5) * 1.6, cy + 1.2 + r.nextDouble(), cz + (r.nextDouble() - 0.5) * 1.6,
+                    0, -0.02, 0, GREY, 0.05f, 0.12f, 30, 0.6f);
+            }
         }
     }
 
