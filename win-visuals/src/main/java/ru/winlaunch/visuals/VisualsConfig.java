@@ -143,6 +143,10 @@ public class VisualsConfig {
         if (outlineColorSource == null) outlineColorSource = ColorSource.THEME;
         if (theme == null) theme = Theme.MONO;
         if (stretch == null) stretch = Stretch.OFF;
+        if (capeDesign == null) capeDesign = CapeDesign.WINVISUALS;
+        if (hatStyle == null) hatStyle = HatStyle.CONE;
+        if (glasses == null) glasses = GlassesStyle.OFF;
+        if (auraStyle == null) auraStyle = AuraStyle.RINGS;
         if (wallpaperIndex < 0 || wallpaperIndex >= 6) wallpaperIndex = 0;
         if (favorites == null) favorites = new java.util.LinkedHashSet<>();
         if (hudLayout == null) hudLayout = new LinkedHashMap<>();
@@ -256,6 +260,15 @@ public class VisualsConfig {
     /** Cosmetics drawn on the player; visible in third person. */
     public boolean cosmeticHalo = false;
     public boolean cosmeticHat = false;
+    public enum CapeDesign { WINVISUALS, COLOR }
+    public enum HatStyle { CONE, SANTA, PROPELLER, TOP_HAT }
+    public enum GlassesStyle { OFF, PIXEL, ROUND, HEART }
+    public enum AuraStyle { RINGS, ORBIT, HELIX }
+    public CapeDesign capeDesign = CapeDesign.WINVISUALS;
+    public HatStyle hatStyle = HatStyle.CONE;
+    public GlassesStyle glasses = GlassesStyle.OFF;
+    public AuraStyle auraStyle = AuraStyle.RINGS;
+    public boolean cosmeticGlow = false;
     public boolean cosmeticWings = false;
 
     public boolean landingEffects = true;

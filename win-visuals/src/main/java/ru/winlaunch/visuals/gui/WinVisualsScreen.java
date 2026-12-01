@@ -916,10 +916,15 @@ public class WinVisualsScreen extends Screen {
             case "cosmetics" -> {
                 rows.add(toggle("ring", "halo", () -> cfg.cosmeticHalo, v -> cfg.cosmeticHalo = v));
                 rows.add(toggle("burst", "hat", () -> cfg.cosmeticHat, v -> cfg.cosmeticHat = v));
+                rows.add(choice("burst", "hatstyle", VisualsConfig.HatStyle.values(), () -> cfg.hatStyle, v -> cfg.hatStyle = v, "hatstyle"));
+                rows.add(choice("users", "glasses", VisualsConfig.GlassesStyle.values(), () -> cfg.glasses, v -> cfg.glasses = v, "glasses"));
                 rows.add(toggle("sparkle", "wings", () -> cfg.cosmeticWings, v -> cfg.cosmeticWings = v));
                 rows.add(toggle("cloud", "cape", () -> cfg.cosmeticCape, v -> cfg.cosmeticCape = v));
+                rows.add(choice("cloud", "capedesign", VisualsConfig.CapeDesign.values(), () -> cfg.capeDesign, v -> cfg.capeDesign = v, "capedesign"));
                 rows.add(toggle("users", "mask", () -> cfg.cosmeticMask, v -> cfg.cosmeticMask = v));
                 rows.add(toggle("spiral", "aura", () -> cfg.cosmeticAura, v -> cfg.cosmeticAura = v));
+                rows.add(choice("spiral", "aurastyle", VisualsConfig.AuraStyle.values(), () -> cfg.auraStyle, v -> cfg.auraStyle = v, "aurastyle"));
+                rows.add(toggle("sun", "glow", () -> cfg.cosmeticGlow, v -> cfg.cosmeticGlow = v));
             }
             case "interface" -> {
                 rows.add(choice("palette", "theme", VisualsConfig.Theme.values(), () -> cfg.theme, v -> cfg.theme = v, "theme"));

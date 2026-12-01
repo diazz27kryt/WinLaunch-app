@@ -319,6 +319,76 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.cosmeticAura = false;
     }
 
+    /** The cosmetic update: capes, hats, glasses, auras and the silhouette glow, from the front and from behind. */
+    private static void checkCosmeticUpdate(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
+        world.getServer().runCommand("time set noon");
+        world.getServer().runCommand("gamemode creative @p");
+        for (String slot : new String[] {"armor.head", "armor.chest", "armor.legs", "armor.feet"}) {
+            world.getServer().runCommand("item replace entity @p " + slot + " with minecraft:air");
+        }
+        world.getServer().runCommand("tp @p ~ ~ ~ 20 12");
+        context.runOnClient(client -> {
+            client.getToastManager().clear();
+            client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        });
+        context.waitTicks(20);
+        long before = ru.winlaunch.visuals.cosmetic.CosmeticsLayer.drawn();
+        cfg.cosmeticCape = true;
+        cfg.capeDesign = VisualsConfig.CapeDesign.WINVISUALS;
+        context.waitTicks(10);
+        check("cosmetic-layer-drawn", ru.winlaunch.visuals.cosmetic.CosmeticsLayer.drawn() > before);
+        shot(context, "wv_cos4_cape_back");
+        cfg.capeDesign = VisualsConfig.CapeDesign.COLOR;
+        context.waitTicks(5);
+        shot(context, "wv_cos4_cape_color");
+        cfg.cosmeticCape = false;
+
+        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+        context.waitTicks(10);
+        cfg.cosmeticHat = true;
+        for (VisualsConfig.HatStyle style : VisualsConfig.HatStyle.values()) {
+            cfg.hatStyle = style;
+            context.waitTicks(8);
+            shot(context, "wv_cos4_hat_" + style.name().toLowerCase());
+        }
+        cfg.cosmeticHat = false;
+        for (VisualsConfig.GlassesStyle style : VisualsConfig.GlassesStyle.values()) {
+            if (style == VisualsConfig.GlassesStyle.OFF) continue;
+            cfg.glasses = style;
+            context.waitTicks(8);
+            shot(context, "wv_cos4_glasses_" + style.name().toLowerCase());
+        }
+        cfg.glasses = VisualsConfig.GlassesStyle.OFF;
+        cfg.cosmeticAura = true;
+        for (VisualsConfig.AuraStyle style : VisualsConfig.AuraStyle.values()) {
+            cfg.auraStyle = style;
+            context.waitTicks(8);
+            shot(context, "wv_cos4_aura_" + style.name().toLowerCase());
+        }
+        cfg.cosmeticAura = false;
+        cfg.cosmeticGlow = true;
+        context.waitTicks(8);
+        shot(context, "wv_cos4_glow");
+        // Everything at once must still draw without errors.
+        cfg.cosmeticHat = true;
+        cfg.hatStyle = VisualsConfig.HatStyle.SANTA;
+        cfg.glasses = VisualsConfig.GlassesStyle.PIXEL;
+        cfg.cosmeticCape = true;
+        cfg.cosmeticAura = true;
+        cfg.auraStyle = VisualsConfig.AuraStyle.HELIX;
+        context.waitTicks(8);
+        shot(context, "wv_cos4_all_front");
+        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+        context.waitTicks(8);
+        shot(context, "wv_cos4_all_back");
+        cfg.cosmeticHat = false;
+        cfg.glasses = VisualsConfig.GlassesStyle.OFF;
+        cfg.cosmeticCape = false;
+        cfg.cosmeticAura = false;
+        cfg.cosmeticGlow = false;
+        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+    }
+
     /** A kill must play the effect picked in the menu, not another one. */
     private static void checkKillSelection(ClientGameTestContext context, VisualsConfig cfg) {
         cfg.killRandom = false;
@@ -589,6 +659,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             checkHuds(context, world, cfg);
             checkMenuExtras(context, cfg);
             checkNewVisuals(context, world, cfg);
+            checkCosmeticUpdate(context, world, cfg);
             checkKillSelection(context, cfg);
             checkStretch(context, cfg);
             checkTrails(context, cfg);
