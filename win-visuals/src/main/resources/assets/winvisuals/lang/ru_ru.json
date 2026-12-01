@@ -452,5 +452,12 @@
   "winvisuals.title.servers": "Сервера",
   "winvisuals.title.options": "Настройки",
   "winvisuals.title.language": "Язык",
-  "winvisuals.title.quit": "Выйти"
+  "winvisuals.title.quit": "Выйти",
+  "winvisuals.wall.title": "Обои главного меню",
+  "winvisuals.wall.0": "WinLaunch",
+  "winvisuals.wall.1": "Алый лес",
+  "winvisuals.wall.2": "Сакура ночью",
+  "winvisuals.wall.3": "Закат",
+  "winvisuals.wall.4": "Поле",
+  "winvisuals.wall.5": "Самурай"
 }

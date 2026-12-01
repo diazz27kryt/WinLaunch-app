@@ -452,5 +452,12 @@
   "winvisuals.title.servers": "Servers",
   "winvisuals.title.options": "Settings",
   "winvisuals.title.language": "Language",
-  "winvisuals.title.quit": "Quit Game"
+  "winvisuals.title.quit": "Quit Game",
+  "winvisuals.wall.title": "Main menu wallpapers",
+  "winvisuals.wall.0": "WinLaunch",
+  "winvisuals.wall.1": "Red forest",
+  "winvisuals.wall.2": "Night sakura",
+  "winvisuals.wall.3": "Sunset",
+  "winvisuals.wall.4": "Field",
+  "winvisuals.wall.5": "Samurai"
 }
