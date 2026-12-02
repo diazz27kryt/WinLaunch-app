@@ -125,10 +125,10 @@ public final class KillEffects {
 
     private static int lifetime(KillMode mode) {
         switch (mode) {
-            case SHAHED: return 56;
-            case FREEZE: return 30;
-            case SINGULARITY: return 34;
-            case DUEL: return 22;
+            case SHAHED: return 52;
+            case FREEZE: return 42;
+            case SINGULARITY: return 48;
+            case DUEL: return 30;
             case LIGHTNING: return 16;
             case FIREWORK: return 30;
             case SOUL: return 34;
@@ -141,11 +141,11 @@ public final class KillEffects {
             case PORTAL: return 30;
             case CUSTOM: return 22;
             case PITBIKE: return 42;
-            case UFO: return 46;
+            case UFO: return 56;
             case ANVIL: return 34;
             case DRAGON: return 44;
             case EXPLOSION:
-            default: return 18;
+            default: return 40;
         }
     }
 
@@ -177,174 +177,645 @@ public final class KillEffects {
     // ------------------------------------------------------------------ modes
 
     /** A loitering drone dives from above the player onto the victim and blows up. */
-    /** Drone strike: a quadcopter with spinning rotors and a red beacon flies in, dives under an air-raid siren, then blows up. */
+    // ============================================================ shared helpers for the reworked scenes
+
+    private static double clamp01(double v) {
+        return v < 0 ? 0 : Math.min(1, v);
+    }
+
+    private static double easeOut(double v) {
+        v = clamp01(v);
+        return 1 - (1 - v) * (1 - v) * (1 - v);
+    }
+
+    private static double frac(double v) {
+        return v - Math.floor(v);
+    }
+
+    private static int argb(int rgb, double alpha) {
+        return ((int) (clamp01(alpha) * 255) << 24) | (rgb & 0xFFFFFF);
+    }
+
+    private static Vec3 pt(Scene s, double dx, double dy, double dz) {
+        return new Vec3(s.x + dx, s.y + dy, s.z + dz);
+    }
+
+    private static void tri(Vec3 a, Vec3 b, Vec3 c, int color, float shade) {
+        face(a, b, c, c, color, shade);
+    }
+
+    private static void gline(Vec3 a, Vec3 b, int rgb, double alpha, float width) {
+        Gizmos.line(a, b, argb(rgb, alpha), width);
+    }
+
+    /** Glowing shard that falls under gravity. */
+    private static void shard(Scene s, double x, double y, double z, double vx, double vy, double vz, int rgb, float size, int life, float gravity) {
+        GlowParticle.spawn(s.level, Shape.CRYSTAL, x, y, z, vx, vy, vz, tint(s, rgb, (float) frac(x * 3.1 + z)),
+            size * s.fx.size, Math.max(2, Math.round(life * s.fx.duration)), 1f, gravity, 0.92f, 1.8f);
+    }
+
+    /** Low-poly sphere made of flat shaded quads. */
+    private static void sphere(Scene s, double cx, double cy, double cz, double r, int color, int lat, int lon) {
+        if (r <= 0.006) return;
+        Vec3[][] g = new Vec3[lat + 1][lon + 1];
+        for (int i = 0; i <= lat; i++) {
+            double ph = Math.PI * i / lat;
+            double y = Math.cos(ph) * r, rr = Math.sin(ph) * r;
+            for (int j = 0; j <= lon; j++) {
+                double th = Math.PI * 2 * j / lon;
+                g[i][j] = new Vec3(cx + Math.cos(th) * rr, cy + y, cz + Math.sin(th) * rr);
+            }
+        }
+        for (int i = 0; i < lat; i++) {
+            for (int j = 0; j < lon; j++) {
+                float shade = 0.5f + 0.5f * (float) (0.5 + 0.5 * Math.cos(Math.PI * (i + 0.5) / lat)) + ((i + j) % 2 == 0 ? 0.08f : 0f);
+                face(g[i][j], g[i][j + 1], g[i + 1][j + 1], g[i + 1][j], color, shade);
+            }
+        }
+    }
+
+    // ============================================================ Shahed: loitering munition, uses the supplied 3D model
+
+    private static final int SH_ALARM = 10, SH_IMPACT = 30;
+    private static float[] shV;
+    private static int[] shF, shC;
+    private static boolean shTried;
+
+    /** Loads the decimated model (assets/winvisuals/models/shahed.bin: floats for vertices, then triangles with a baked colour). */
+    private static void loadShahed() {
+        if (shTried) return;
+        shTried = true;
+        try (java.io.InputStream in = KillEffects.class.getResourceAsStream("/assets/winvisuals/models/shahed.bin")) {
+            if (in == null) return;
+            java.io.DataInputStream d = new java.io.DataInputStream(new java.io.BufferedInputStream(in));
+            int nv = d.readInt(), nf = d.readInt();
+            float[] v = new float[nv * 3];
+            for (int i = 0; i < v.length; i++) v[i] = d.readFloat();
+            int[] f = new int[nf * 3], c = new int[nf];
+            for (int i = 0; i < nf; i++) {
+                f[i * 3] = d.readUnsignedShort();
+                f[i * 3 + 1] = d.readUnsignedShort();
+                f[i * 3 + 2] = d.readUnsignedShort();
+                c[i] = (d.readUnsignedByte() << 16) | (d.readUnsignedByte() << 8) | d.readUnsignedByte();
+            }
+            shV = v;
+            shF = f;
+            shC = c;
+        } catch (java.io.IOException | RuntimeException e) {
+            shV = null;
+        }
+    }
+
+    /** Offset of the drone from the victim's centre. It starts far away and high and dives on a straight line. */
+    private static double[] shahedOffset(Scene s, double t) {
+        double e = Math.pow(clamp01((t - SH_ALARM) / (SH_IMPACT - SH_ALARM)), 1.35);
+        double ang = s.facing + 0.9;
+        return new double[] {Math.cos(ang) * 26 * (1 - e), 15 * (1 - e), Math.sin(ang) * 26 * (1 - e)};
+    }
+
     private static void shahed(Scene s) {
         int a = s.age;
         RandomSource r = s.level.random;
         double cx = s.x, cy = s.cy(), cz = s.z;
-        final int dive = 26;
         if (a == 0) sound(s, SHAHED_ALARM, 0.9f, 1f);
 
-        if (a < dive) {
-            double u = 1.0 - a / (double) dive;          // 1 far away -> 0 on the target
-            double dx = Math.cos(s.facing), dz = Math.sin(s.facing);
-            double wx = -dz, wz = dx;
-            double px = cx + dx * 14.0 * u;
-            double pz = cz + dz * 14.0 * u;
-            double py = cy + 0.5 + 12.0 * u * u;
-            boolean diving = a >= 16;
-
-            // Body and arms of the quadcopter.
-            glow(s, Shape.GLOW, px, py, pz, 0, 0, 0, WHITE, 0f, 0.22f, 2, 1f);
-            glow(s, Shape.GLOW, px + dx * 0.3, py + 0.05, pz + dz * 0.3, 0, 0, 0, ORANGE, 0.05f, 0.14f, 3, 0.9f);
-            for (int sign = -1; sign <= 1; sign += 2) {
-                double ax = px + wx * 0.55 * sign, az = pz + wz * 0.55 * sign;
-                glow(s, Shape.GLOW, ax, py, az, 0, 0, 0, GREY, 0.1f, 0.1f, 2, 1f);
-                // Spinning rotor disc: a flat ring at each arm end, a little bigger each tick so it reads as motion.
-                glow(s, Shape.RING, ax, py + 0.06, az, 0, 0, 0, GREY, 0.02f * (a % 3), 0.2f + 0.02f * (a % 2), 2, 0.7f);
+        if (a < SH_ALARM) {
+            // 0 - 0.5 s: alarm. Red pulses, a lock-on reticle around the victim and a warning column.
+            if (a % 3 == 0) ring(s, 0, 1.0f + a * 0.2f, 9, RED);
+            for (int k = 0; k < 4; k++) {
+                double ang = a * 0.4 + k * Math.PI / 2;
+                glow(s, Shape.GLOW, cx + Math.cos(ang) * 1.5, cy, cz + Math.sin(ang) * 1.5, 0, 0, 0, RED, 0f, 0.13f, 3, 1f);
             }
-
-            // Red beacon that blinks while it flies.
-            if ((a / 4) % 2 == 0) {
-                glow(s, Shape.GLOW, px, py + 0.2, pz, 0, 0, 0, RED, 0f, 0.14f, 3, 1f);
-            }
-
-            // Exhaust: smoke from the back, sparks once it dives.
             if (a % 2 == 0) {
-                s.level.addParticle(ParticleTypes.SMOKE, px - dx * 0.4, py, pz - dz * 0.4, 0, 0.01, 0);
-            }
-            if (diving) {
-                for (int i = 0; i < n(s, 3); i++) {
-                    glow(s, Shape.SPARKLE, px - dx * r.nextDouble() * 0.8 + (r.nextDouble() - 0.5) * 0.3,
-                        py + (r.nextDouble() - 0.5) * 0.3, pz - dz * r.nextDouble() * 0.8 + (r.nextDouble() - 0.5) * 0.3,
-                        (r.nextDouble() - 0.5) * 0.02, 0.01, (r.nextDouble() - 0.5) * 0.02, GOLD, 0.05f, 0.1f, 10, 1f);
+                for (int k = 0; k < 6; k++) {
+                    glow(s, Shape.GLOW, cx, s.y + k * 0.55, cz, 0, 0, 0, RED, 0f, 0.1f, 3, 0.55f);
                 }
             }
-        } else if (a == dive) {
-            // Impact.
+            if (a == 0 || a == 5) glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, RED, 0f, 1.6f, 4, 0.3f);
+            if (a == SH_ALARM - 1) {
+                double[] o = shahedOffset(s, SH_ALARM);
+                glow(s, Shape.GLOW, cx + o[0], cy + o[1], cz + o[2], 0, 0, 0, WHITE, 0f, 1.4f, 4, 0.9f);
+            }
+        } else if (a < SH_IMPACT) {
+            // 0.5 - 1.5 s: flight. Fiery exhaust and a smoke trail along the path.
+            double[] o0 = shahedOffset(s, a - 1), o1 = shahedOffset(s, a);
+            double[] d = {o1[0] - o0[0], o1[1] - o0[1], o1[2] - o0[2]};
+            for (int k = 0; k < 3; k++) {
+                double f = k / 3.0;
+                double px = cx + o0[0] + d[0] * f, py = cy + o0[1] + d[1] * f, pz = cz + o0[2] + d[2] * f;
+                glow(s, Shape.GLOW, px, py, pz, 0, 0, 0, ORANGE, 0.05f, 0.2f, 3, 0.95f);
+                glow(s, Shape.GLOW, px, py, pz, 0, 0, 0, STEEL, 0f, 0.14f, 9, 0.5f);
+            }
+            if (a % 2 == 0) s.level.addParticle(ParticleTypes.SMOKE, cx + o1[0], cy + o1[1], cz + o1[2], 0, 0.005, 0);
+        } else if (a == SH_IMPACT) {
             explode(s, 1.8f, true);
-            ring(s, 0, 4.2f, 22, ORANGE);
+            ring(s, 0, 4.4f, 22, ORANGE);
             ring(s, 0, 2.8f, 18, YELLOW);
-            burst(s, cx, cy, cz, n(s, 28), 0.45, STEEL, 0.1f, 22);
-            burst(s, cx, cy, cz, n(s, 14), 0.3, GOLD, 0.09f, 20);
-            for (int i = 0; i < n(s, 10); i++) {
-                s.level.addParticle(ParticleTypes.CLOUD, cx + (r.nextDouble() - 0.5) * 1.6, s.y + 0.1,
-                    cz + (r.nextDouble() - 0.5) * 1.6, 0, 0.02, 0);
+            burst(s, cx, cy, cz, n(s, 24), 0.42, STEEL, 0.1f, 20);
+            for (int i = 0; i < n(s, 8); i++) {
+                shard(s, cx, cy, cz, (r.nextDouble() - 0.5) * 0.5, 0.15 + r.nextDouble() * 0.25, (r.nextDouble() - 0.5) * 0.5,
+                    GREY, 0.12f, 26, 0.05f);
             }
         } else {
-            // Aftermath: fire at the base, smoke column rising, ash and embers drifting down.
-            int t = a - dive;
-            if (t <= 14) embers(s, 3);
-            if (t % 3 == 0 && t > 3) {
+            int t = a - SH_IMPACT;
+            if (t <= 12 && t % 2 == 0) embers(s, 3);
+            if (t % 3 == 0 && t > 2) {
                 s.level.addParticle(ParticleTypes.LARGE_SMOKE, cx + (r.nextDouble() - 0.5) * 0.8, s.y + 0.2,
                     cz + (r.nextDouble() - 0.5) * 0.8, 0, 0.05 + r.nextDouble() * 0.04, 0);
             }
-            if (t % 2 == 0 && t <= 26) {
-                glow(s, Shape.GLOW, cx + (r.nextDouble() - 0.5) * 1.6, cy + 1.2 + r.nextDouble(), cz + (r.nextDouble() - 0.5) * 1.6,
-                    0, -0.02, 0, GREY, 0.05f, 0.12f, 30, 0.6f);
+            if (t % 3 == 1 && t < 18) {
+                glow(s, Shape.GLOW, cx + (r.nextDouble() - 0.5) * 1.6, cy + 1.0 + r.nextDouble(), cz + (r.nextDouble() - 0.5) * 1.6,
+                    0, -0.015, 0, GREY, 0.05f, 0.12f, 24, 0.55f);
             }
         }
     }
 
-    /** The victim is wrapped in a growing ice tower that then shatters. */
+    private static void drawShahed(Scene s, double t) {
+        if (t < SH_ALARM || t >= SH_IMPACT) return;
+        loadShahed();
+        if (shV == null) return;
+        double[] o = shahedOffset(s, t);
+        double len = Math.sqrt(o[0] * o[0] + o[1] * o[1] + o[2] * o[2]);
+        if (len < 1.0e-3) return;
+        // The nose looks along the flight line, towards the victim.
+        double fx = -o[0] / len, fy = -o[1] / len, fz = -o[2] / len;
+        // right = fwd x up, then up' = right x fwd.
+        double rx = -fz, ry = 0, rz = fx;
+        double rl = Math.sqrt(rx * rx + rz * rz);
+        rx /= rl;
+        rz /= rl;
+        double ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+        double roll = Math.sin(t * 0.8) * 0.07, cr = Math.cos(roll), sr = Math.sin(roll);
+        double ax = rx * cr + ux * sr, ay = ry * cr + uy * sr, az = rz * cr + uz * sr;
+        double bx = ux * cr - rx * sr, by = uy * cr - ry * sr, bz = uz * cr - rz * sr;
+        double scale = 2.6 * s.fx.size * Math.min(1.0, 0.3 + (t - SH_ALARM) / 3.0);
+        double px = o[0], py = s.h * 0.5 + o[1], pz = o[2];
+        int nv = shV.length / 3;
+        Vec3[] w = new Vec3[nv];
+        for (int i = 0; i < nv; i++) {
+            double x = shV[i * 3], y = shV[i * 3 + 1], z = -shV[i * 3 + 2];
+            w[i] = pt(s, px + (ax * x + bx * y + fx * z) * scale, py + (ay * x + by * y + fy * z) * scale, pz + (az * x + bz * y + fz * z) * scale);
+        }
+        for (int i = 0; i < shC.length; i++) {
+            tri(w[shF[i * 3]], w[shF[i * 3 + 1]], w[shF[i * 3 + 2]], shC[i], 1f);
+        }
+    }
+
+    // ============================================================ Freeze: ice crystals grow, the shell holds, then shatters
+
+    private static final int FZ_SHATTER = 27;
+
     private static void freeze(Scene s) {
         int a = s.age;
         RandomSource r = s.level.random;
+        double cx = s.x, cy = s.cy(), cz = s.z;
         if (a == 0) {
-            glow(s, Shape.GLOW, s.x, s.cy(), s.z, 0, 0, 0, ICE, 0f, 1.1f, 6, 0.8f);
-            ring(s, 0, 1.8f, 14, ICE);
+            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, FROST, 0f, 1.5f, 5, 0.7f);
+            ring(s, 0, 2.0f, 16, ICE);
             sound(s, SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 0.7f);
         }
-        if (a <= 10) {
-            ring(s, a * 0.18, 0.7f + 0.1f * (a % 3), 8, a % 2 == 0 ? ICE : FROST);
-            for (int i = 0; i < n(s, 3); i++) {
-                double ang = r.nextDouble() * Math.PI * 2.0;
-                glow(s, Shape.STAR, s.x + Math.cos(ang) * 0.5, s.y + r.nextDouble() * s.h, s.z + Math.sin(ang) * 0.5,
-                    0, 0.02, 0, FROST, 0.1f, 0.08f, 14, 1f);
+        if (a <= 14) {
+            // Frost creeps across the ground and cold dust rises in a spiral.
+            if (a % 3 == 0) ring(s, 0.01 * a, 0.5f + a * 0.12f, 12, a % 2 == 0 ? ICE : FROST);
+            for (int k = 0; k < n(s, 2); k++) {
+                double ang = a * 0.6 + k * Math.PI;
+                double rad = 0.9 - a * 0.03;
+                glow(s, Shape.SPARKLE, cx + Math.cos(ang) * rad, s.y + 0.1 + a * 0.12, cz + Math.sin(ang) * rad, 0, 0.03, 0, FROST, 0.1f, 0.09f, 12, 1f);
             }
-            s.level.addParticle(ParticleTypes.SNOWFLAKE, s.x + (r.nextDouble() - 0.5), s.y + r.nextDouble() * s.h,
-                s.z + (r.nextDouble() - 0.5), 0, 0.02, 0);
         }
-        if (a == 12) {
-            glow(s, Shape.GLOW, s.x, s.cy(), s.z, 0, 0, 0, WHITE, 0f, 1.3f, 5, 0.9f);
-            burst(s, s.x, s.cy(), s.z, n(s, 50), 0.3, ICE, 0.1f, 20);
-            burst(s, s.x, s.cy(), s.z, n(s, 20), 0.16, WHITE, 0.07f, 16);
-            ring(s, 0, 2.6f, 12, ICE);
-            for (int i = 0; i < n(s, 14); i++) {
-                s.level.addParticle(ParticleTypes.SNOWFLAKE, s.x, s.cy(), s.z,
-                    (r.nextDouble() - 0.5) * 0.3, r.nextDouble() * 0.2, (r.nextDouble() - 0.5) * 0.3);
+        if (a >= 4 && a < FZ_SHATTER && a % 2 == 0) {
+            // Cold glow that pulses inside the shell.
+            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, ICE, 0f, 0.9f + 0.1f * (float) Math.sin(a * 0.7), 3, 0.22f);
+            double ang = r.nextDouble() * Math.PI * 2;
+            glow(s, Shape.STAR, cx + Math.cos(ang) * 0.6, s.y + r.nextDouble() * s.h, cz + Math.sin(ang) * 0.6, 0, 0.01, 0, WHITE, 0.1f, 0.08f, 8, 1f);
+        }
+        if (a == FZ_SHATTER - 3) sound(s, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f, 1.6f);
+        if (a == FZ_SHATTER) {
+            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, WHITE, 0f, 1.5f, 5, 0.9f);
+            ring(s, 0, 3.0f, 14, ICE);
+            ring(s, 0, 1.8f, 10, WHITE);
+            burst(s, cx, cy, cz, n(s, 24), 0.28, ICE, 0.1f, 18);
+            for (int i = 0; i < n(s, 16); i++) {
+                double ang = r.nextDouble() * Math.PI * 2, sp = 0.08 + r.nextDouble() * 0.2;
+                shard(s, cx + Math.cos(ang) * 0.4, s.y + r.nextDouble() * s.h, cz + Math.sin(ang) * 0.4,
+                    Math.cos(ang) * sp, 0.08 + r.nextDouble() * 0.16, Math.sin(ang) * sp, i % 3 == 0 ? WHITE : ICE, 0.13f, 28, 0.045f);
             }
             sound(s, SoundEvents.GLASS_BREAK, 1f, 0.9f);
         }
+        if (a > FZ_SHATTER && a % 2 == 0) {
+            // The remains melt away as cold mist and snow.
+            s.level.addParticle(ParticleTypes.SNOWFLAKE, cx + (r.nextDouble() - 0.5) * 1.6, s.y + r.nextDouble() * s.h,
+                cz + (r.nextDouble() - 0.5) * 1.6, 0, 0.02, 0);
+            glow(s, Shape.GLOW, cx + (r.nextDouble() - 0.5) * 1.4, s.y + 0.1 + r.nextDouble() * 0.6, cz + (r.nextDouble() - 0.5) * 1.4,
+                0, 0.03, 0, FROST, 0.05f, 0.35f, 14, 0.25f);
+        }
     }
 
-    /** A dark core pulls particles in along spirals and collapses into a shockwave. */
+    private static void spike(Scene s, double cx, double cz, double w, double hh, double lx, double lz, int color) {
+        Vec3[] b = new Vec3[4], m = new Vec3[4];
+        double[][] c = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
+        for (int j = 0; j < 4; j++) {
+            b[j] = pt(s, cx + c[j][0] * w, 0, cz + c[j][1] * w);
+            m[j] = pt(s, cx + lx * 0.55 + c[j][0] * w * 0.9, hh * 0.55, cz + lz * 0.55 + c[j][1] * w * 0.9);
+        }
+        Vec3 apex = pt(s, cx + lx, hh, cz + lz);
+        float[] shade = {1.1f, 0.85f, 0.6f, 0.78f};
+        for (int j = 0; j < 4; j++) {
+            int k = (j + 1) % 4;
+            face(b[j], b[k], m[k], m[j], color, shade[j]);
+            tri(m[j], m[k], apex, color, shade[j] * 1.08f);
+        }
+    }
+
+    private static void drawFreeze(Scene s, double t) {
+        if (t < 2 || t >= FZ_SHATTER) return;
+        double k = s.fx.size;
+        double hs = Math.max(0.8, s.h / 1.8);
+        for (int i = 0; i < 11; i++) {
+            double g = easeOut((t - 2 - i * 0.45) / 8.0);
+            if (g <= 0) continue;
+            double ang = i * 2.39996;
+            double rad = (0.38 + 0.38 * frac(i * 0.618)) * k;
+            double hh = (0.55 + 1.05 * frac(i * 0.7548 + 0.2)) * hs * g * k;
+            double w = (0.1 + 0.08 * frac(i * 0.37)) * k * (0.6 + 0.4 * g);
+            double lean = 0.16 * hh;
+            int col = tint(s, i % 2 == 0 ? ICE : FROST, i * 0.07f);
+            spike(s, Math.cos(ang) * rad, Math.sin(ang) * rad, w, hh, Math.cos(ang) * lean, Math.sin(ang) * lean, col);
+        }
+        // Ice shell: a hexagonal cage that closes from the ground upwards.
+        double q = clamp01((t - 6) / 11.0) * s.h * k;
+        if (q > 0.02) {
+            double R = 0.62 * k;
+            double flick = 0.55 + 0.25 * Math.sin(t * 0.9);
+            for (int j = 0; j < 6; j++) {
+                double a0 = j * Math.PI / 3, a1 = (j + 1) * Math.PI / 3;
+                gline(pt(s, Math.cos(a0) * R, 0, Math.sin(a0) * R), pt(s, Math.cos(a0) * R, q, Math.sin(a0) * R), FROST, flick, 3f);
+                for (int ring = 0; ring <= 3; ring++) {
+                    double y = ring * s.h * k / 3;
+                    if (y > q) break;
+                    gline(pt(s, Math.cos(a0) * R, y, Math.sin(a0) * R), pt(s, Math.cos(a1) * R, y, Math.sin(a1) * R), ICE, flick, 3f);
+                }
+            }
+        }
+    }
+
+    // ============================================================ Singularity: core, accretion ring, lensing, collapse
+
+    private static final int SG_COLLAPSE = 36;
+
+    private static double coreRadius(double t) {
+        if (t < 6) return 0.04 + 0.16 * (t / 6);
+        if (t < 30) return 0.2 + 0.16 * easeOut((t - 6) / 10) + 0.025 * Math.sin(t * 1.3);
+        if (t < SG_COLLAPSE) return 0.36 * (1 - Math.pow((t - 30) / 6.0, 2)) + 0.02;
+        return 0;
+    }
+
+    private static double ringRadius(double t) {
+        if (t < 8) return 0;
+        if (t < 14) return 1.7 * easeOut((t - 8) / 6.0);
+        if (t < 28) return 1.7;
+        return 1.7 * Math.max(0, 1 - (t - 28) / 8.0);
+    }
+
+    /** A point of the tilted, precessing accretion ring. */
+    private static Vec3 ringPoint(Scene s, double cy, double radius, double th, double t) {
+        double tilt = 0.5 + 0.18 * Math.sin(t * 0.1), spin = t * 0.08;
+        double x = radius * Math.cos(th), z = radius * Math.sin(th);
+        double y1 = -z * Math.sin(tilt), z1 = z * Math.cos(tilt);
+        double x2 = x * Math.cos(spin) + z1 * Math.sin(spin), z2 = -x * Math.sin(spin) + z1 * Math.cos(spin);
+        return new Vec3(s.x + x2, cy + y1, s.z + z2);
+    }
+
     private static void singularity(Scene s) {
         int a = s.age;
         RandomSource r = s.level.random;
         double cx = s.x, cy = s.cy(), cz = s.z;
-        if (a <= 22) {
-            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, VIOLET, 0f, 0.55f, 3, 0.35f);
-            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, VOID, 0f, 0.25f + a * 0.012f, 3, 1f);
-            for (int arm = 0; arm < 3; arm++) {
-                double ang = a * 0.45 + arm * 2.094;
-                double rad = 2.4 * (1.0 - a / 24.0) + 0.15;
-                glow(s, Shape.STAR, cx + Math.cos(ang) * rad, cy + Math.sin(a * 0.3 + arm) * 0.3, cz + Math.sin(ang) * rad,
-                    0, 0, 0, VIOLET, 0.07f * arm, 0.09f, 6, 1f);
+        if (a == 0) sound(s, SoundEvents.BEACON_DEACTIVATE, 0.9f, 0.5f);
+        if (a < SG_COLLAPSE) {
+            double cr = coreRadius(a);
+            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, VIOLET, 0f, (float) (0.5 + cr * 1.8), 3, 0.32f);
+            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, WHITE, 0f, (float) (0.12 + cr * 0.5), 3, 0.5f);
+            // Matter spirals inwards from three arms; they tighten as the ring collapses.
+            if (a >= 3) {
+                for (int arm = 0; arm < 3; arm++) {
+                    double ang = a * 0.5 + arm * 2.094;
+                    double rad = Math.max(0.2, (a < 28 ? 2.6 - a * 0.05 : 1.2 * (1 - (a - 28) / 8.0)) + 0.1 * arm);
+                    glow(s, Shape.STAR, cx + Math.cos(ang) * rad, cy + Math.sin(a * 0.3 + arm) * 0.25, cz + Math.sin(ang) * rad,
+                        0, 0, 0, VIOLET, 0.07f * arm, 0.09f, 6, 1f);
+                }
             }
-            for (int i = 0; i < n(s, 3); i++) {
-                double th = r.nextDouble() * Math.PI * 2.0;
-                double cp = r.nextDouble() * 2.0 - 1.0;
-                double sp = Math.sqrt(1.0 - cp * cp);
+            // Accretion disc: bright points orbit faster the closer they are.
+            double rr = ringRadius(a);
+            if (rr > 0.1) {
+                for (int k = 0; k < n(s, 6); k++) {
+                    double rad = rr * (0.5 + 0.5 * frac(k * 0.37 + a * 0.05));
+                    double th = a * (0.55 / (0.4 + rad)) + k * Math.PI * 2 / 6;
+                    Vec3 p = ringPoint(s, cy, rad, th, a);
+                    glow(s, k % 2 == 0 ? Shape.SPARKLE : Shape.GLOW, p.x, p.y, p.z, 0, 0, 0, k % 3 == 0 ? WHITE : VIOLET, 0.1f, 0.08f, 4, 0.95f);
+                }
+            }
+            // Gravity pulls dust in from far away.
+            for (int i = 0; i < n(s, 2); i++) {
+                double th = r.nextDouble() * Math.PI * 2, cp = r.nextDouble() * 2 - 1, sp = Math.sqrt(1 - cp * cp);
                 double dx = Math.cos(th) * sp, dy = cp, dz = Math.sin(th) * sp;
-                glow(s, Shape.SPARKLE, cx + dx * 2.6, cy + dy * 2.6, cz + dz * 2.6,
-                    -dx * 0.26, -dy * 0.26, -dz * 0.26, VIOLET, 0.12f, 0.08f, 8, 1f);
+                glow(s, Shape.SPARKLE, cx + dx * 2.8, cy + dy * 2.8, cz + dz * 2.8, -dx * 0.28, -dy * 0.28, -dz * 0.28, VIOLET, 0.12f, 0.08f, 9, 1f);
+            }
+            // Polar jets once the disc is spinning.
+            if (a >= 12 && a < 30) {
+                glow(s, Shape.GLOW, cx, cy, cz, 0, 0.3, 0, WHITE, 0f, 0.1f, 8, 0.8f);
+                glow(s, Shape.GLOW, cx, cy, cz, 0, -0.3, 0, VIOLET, 0f, 0.1f, 8, 0.8f);
             }
         }
-        if (a == 23) {
-            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, WHITE, 0f, 1.5f, 5, 0.95f);
+        if (a == SG_COLLAPSE) {
+            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, WHITE, 0f, 1.8f, 6, 0.95f);
+            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, VIOLET, 0.1f, 1.1f, 10, 0.7f);
             ring(s, 0, 3.0f, 12, VIOLET);
-            ring(s, 0, 4.5f, 16, VIOLET);
-            burst(s, cx, cy, cz, n(s, 40), 0.45, VIOLET, 0.1f, 18);
+            ring(s, 0, 4.5f, 16, WHITE);
+            ring(s, 0, 6.0f, 20, VIOLET);
+            burst(s, cx, cy, cz, n(s, 40), 0.5, VIOLET, 0.1f, 18);
+            burst(s, cx, cy, cz, n(s, 14), 0.3, WHITE, 0.08f, 16);
             sound(s, SoundEvents.ENDERMAN_TELEPORT, 1f, 0.5f);
+        }
+        if (a > SG_COLLAPSE && a % 2 == 0) {
+            // Afterglow dissolves slowly.
+            glow(s, Shape.SPARKLE, cx + (r.nextDouble() - 0.5) * 1.4, cy + (r.nextDouble() - 0.5) * 1.4, cz + (r.nextDouble() - 0.5) * 1.4,
+                0, 0.02, 0, VIOLET, 0.1f, 0.09f, 14, 0.9f);
         }
     }
 
-    /** Two sword slashes cross over the victim; the clash ends in a golden burst. */
+    private static void drawSingularity(Scene s, double t) {
+        if (t >= SG_COLLAPSE) return;
+        double k = s.fx.size, cy = s.cy();
+        sphere(s, s.x, cy, s.z, coreRadius(t) * k, 0x1A0B33, 5, 8);
+        double rr = ringRadius(t) * k;
+        if (rr > 0.1) {
+            double flick = 0.6 + 0.2 * Math.sin(t * 0.8);
+            for (int layer = 0; layer < 2; layer++) {
+                double rad = rr * (layer == 0 ? 1.0 : 0.72);
+                int col = layer == 0 ? 0xE9D8FF : VIOLET;
+                Vec3 prev = ringPoint(s, cy, rad, 0, t);
+                for (int j = 1; j <= 24; j++) {
+                    Vec3 p = ringPoint(s, cy, rad, j * Math.PI * 2 / 24, t);
+                    gline(prev, p, col, flick, layer == 0 ? 3f : 4f);
+                    prev = p;
+                }
+            }
+            // Lensing: three thin shells that contract and wobble around the core.
+            double lr = (0.5 + 0.35 * clamp01(rr / (1.7 * k))) * k * (1 + 0.04 * Math.sin(t * 1.1));
+            for (int plane = 0; plane < 3; plane++) {
+                double spin = t * 0.09 + plane * 1.05;
+                Vec3 prev = null;
+                for (int j = 0; j <= 18; j++) {
+                    double th = j * Math.PI * 2 / 18;
+                    double c = Math.cos(th) * lr, d = Math.sin(th) * lr;
+                    double x, y, z;
+                    if (plane == 0) { x = c; y = d; z = 0; }
+                    else if (plane == 1) { x = 0; y = c; z = d; }
+                    else { x = c; y = 0; z = d; }
+                    double x2 = x * Math.cos(spin) + z * Math.sin(spin), z2 = -x * Math.sin(spin) + z * Math.cos(spin);
+                    Vec3 p = new Vec3(s.x + x2, cy + y, s.z + z2);
+                    if (prev != null) gline(prev, p, 0xB48CFF, 0.28, 2f);
+                    prev = p;
+                }
+            }
+        }
+    }
+
+    // ============================================================ Duel: two arc slashes cross, the clash flares
+
     private static void duel(Scene s) {
         int a = s.age;
+        RandomSource r = s.level.random;
         double cx = s.x, cy = s.cy(), cz = s.z;
+        double rx = -Math.sin(s.facing), rz = Math.cos(s.facing);
         if (a == 0) {
             ring(s, 0, 1.8f, 16, GOLD);
             ring(s, 0, 1.2f, 12, STEEL);
+            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, GOLD, 0f, 0.9f, 5, 0.35f);
             sound(s, SoundEvents.PLAYER_ATTACK_SWEEP, 1f, 1.2f);
         }
-        // Unit vector perpendicular to the view direction, so the X faces the player.
-        double rx = -Math.sin(s.facing), rz = Math.cos(s.facing);
-        if (a <= 5) slash(s, a, 1, cx, cy, cz, rx, rz);
-        if (a >= 4 && a <= 9) slash(s, a - 4, -1, cx, cy, cz, rx, rz);
-        if (a == 10) {
-            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, WHITE, 0f, 1.1f, 5, 0.95f);
-            burst(s, cx, cy, cz, n(s, 30), 0.26, GOLD, 0.1f, 14);
-            ring(s, 0, 2.4f, 12, GOLD);
+        if (a >= 2 && a <= 8) arc(s, a - 2, 1, cx, cy, cz, rx, rz);
+        if (a >= 6 && a <= 12) {
+            if (a == 6) sound(s, SoundEvents.PLAYER_ATTACK_SWEEP, 1f, 1.5f);
+            arc(s, a - 6, -1, cx, cy, cz, rx, rz);
+        }
+        if (a == 12) {
+            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, WHITE, 0f, 1.3f, 6, 0.95f);
+            glow(s, Shape.STAR, cx, cy, cz, 0, 0, 0, GOLD, 0f, 1.1f, 7, 1f);
+            burst(s, cx, cy, cz, n(s, 30), 0.28, GOLD, 0.1f, 16);
+            burst(s, cx, cy, cz, n(s, 12), 0.18, WHITE, 0.07f, 14);
+            ring(s, 0, 2.6f, 14, GOLD);
+            ring(s, 0, 3.6f, 18, STEEL);
             sound(s, SoundEvents.PLAYER_ATTACK_CRIT, 1f, 1f);
         }
-    }
-
-    private static void slash(Scene s, int i, int dir, double cx, double cy, double cz, double rx, double rz) {
-        for (int j = 0; j < 3; j++) {
-            double sp = -1.3 + i * 0.45 + j * 0.15;
-            double px = cx + rx * sp;
-            double py = cy + dir * sp * 0.9;
-            double pz = cz + rz * sp;
-            glow(s, Shape.GLOW, px, py, pz, 0, 0, 0, STEEL, 0f, 0.13f, 6, 1f);
-            glow(s, Shape.SPARKLE, px, py, pz, rx * 0.01, 0.01, rz * 0.01, GOLD, 0.05f, 0.1f, 10, 1f);
+        if (a > 12 && a < 26 && a % 2 == 0) {
+            glow(s, Shape.SPARKLE, cx + (r.nextDouble() - 0.5) * 1.6, cy + (r.nextDouble() - 0.5) * 1.6, cz + (r.nextDouble() - 0.5) * 1.6,
+                0, -0.01, 0, GOLD, 0.05f, 0.08f, 16, 1f);
         }
     }
 
+    /** One tick of a curved slash: the blade head sweeps along a half circle and leaves a fading trail. */
+    private static void arc(Scene s, int i, int dir, double cx, double cy, double cz, double rx, double rz) {
+        for (int j = 0; j < 3; j++) {
+            double u = (i + j / 3.0) / 7.0;
+            double ang = Math.PI * (0.18 + 0.64 * u);
+            double along = Math.cos(ang) * 1.5 * -dir;
+            double up = (Math.sin(ang) - 0.55) * 1.2 * dir;
+            double px = cx + rx * along, py = cy + up, pz = cz + rz * along;
+            glow(s, Shape.GLOW, px, py, pz, 0, 0, 0, WHITE, 0f, 0.15f, 3, 1f);
+            glow(s, Shape.GLOW, px, py, pz, 0, 0, 0, STEEL, 0f, 0.2f, 8, 0.7f);
+            if (j == 0) glow(s, Shape.SPARKLE, px, py, pz, rx * 0.01, 0.015, rz * 0.01, GOLD, 0.05f, 0.1f, 12, 1f);
+        }
+    }
+
+    // ============================================================ Explosion: flash, fireball, shockwaves, mushroom cloud
+
     private static void explosion(Scene s) {
-        if (s.age == 0) explode(s, 1f, false);
-        else if (s.age <= 10) embers(s, 3);
+        int a = s.age;
+        RandomSource r = s.level.random;
+        double cx = s.x, cy = s.cy(), cz = s.z;
+        if (a == 0) {
+            explode(s, 1f, false);
+            for (int i = 0; i < n(s, 8); i++) {
+                shard(s, cx, cy, cz, (r.nextDouble() - 0.5) * 0.4, 0.12 + r.nextDouble() * 0.2, (r.nextDouble() - 0.5) * 0.4, ORANGE, 0.08f, 22, 0.05f);
+            }
+        }
+        if (a == 2) ring(s, 0, 3.4f, 16, ORANGE);
+        if (a == 4) ring(s, 0, 4.4f, 18, EMBER);
+        // Fireball that billows for the first moments.
+        if (a >= 1 && a <= 7) {
+            for (int i = 0; i < n(s, 3); i++) {
+                glow(s, Shape.GLOW, cx + (r.nextDouble() - 0.5) * 0.9, cy + (r.nextDouble() - 0.3) * 0.8, cz + (r.nextDouble() - 0.5) * 0.9,
+                    0, 0.03, 0, i % 2 == 0 ? ORANGE : YELLOW, 0.05f, 0.55f - a * 0.04f, 7, 0.75f);
+            }
+        }
+        // Smoke rises in a column and spreads into a cap.
+        if (a >= 4 && a <= 24 && a % 2 == 0) {
+            double sp = a > 12 ? 0.07 : 0.0;
+            for (int i = 0; i < n(s, 2); i++) {
+                double ang = r.nextDouble() * Math.PI * 2;
+                s.level.addParticle(ParticleTypes.LARGE_SMOKE, cx + (r.nextDouble() - 0.5) * 0.5, cy + (a - 4) * 0.1, cz + (r.nextDouble() - 0.5) * 0.5,
+                    Math.cos(ang) * sp, 0.07 + r.nextDouble() * 0.04, Math.sin(ang) * sp);
+            }
+        }
+        if (a >= 6 && a <= 20 && a % 3 == 0) embers(s, 2);
+        if (a > 20 && a < 38 && a % 4 == 0) {
+            glow(s, Shape.GLOW, cx + (r.nextDouble() - 0.5) * 1.6, cy + 1.0 + r.nextDouble() * 1.2, cz + (r.nextDouble() - 0.5) * 1.6,
+                0, -0.015, 0, GREY, 0.05f, 0.14f, 22, 0.45f);
+        }
+    }
+
+    // ============================================================ UFO: saucer with a tractor beam that lifts the figure away
+
+    private static final int UFO_ARRIVE = 14, UFO_BEAM = 16, UFO_ABSORB = 44, UFO_EXIT = 46, UFO_END = 54;
+
+    /** Saucer offset from the victim: {dx, height above the feet, dz}. */
+    private static double[] ufoPos(Scene s, double t) {
+        double hov = 4.6, ang = s.facing + 1.15;
+        if (t < UFO_ARRIVE) {
+            double e = easeOut(t / UFO_ARRIVE);
+            return new double[] {Math.cos(ang) * 16 * (1 - e), hov + 11 * (1 - e), Math.sin(ang) * 16 * (1 - e)};
+        }
+        double dy = hov + Math.sin(t * 0.35) * 0.07;
+        double dx = 0, dz = 0;
+        if (t > 34) dy += (t - 34) * 0.14;
+        if (t > UFO_EXIT) {
+            double u = t - UFO_EXIT;
+            dy += u * u * 0.5;
+            dx = Math.cos(ang) * u * u * 0.3;
+            dz = Math.sin(ang) * u * u * 0.3;
+        }
+        return new double[] {dx, dy, dz};
+    }
+
+    private static double beamPower(double t) {
+        if (t < UFO_BEAM) return 0;
+        if (t < 21) return (t - UFO_BEAM) / 5.0;
+        if (t < 40) return 1;
+        return clamp01(1 - (t - 40) / 6.0);
+    }
+
+    private static final int BEAM_GREEN = 0x7CFF9A;
+
+    private static void ufo(Scene s) {
+        int a = s.age;
+        RandomSource r = s.level.random;
+        double[] p = ufoPos(s, a);
+        double ux = s.x + p[0], uy = s.y + p[1], uz = s.z + p[2];
+        if (a == 0) {
+            sound(s, SoundEvents.BEACON_DEACTIVATE, 0.8f, 1.8f);
+            glow(s, Shape.GLOW, ux, uy, uz, 0, 0, 0, WHITE, 0f, 1.2f, 4, 0.8f);
+        }
+        if (a < UFO_ARRIVE) {
+            glow(s, Shape.GLOW, ux, uy, uz, 0, 0, 0, BEAM_GREEN, 0f, 0.22f, 6, 0.7f);
+            glow(s, Shape.SPARKLE, ux, uy - 0.2, uz, (r.nextDouble() - 0.5) * 0.04, -0.02, (r.nextDouble() - 0.5) * 0.04, WHITE, 0.1f, 0.08f, 10, 1f);
+        }
+        if (a == UFO_ARRIVE) {
+            glow(s, Shape.GLOW, ux, uy, uz, 0, 0, 0, WHITE, 0f, 1.0f, 4, 0.7f);
+            ring(s, 0, 1.4f, 14, BEAM_GREEN);
+        }
+        if (a == UFO_BEAM) sound(s, SoundEvents.BEACON_DEACTIVATE, 0.9f, 1.4f);
+        if (a == 22) sound(s, SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 0.6f);
+        double power = beamPower(a);
+        if (power > 0) {
+            double top = p[1] - 0.35;
+            // Two spiral arms of light run up the beam; a ring of motes spins on the ground.
+            for (int arm = 0; arm < 2; arm++) {
+                double q = frac(a * 0.07 + arm * 0.5);
+                double yy = q * top;
+                double rad = (1.25 - 0.9 * q) * s.fx.size;
+                double ang = a * 0.55 + arm * Math.PI + q * 6;
+                glow(s, Shape.SPARKLE, s.x + p[0] * q + Math.cos(ang) * rad, s.y + yy, s.z + p[2] * q + Math.sin(ang) * rad,
+                    0, 0.02, 0, BEAM_GREEN, 0.1f, 0.09f, 6, (float) power);
+            }
+            for (int k = 0; k < 3; k++) {
+                double ang = -a * 0.4 + k * 2.094;
+                glow(s, Shape.GLOW, s.x + Math.cos(ang) * 1.25, s.y + 0.06, s.z + Math.sin(ang) * 1.25, 0, 0.015, 0, BEAM_GREEN, 0.05f, 0.12f, 4, (float) power);
+            }
+            if (a % 4 == 0) ring(s, ((a - UFO_BEAM) % 16) * 0.28, 0.9f, 10, BEAM_GREEN);
+            // Energy sparks leave the emitter.
+            if (a % 2 == 0) glow(s, Shape.SPARKLE, ux + (r.nextDouble() - 0.5) * 1.4, uy - 0.3, uz + (r.nextDouble() - 0.5) * 1.4, 0, -0.03, 0, WHITE, 0.1f, 0.08f, 8, 1f);
+        }
+        if (a == UFO_ABSORB) {
+            glow(s, Shape.GLOW, ux, uy - 0.4, uz, 0, 0, 0, WHITE, 0f, 1.0f, 5, 0.85f);
+            burst(s, ux, uy - 0.4, uz, n(s, 14), 0.16, BEAM_GREEN, 0.09f, 12);
+        }
+        if (a == UFO_EXIT) sound(s, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.8f, 1.6f);
+        if (a > UFO_EXIT && a < UFO_END) {
+            glow(s, Shape.GLOW, ux, uy, uz, 0, 0, 0, BEAM_GREEN, 0f, 0.35f, 6, 0.7f);
+            glow(s, Shape.GLOW, ux - p[0] * 0.02, uy - 0.6, uz, 0, -0.05, 0, WHITE, 0.1f, 0.14f, 8, 0.6f);
+        }
+        if (a == UFO_END - 1) {
+            glow(s, Shape.GLOW, ux, uy, uz, 0, 0, 0, WHITE, 0f, 1.6f, 5, 0.95f);
+            burst(s, ux, uy, uz, n(s, 26), 0.34, BEAM_GREEN, 0.1f, 16);
+            burst(s, ux, uy, uz, n(s, 10), 0.22, WHITE, 0.08f, 14);
+        }
+    }
+
+    private static void drawUfo(Scene s, double t) {
+        if (t >= UFO_END - 1) return;
+        double k = s.fx.size;
+        double[] p = ufoPos(s, t);
+        double ux = p[0], uy = p[1], uz = p[2];
+        double spin = t * 0.22;
+        // Profile (radius, height) from the top of the dome to the underside.
+        double[][] prof = {{0.0, 0.64}, {0.28, 0.6}, {0.48, 0.44}, {0.58, 0.3}, {1.28, 0.1}, {1.4, 0.0}, {1.28, -0.1}, {0.62, -0.3}, {0.42, -0.34}};
+        int[] colours = {0x8FE9FF, 0x8FE9FF, 0xA9B3C6, 0xA9B3C6, 0xC9D0DC, 0x7E889C, 0x6C7688, 0x4A5367};
+        final int seg = 14;
+        for (int band = 0; band < prof.length - 1; band++) {
+            for (int i = 0; i < seg; i++) {
+                double a0 = spin + i * Math.PI * 2 / seg, a1 = spin + (i + 1) * Math.PI * 2 / seg;
+                Vec3 v0 = pt(s, ux + Math.cos(a0) * prof[band][0] * k, uy + prof[band][1] * k, uz + Math.sin(a0) * prof[band][0] * k);
+                Vec3 v1 = pt(s, ux + Math.cos(a1) * prof[band][0] * k, uy + prof[band][1] * k, uz + Math.sin(a1) * prof[band][0] * k);
+                Vec3 v2 = pt(s, ux + Math.cos(a1) * prof[band + 1][0] * k, uy + prof[band + 1][1] * k, uz + Math.sin(a1) * prof[band + 1][0] * k);
+                Vec3 v3 = pt(s, ux + Math.cos(a0) * prof[band + 1][0] * k, uy + prof[band + 1][1] * k, uz + Math.sin(a0) * prof[band + 1][0] * k);
+                // Fixed world light, so the shading slides across the hull as the saucer turns.
+                float shade = (float) (0.78 + 0.28 * Math.cos((a0 + a1) / 2 - 0.8)) * (i % 2 == 0 ? 1f : 0.9f);
+                int col = colours[band];
+                if (band == 4 || band == 5) {
+                    // Rim lamps that chase each other round the hull.
+                    col = ((i - (int) (t * 0.9)) & 3) == 0 ? 0xFFE15A : ((i & 1) == 0 ? 0x5C6578 : 0x3E4658);
+                    shade = 1f;
+                } else if (band >= 6 && band == prof.length - 2) {
+                    col = beamPower(t) > 0 ? BEAM_GREEN : 0x4A5367;
+                    shade = 1f;
+                }
+                face(v0, v1, v2, v3, tint(s, col, band * 0.03f), shade);
+            }
+        }
+        double power = beamPower(t);
+        if (power > 0) {
+            double top = uy - 0.34 * k;
+            double grow = easeOut((t - UFO_BEAM) / 5.0);
+            double bottomY = top + (0.05 - top) * grow;
+            double r0 = 0.4 * k, r1 = 0.4 * k + (1.25 * k - 0.4 * k) * grow;
+            for (int i = 0; i < 14; i++) {
+                double an = i * Math.PI * 2 / 14 + t * 0.12;
+                double px = ux + (p[0] != 0 ? 0 : 0), pz = uz;
+                gline(pt(s, ux + Math.cos(an) * r0, top, uz + Math.sin(an) * r0),
+                    pt(s, ux * (1 - grow) + Math.cos(an) * r1, bottomY, uz * (1 - grow) + Math.sin(an) * r1), BEAM_GREEN, 0.4 * power, 4f);
+            }
+            for (int ring = 0; ring < 4; ring++) {
+                double q = frac(t * 0.05 + ring * 0.25);
+                double y = top + (bottomY - top) * q;
+                double rad = r0 + (r1 - r0) * q;
+                double cxx = ux * (1 - grow * q);
+                double czz = uz * (1 - grow * q);
+                Vec3 prev = pt(s, cxx + rad, y, czz);
+                for (int j = 1; j <= 16; j++) {
+                    double an = j * Math.PI * 2 / 16;
+                    Vec3 np = pt(s, cxx + Math.cos(an) * rad, y, czz + Math.sin(an) * rad);
+                    gline(prev, np, 0xD8FFE4, 0.75 * power * (1 - 0.5 * q), 3f);
+                    prev = np;
+                }
+            }
+            // The captured figure rises along the beam, turning slowly.
+            if (t >= 22 && t < UFO_ABSORB) {
+                double rise = clamp01((t - 22) / (UFO_ABSORB - 22.0));
+                double base = rise * Math.max(0.5, uy - 1.7);
+                figure(s, Math.sin(t * 0.5) * 0.12, base, Math.sin(t * 0.9) * 0.2);
+            }
+        }
     }
 
     /** A jagged bolt strikes from the sky. No lightning entity is created: it is only particles. */
@@ -677,6 +1148,9 @@ public final class KillEffects {
             if (s.level != level) continue;
             double t = Math.max(0, s.clock + (partialTick - 1) / s.fx.duration);
             if (s.mode == KillMode.UFO) drawUfo(s, t);
+            if (s.mode == KillMode.SHAHED) drawShahed(s, t);
+            if (s.mode == KillMode.FREEZE) drawFreeze(s, t);
+            if (s.mode == KillMode.SINGULARITY) drawSingularity(s, t);
             if (s.mode == KillMode.ANVIL) drawAnvil(s, t);
             if (s.mode == KillMode.DRAGON) drawDragon(s, t);
             if (s.mode != KillMode.PITBIKE) continue;
@@ -687,39 +1161,6 @@ public final class KillEffects {
     }
 
     // ------------------------------------------------------------ UFO, anvil, dragon
-
-    private static void ufo(Scene s) {
-        int a = s.age;
-        if (a == 0) sound(s, SoundEvents.BEACON_DEACTIVATE, 0.8f, 1.8f);
-        if (a == 12) sound(s, SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 0.6f);
-        if (a >= 12 && a <= 30 && a % 3 == 0) ring(s, (a - 12) * 0.16, 0.8f, 10, 0x7CFF9A);
-        if (a == 33) sound(s, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.8f, 1.6f);
-    }
-
-    private static void drawUfo(Scene s, double t) {
-        if (t >= 45) return;
-        // Comes down, hovers while lifting the figure, then shoots away.
-        double h = t < 12 ? 9.0 - 5.6 * Math.sin(t / 12 * Math.PI / 2) : t < 33 ? 3.4 + Math.sin(t * 0.4) * 0.08
-            : 3.4 + (t - 33) * (t - 33) * 0.09;
-        double x = t > 33 ? (t - 33) * (t - 33) * 0.05 : 0;
-        int hull = tint(s, 0x9AA6B8, 0f);
-        quadPrism(s, x, new double[] {-1.3, 1.3, 0.8, -0.8}, new double[] {h, h, h + 0.28, h + 0.28}, 0, 0.8, hull);
-        quadPrism(s, x, new double[] {-0.8, 0.8, 1.3, -1.3}, new double[] {h - 0.22, h - 0.22, h, h}, 0, 0.8, 0x6C7688);
-        quadPrism(s, x, new double[] {-0.55, 0.55, 0.3, -0.3}, new double[] {h + 0.28, h + 0.28, h + 0.72, h + 0.72}, 0, 0.4, 0x7DE8FF);
-        for (int i = -2; i <= 2; i++) {
-            int lamp = ((int) (t / 3) + i) % 2 == 0 ? 0xFFE15A : 0xFF5C8A;
-            quadPrism(s, x + i * 0.5, new double[] {-0.07, 0.07, 0.07, -0.07}, new double[] {h - 0.02, h - 0.02, h + 0.1, h + 0.1}, 0, 0.82, lamp);
-        }
-        if (t >= 12 && t < 33) {
-            for (int i = 0; i < 10; i++) {
-                double a = Math.PI * 2 * i / 10 + t * 0.1;
-                Gizmos.line(point(s, Math.cos(a) * 0.45 * s.fx.size, (h - 0.2) * s.fx.size, Math.sin(a) * 0.45 * s.fx.size),
-                    point(s, Math.cos(a) * 0.9 * s.fx.size, 0.05, Math.sin(a) * 0.9 * s.fx.size), 0x607CFF9A, 5f);
-            }
-            double lift = (t - 12) / 21.0 * (h - 1.0);
-            figure(s, Math.sin(t * 0.5) * 0.15, lift, Math.sin(t * 0.9) * 0.2);
-        }
-    }
 
     private static void anvil(Scene s) {
         int a = s.age;
