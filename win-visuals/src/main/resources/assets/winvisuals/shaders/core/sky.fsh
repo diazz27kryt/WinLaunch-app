@@ -219,6 +219,9 @@ void main() {
         nebA = vec3(0.20, 0.50, 0.90); nebB = vec3(0.60, 0.25, 0.90); nebStrength = 0.50; starMul = 1.3;
     }
 
+    // Only the cosmic and aurora skies show the northern lights.
+    if (preset != 4 && preset != 8) auroraMul = 0.0;
+
     float y = dir.y;
     float horizon = pow(1.0 - clamp(abs(y), 0.0, 1.0), 3.0);
     vec3 col = mix(zenith, horizonCol, horizon);
