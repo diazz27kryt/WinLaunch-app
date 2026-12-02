@@ -44,6 +44,9 @@ public class VisualsConfig {
 
     public enum Theme { MONO, VIOLET, OCEAN, SAKURA, EMERALD, SUNSET }
 
+    /** Look of the night sky. VANILLA leaves the game sky alone; the rest are drawn by the sky shader (index = ordinal). */
+    public enum SkyPreset { VANILLA, BLOOD, STORM, FULLMOON, COSMIC, GALAXY, BLACKHOLE, ANCIENT, AURORA, METEOR, ECLIPSE, CRYSTAL }
+
     /** Aspect ratio the world picture is stretched from. */
     public enum Stretch {
         OFF(0f), R16_9(16f / 9f), R16_10(16f / 10f), R4_3(4f / 3f), R5_4(5f / 4f);
@@ -142,6 +145,7 @@ public class VisualsConfig {
         if (outlineStyle == null) outlineStyle = OutlineStyle.BOX;
         if (outlineColorSource == null) outlineColorSource = ColorSource.THEME;
         if (theme == null) theme = Theme.MONO;
+        if (skyPreset == null) skyPreset = SkyPreset.COSMIC;
         if (stretch == null) stretch = Stretch.OFF;
         if (capeDesign == null) capeDesign = CapeDesign.WINVISUALS;
         if (hatStyle == null) hatStyle = HatStyle.CONE;
@@ -188,6 +192,7 @@ public class VisualsConfig {
     public boolean skyNebula = true;
     public boolean skyFog = false;
     public float skyIntensity = 1.0f;
+    public SkyPreset skyPreset = SkyPreset.COSMIC;
 
 
     /** Client-side Night Vision effect: caves and the night look like with a potion. */
