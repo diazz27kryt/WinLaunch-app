@@ -612,9 +612,10 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             context.runOnClient(client -> {
                 cfg.freeLook = true;
                 cfg.freeLookThird = true;
-                ru.winlaunch.visuals.FreeLook.begin(client, cfg);
-                ru.winlaunch.visuals.FreeLook.turn(1000, 100);
+                ru.winlaunch.visuals.FreeLook.testHold = true;
             });
+            context.waitTicks(4);
+            context.runOnClient(client -> ru.winlaunch.visuals.FreeLook.turn(1000, 100));
             context.waitTicks(8);
             shot(context, "wv_freelook_on");
             context.runOnClient(client -> {
@@ -623,7 +624,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
                 if (Math.abs(net.minecraft.util.Mth.wrapDegrees(camYaw - playerYaw)) < 20f) {
                     throw new AssertionError("freelook did not turn the camera away from the player");
                 }
-                ru.winlaunch.visuals.FreeLook.end(client);
+                ru.winlaunch.visuals.FreeLook.testHold = false;
             });
             context.waitTicks(6);
             shot(context, "wv_freelook_off");

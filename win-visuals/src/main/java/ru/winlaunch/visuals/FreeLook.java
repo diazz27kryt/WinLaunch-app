@@ -13,6 +13,8 @@ import net.minecraft.client.player.LocalPlayer;
 public final class FreeLook {
     private FreeLook() {}
 
+    /** Pretends the key is held (used by the in-CI game test, which cannot press keys). */
+    public static boolean testHold;
     private static boolean active;
     private static boolean toggled;
     private static float yaw;
@@ -48,6 +50,7 @@ public final class FreeLook {
             while (key.consumeClick()) { }
             toggled = false;
         }
+        want |= testHold && mc.player != null && mc.screen == null;
         if (want && !active) begin(mc, cfg);
         else if (!want && active) end(mc);
     }
