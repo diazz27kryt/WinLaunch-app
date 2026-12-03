@@ -1,0 +1,5 @@
+{
+  "shahed_siren": { "sounds": ["winvisuals:shahed_siren"] },
+  "shahed_dive": { "sounds": ["winvisuals:shahed_dive"] },
+  "shahed_boom": { "sounds": ["winvisuals:shahed_boom"] }
+}
