@@ -496,5 +496,14 @@
   "winvisuals.gui.sky.eclipse": "Eclipse",
   "winvisuals.gui.sky.crystal": "Crystal Sky",
   "winvisuals.gui.opt.skygrid": "Sky presets",
-  "winvisuals.gui.desc.skygrid": "Pick a beautiful sky for your world"
+  "winvisuals.gui.desc.skygrid": "Pick a beautiful sky for your world",
+  "key.winvisuals.freelook": "Freelook",
+  "winvisuals.gui.opt.freelook": "Freelook",
+  "winvisuals.gui.desc.freelook": "Turn the camera around you while you keep walking straight (Left Alt)",
+  "winvisuals.gui.opt.freelookmode": "Freelook mode",
+  "winvisuals.gui.desc.freelookmode": "Hold the key, or press it to switch on and off",
+  "winvisuals.gui.freelookmode.hold": "Hold",
+  "winvisuals.gui.freelookmode.toggle": "Toggle",
+  "winvisuals.gui.opt.freelookthird": "Third-person view",
+  "winvisuals.gui.desc.freelookthird": "Switch to third person while freelook is on"
 }

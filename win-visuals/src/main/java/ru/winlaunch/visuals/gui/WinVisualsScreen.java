@@ -1321,6 +1321,9 @@ public class WinVisualsScreen extends Screen {
             }
             case "visuals" -> {
                 rows.add(toggle("sun", "nightvision", () -> cfg.nightVision, v -> cfg.nightVision = v));
+                rows.add(toggle("expand", "freelook", () -> cfg.freeLook, v -> cfg.freeLook = v));
+                rows.add(choice("expand", "freelookmode", VisualsConfig.FreeLookMode.values(), () -> cfg.freeLookMode, v -> cfg.freeLookMode = v, "freelookmode"));
+                rows.add(toggle("users", "freelookthird", () -> cfg.freeLookThird, v -> cfg.freeLookThird = v));
                 rows.add(toggle("arrow_up", "jump", () -> cfg.jumpEffects, v -> cfg.jumpEffects = v));
                 rows.add(toggle("ring", "landing", () -> cfg.landingEffects, v -> cfg.landingEffects = v));
                 rows.add(toggle("users", "others", () -> cfg.showOthers, v -> cfg.showOthers = v));

@@ -608,6 +608,26 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             world.getServer().runCommand("tp @p ~ ~ ~ 20 -12");
             context.waitTicks(4);
 
+            // Freelook: the camera turns half way round while the player keeps looking where it looked.
+            context.runOnClient(client -> {
+                cfg.freeLook = true;
+                cfg.freeLookThird = true;
+                ru.winlaunch.visuals.FreeLook.begin(client, cfg);
+                ru.winlaunch.visuals.FreeLook.turn(1000, 100);
+            });
+            context.waitTicks(8);
+            shot(context, "wv_freelook_on");
+            context.runOnClient(client -> {
+                float playerYaw = client.player.getYRot();
+                float camYaw = ru.winlaunch.visuals.FreeLook.yaw();
+                if (Math.abs(net.minecraft.util.Mth.wrapDegrees(camYaw - playerYaw)) < 20f) {
+                    throw new AssertionError("freelook did not turn the camera away from the player");
+                }
+                ru.winlaunch.visuals.FreeLook.end(client);
+            });
+            context.waitTicks(6);
+            shot(context, "wv_freelook_off");
+
             // Right Shift must open the menu.
             context.getInput().pressKey(WinVisuals.openKey());
             context.waitTicks(10);

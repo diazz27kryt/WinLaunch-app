@@ -496,5 +496,14 @@
   "winvisuals.gui.sky.eclipse": "Затмение",
   "winvisuals.gui.sky.crystal": "Кристальное небо",
   "winvisuals.gui.opt.skygrid": "Пресеты неба",
-  "winvisuals.gui.desc.skygrid": "Выберите красивое небо для своего мира"
+  "winvisuals.gui.desc.skygrid": "Выберите красивое небо для своего мира",
+  "key.winvisuals.freelook": "Свободный обзор (Freelook)",
+  "winvisuals.gui.opt.freelook": "Фрилук",
+  "winvisuals.gui.desc.freelook": "Камера крутится вокруг игрока, он идёт прямо (клавиша Left Alt)",
+  "winvisuals.gui.opt.freelookmode": "Режим фрилука",
+  "winvisuals.gui.desc.freelookmode": "Держать клавишу или нажать для вкл/выкл",
+  "winvisuals.gui.freelookmode.hold": "Удерживать",
+  "winvisuals.gui.freelookmode.toggle": "Переключать",
+  "winvisuals.gui.opt.freelookthird": "Вид от 3 лица",
+  "winvisuals.gui.desc.freelookthird": "Включать третье лицо на время фрилука"
 }

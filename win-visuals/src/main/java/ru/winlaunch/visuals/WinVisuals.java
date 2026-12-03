@@ -34,6 +34,7 @@ public class WinVisuals implements ClientModInitializer {
 
     private static KeyMapping openKey;
     private static KeyMapping nightKey;
+    private static KeyMapping freeLookKey;
 
     public static KeyMapping openKey() {
         return openKey;
@@ -60,6 +61,8 @@ public class WinVisuals implements ClientModInitializer {
             "key.winvisuals.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
         nightKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.winvisuals.nightvision", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, category));
+        freeLookKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+            "key.winvisuals.freelook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, category));
 
         TitleWallpaper.init();
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
@@ -143,8 +146,11 @@ public class WinVisuals implements ClientModInitializer {
             }
         }
 
+        FreeLook.tick(mc, VisualsConfig.get(), freeLookKey);
+
         ClientLevel level = mc.level;
         if (level == null || mc.player == null) {
+            FreeLook.reset();
             states.clear();
             CombatTracker.clear();
             KillEffects.clear();

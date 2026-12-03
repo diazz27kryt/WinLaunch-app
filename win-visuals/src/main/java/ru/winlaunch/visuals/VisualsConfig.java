@@ -145,6 +145,7 @@ public class VisualsConfig {
         if (outlineStyle == null) outlineStyle = OutlineStyle.BOX;
         if (outlineColorSource == null) outlineColorSource = ColorSource.THEME;
         if (theme == null) theme = Theme.MONO;
+        if (freeLookMode == null) freeLookMode = FreeLookMode.HOLD;
         if (skyPreset == null) skyPreset = SkyPreset.COSMIC;
         if (stretch == null) stretch = Stretch.OFF;
         if (capeDesign == null) capeDesign = CapeDesign.WINVISUALS;
@@ -197,6 +198,12 @@ public class VisualsConfig {
 
     /** Client-side Night Vision effect: caves and the night look like with a potion. */
     public boolean nightVision = false;
+
+    /** Freelook: the camera turns around the player while the player keeps looking and walking straight. */
+    public boolean freeLook = true;
+    public FreeLookMode freeLookMode = FreeLookMode.HOLD;
+    /** Switch to the third-person view while freelook is on, and back afterwards. */
+    public boolean freeLookThird = true;
 
     /** Island at the top centre: name, FPS, Moscow time, battery. */
     public boolean showIsland = true;
@@ -286,6 +293,9 @@ public class VisualsConfig {
 
     /** OFF = no limits, AUTO = lowers the mod's cost when FPS drops, MAX = lightest sky and fewest particles. */
     public enum PerfMode { OFF, AUTO, MAX }
+
+    /** How the freelook key works: held down, or pressed once to switch it on and again to switch it off. */
+    public enum FreeLookMode { HOLD, TOGGLE }
 
     public PerfMode perfMode = PerfMode.AUTO;
     /** FPS the adaptive control tries to hold. */
