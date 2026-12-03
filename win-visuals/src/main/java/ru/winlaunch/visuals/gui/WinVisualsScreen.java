@@ -35,32 +35,37 @@ import java.util.Locale;
 import java.util.Random;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 /**
- * Win Visuals settings screen. Opens on Right Shift. A black "liquid glass" window: sidebar with the
- * logo and category tabs, a header with window buttons, an animated sky preview and a scrollable list of
- * rows. Works with touch: dragging the list scrolls it, sliders react to horizontal drags.
+ * Win Visuals settings screen. Opens on Right Shift. A glass window over a space backdrop: a sidebar with the
+ * logo and the five main sections, a header with window buttons, section tabs, a preview card and a list of
+ * glass rows (switches, sliders, drop-down lists, the sky preset cards). Works with touch: dragging the list
+ * scrolls it, sliders react to horizontal drags.
  */
 public class WinVisualsScreen extends Screen {
     // ---- layout (GUI units)
-    private static final int PW = 400;
-    private static final int PH = 232;
-    private static final int SW = 96;
+    private static final int PW = 460;
+    private static final int PH = 256;
+    private static final int SW = 86;
     private static final int PAD = 8;
-    private static final int GAP = 2;
-    private static final int PREVIEW_H = 44;
+    private static final int GAP = 3;
+    private static final int PREVIEW_W = 100;
+    private static final int NAV_H = 24;
+    private static final int NAV_STEP = 29;
+    private static final int TAB_H = 16;
 
     // ---- colours
-    private static final int PANEL = 0xDC0C0C0F;
-    private static final int SIDEBAR = 0xE6070709;
-    private static final int ROW = 0xA6000000;
+    private static final int PANEL = 0xB8090A10;
+    private static final int SIDEBAR = 0xB0070810;
+    private static final int ROW = 0x96101118;
     private static final int BORDER = 0x40FFFFFF;
-    private static final int BORDER_HOT = 0x99FFFFFF;
+    private static final int BORDER_HOT = 0xAAFFFFFF;
     private static final int TEXT = 0xFFF5F5F7;
-    private static final int TEXT_DIM = 0xFF8E8E96;
+    private static final int TEXT_DIM = 0xFF9A9AA6;
 
-    /** Setting groups. They are shown as foldable headers inside the big categories. */
+    /** Setting groups. They are the tabs inside the five main sections. */
     private static final String[] SECTIONS = {
         "sky", "visuals", "hits", "kill", "totem", "target", "particles", "trails", "cosmetics",
         "hud", "crosshair", "stretch", "interface", "performance", "settings"
@@ -73,10 +78,10 @@ public class WinVisualsScreen extends Screen {
     private static final String[] CATEGORY_ICONS = {"moon", "burst", "sparkle", "monitor", "gear"};
     private static final String[][] CONTENTS = {
         {"sky", "visuals"},
-        {"hits", "kill", "totem", "target"},
-        {"particles", "trails", "cosmetics"},
+        {"kill", "hits", "totem", "target"},
+        {"cosmetics", "particles", "trails"},
         {"hud", "crosshair", "stretch", "interface"},
-        {"performance", "settings"}
+        {"settings", "performance"}
     };
     private static final String[] PATTERNS = {"BURST", "RING", "SPIRAL", "FOUNTAIN"};
     /** Finger or mouse movement (GUI units) after which a press becomes a drag. */
@@ -85,18 +90,25 @@ public class WinVisualsScreen extends Screen {
         0xFFFFFF, 0xC8C8CE, 0xFF8FB8, 0xFF5C8A, 0xB48CFF, 0x6FB8FF, 0x5CF2C0, 0xFFD86B
     };
     private static final int[] AURORA = {0x2CFF9A, 0x27D8F0, 0x8C6CFF};
+    private static final VisualsConfig.SkyPreset[] SKIES = VisualsConfig.SkyPreset.values();
+    private static final int SKY_COLS = 4;
 
     private static final Identifier FILL = tex("round_fill");
     private static final Identifier STROKE = tex("round_stroke");
     private static final Identifier LOGO = tex("logo");
     private static final Identifier GLOW = tex("glow");
+    private static final Identifier SPACE = tex("space_bg");
 
     private final VisualsConfig cfg = VisualsConfig.get();
     private final long openedAt = System.currentTimeMillis();
     private final List<Row> rows = new ArrayList<>();
     private int category = 0;
-    /** The unfolded section of each category, or null when all are folded. */
+    /** The tab shown in each main section. */
     private final String[] openSection = new String[CATEGORIES.length];
+    private final float[] navAnim = new float[CATEGORIES.length];
+    private final float[] tabAnim = new float[SECTIONS.length];
+    private final float[] skyAnim = new float[SKIES.length];
+    private final float[] skyHover = new float[SKIES.length];
     /** What the list shows: the selected tab, search results or the favourites. */
     private enum View { TAB, SEARCH, FAVORITES }
 
@@ -105,6 +117,7 @@ public class WinVisualsScreen extends Screen {
     /** The tab the rows being built belong to. */
     private String building = "sky";
     private long tabChangedAt = 0;
+    private int tabDir = 1;
     private Row active;
     private int scroll;
     /** A press on the list that has not yet turned into a scroll, a slider drag or a click. */
@@ -113,12 +126,20 @@ public class WinVisualsScreen extends Screen {
     private double pressX, pressY;
     private int pressScroll, pressedY;
     private boolean collapsed;
+    private boolean closing;
+    private long closeAt;
     private int px, py;
     private float scale = 1f;
     private long flashUntil;
+    private Dropdown dropdown;
+    private boolean dropPress, dropMoved;
+    private double dropPressY;
+    private int dropPressScroll;
 
     public WinVisualsScreen() {
         super(Component.literal("Win Visuals"));
+        for (int c = 0; c < CONTENTS.length; c++) openSection[c] = CONTENTS[c][0];
+        for (int i = 0; i < navAnim.length; i++) navAnim[i] = i == category ? 1f : 0f;
         buildTab();
     }
 
@@ -127,12 +148,58 @@ public class WinVisualsScreen extends Screen {
         return false;
     }
 
+    /** 0..1: grows while the menu opens and falls while it closes. */
+    private float visibility() {
+        if (!cfg.uiAnimations) return closing ? 0f : 1f;
+        long now = System.currentTimeMillis();
+        float in = Math.min(1f, (now - openedAt) / 240f);
+        float out = closing ? 1f - Math.min(1f, (now - closeAt) / 150f) : 1f;
+        in = 1f - (1f - in) * (1f - in) * (1f - in);
+        return Math.max(0f, in * out);
+    }
+
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        // Own dim, no vanilla blur.
-        float open = cfg.uiAnimations ? Math.min(1f, (System.currentTimeMillis() - openedAt) / 200f) : 1f;
-        int alpha = Math.max(0, Math.min(220, (int) (cfg.backgroundDim * 255f * open)));
-        g.fill(0, 0, this.width, this.height, (alpha << 24));
+        float vis = visibility();
+        int w = this.width, h = this.height;
+        g.fill(0, 0, w, h, a(0xFA020309, vis));
+        // Cover-fit space picture.
+        final int tw = 800, th = 450;
+        float sa = (float) w / Math.max(1, h);
+        int rw, rh;
+        float u, v;
+        if (sa > tw / (float) th) {
+            rw = tw;
+            rh = Math.round(tw / sa);
+            u = 0f;
+            v = (th - rh) / 2f;
+        } else {
+            rh = th;
+            rw = Math.round(th * sa);
+            v = 0f;
+            u = (tw - rw) / 2f;
+        }
+        g.blit(RenderPipelines.GUI_TEXTURED, SPACE, 0, 0, u, v, w, h, rw, rh, tw, th, a(0xFFFFFFFF, vis));
+        float dim = Math.min(0.7f, Math.max(0f, cfg.backgroundDim * 0.75f));
+        g.fill(0, 0, w, h, a(((int) (dim * 255f) << 24), vis));
+        // A few twinkling stars and, now and then, a silver shooting streak.
+        long now = System.currentTimeMillis();
+        float t = (now % 3_600_000L) / 1000f;
+        Random rnd = new Random(4242);
+        for (int i = 0; i < 44; i++) {
+            int sx = rnd.nextInt(Math.max(1, w)), sy = rnd.nextInt(Math.max(1, h * 7 / 10));
+            float tw2 = 0.35f + 0.65f * (float) Math.abs(Math.sin(t * (0.6f + rnd.nextFloat() * 1.8f) + rnd.nextFloat() * 20f));
+            g.fill(sx, sy, sx + 1, sy + 1, a(argb((int) (230 * tw2), 0xDCE6FF), vis));
+        }
+        float cyc = (t % 9f) / 1.1f;
+        if (cyc < 1f) {
+            int sx = (int) (w * (0.15f + 0.5f * ((int) (t / 9f) % 3) / 3f)) + (int) (cyc * w * 0.22f);
+            int sy = (int) (h * 0.08f) + (int) (cyc * h * 0.2f);
+            for (int i = 0; i < 16; i++) {
+                float fade = (1f - i / 16f) * (1f - cyc);
+                g.fill(sx - i * 2, sy - i, sx - i * 2 + 2, sy - i + 1, a(argb((int) (200 * fade), 0xE8EEFF), vis));
+            }
+        }
     }
 
     // ---------------------------------------------------------------- layout helpers
@@ -153,20 +220,36 @@ public class WinVisualsScreen extends Screen {
         return collapsed ? 30 : PH;
     }
 
-    private int contentX() {
-        return px + SW + PAD;
+    private int mainX() {
+        return px + SW + 10;
     }
 
-    private int contentW() {
-        return PW - SW - PAD * 2;
+    private int mainW() {
+        return PW - SW - 18;
     }
 
     private boolean hasPreview() {
-        return view == View.TAB && "sky".equals(openSection[category]) && !cfg.compactUi;
+        return view == View.TAB && !cfg.compactUi;
+    }
+
+    private int previewX() {
+        return mainX();
+    }
+
+    private int contentX() {
+        return mainX() + (hasPreview() ? PREVIEW_W + 6 : 0);
+    }
+
+    private int contentW() {
+        return mainW() - (hasPreview() ? PREVIEW_W + 6 : 0) - 6;
+    }
+
+    private int tabsY() {
+        return py + 35;
     }
 
     private int rowsTop() {
-        return py + 36 + (hasPreview() ? PREVIEW_H + 4 : 0);
+        return py + (view == View.TAB ? 57 : 42);
     }
 
     private int rowGap() {
@@ -174,18 +257,21 @@ public class WinVisualsScreen extends Screen {
     }
 
     private int buttonsY() {
-        return py + PH - PAD - 18;
+        return py + PH - PAD - 20;
+    }
+
+    private int listBottom() {
+        return buttonsY() - 5;
     }
 
     // ---------------------------------------------------------------- rendering
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        float open = cfg.uiAnimations ? Math.min(1f, (System.currentTimeMillis() - openedAt) / 200f) : 1f;
-        float ease = 1f - (1f - open) * (1f - open);
+        float vis = visibility();
         renderBackground(g, mouseX, mouseY, partialTick);
 
-        scale = Math.max(0.3f, cfg.uiScale * fit());
+        scale = Math.max(0.3f, cfg.uiScale * fit()) * (0.96f + 0.04f * vis);
         double mx = toX(mouseX);
         double my = toY(mouseY);
         g.pose().pushMatrix();
@@ -194,23 +280,30 @@ public class WinVisualsScreen extends Screen {
         g.pose().translate(-this.width / 2.0f, -this.height / 2.0f);
 
         px = (this.width - PW) / 2;
-        py = (this.height - PH) / 2 + (int) ((1f - ease) * 10);
+        py = (this.height - PH) / 2 + (int) ((1f - vis) * 10);
 
         int h = panelH();
-        // window body
-        panel(g, FILL, px - 1, py - 1, PW + 2, h + 2, 9, a(0x30000000, ease));
-        panel(g, FILL, px, py, PW, h, 8, a(themed(PANEL, 0.10f, cfg.menuOpacity), ease));
-        panel(g, STROKE, px, py, PW, h, 8, a(themed(0x7CFFFFFF, accentMix(), 1f), ease));
+        glass(g, px, py, PW, h, 10, themed(PANEL, 0.10f, cfg.menuOpacity), themed(0x80FFFFFF, accentMix(), 1f), vis);
 
         if (collapsed) {
-            renderBar(g, mx, my, ease);
+            renderBar(g, mx, my, vis);
         } else {
-            renderSidebar(g, mx, my, ease);
-            renderHeader(g, mx, my, ease);
-            renderContent(g, mx, my, ease);
-            renderButtons(g, mx, my, ease);
+            renderSidebar(g, mx, my, vis);
+            renderHeader(g, mx, my, vis);
+            if (view == View.TAB) renderTabs(g, mx, my, vis);
+            renderContent(g, mx, my, vis);
+            renderButtons(g, mx, my, vis);
+            if (dropdown != null) dropdown.render(g, mx, my, vis);
         }
         g.pose().popMatrix();
+    }
+
+    /** A frosted-glass rounded panel: soft halo, dark body, a lighter sheen on top and a silver outline. */
+    private void glass(GuiGraphics g, int x, int y, int w, int h, int r, int fill, int stroke, float alpha) {
+        panel(g, STROKE, x - 2, y - 2, w + 4, h + 4, r + 2, a(0x16FFFFFF, alpha));
+        panel(g, FILL, x, y, w, h, r, a(fill, alpha));
+        if (h > 24) panel(g, FILL, x + 1, y + 1, w - 2, Math.min(h - 2, Math.max(r * 2, h / 4)), r, a(0x0EFFFFFF, alpha));
+        panel(g, STROKE, x, y, w, h, r, a(stroke, alpha));
     }
 
     private void renderBar(GuiGraphics g, double mx, double my, float ease) {
@@ -219,56 +312,61 @@ public class WinVisualsScreen extends Screen {
         windowButtons(g, mx, my, ease);
     }
 
-    private void renderSidebar(GuiGraphics g, double mx, double my, float ease) {
-        panel(g, FILL, px + 4, py + 4, SW - 4, PH - 8, 6, a(themed(SIDEBAR, 0.07f, cfg.menuOpacity), ease));
-        panel(g, STROKE, px + 4, py + 4, SW - 4, PH - 8, 6, a(0x2EFFFFFF, ease));
+    private int navY(int i) {
+        return py + 78 + i * NAV_STEP;
+    }
 
-        int sx = px + 4;
-        int sw = SW - 4;
-        icon(g, LOGO, sx + 8, py + 10, 24, 0xFFFFFFFF, ease);
-        text(g, "Win", sx + 36, py + 13, a(TEXT, ease), 1f, true);
-        text(g, "Visuals", sx + 36, py + 23, a(TEXT, ease), 1f, true);
+    private void renderSidebar(GuiGraphics g, double mx, double my, float ease) {
+        int sx = px + 6, sy = py + 6, sw = SW - 4, sh = PH - 12;
+        glass(g, sx, sy, sw, sh, 8, themed(SIDEBAR, 0.07f, cfg.menuOpacity), 0x40FFFFFF, ease);
+
+        // Logo with a soft halo, name below.
+        blit(g, GLOW, sx + sw / 2 - 34, py + 8, 68, 56, a(0x38FFFFFF, ease));
+        icon(g, LOGO, sx + (sw - 44) / 2, py + 12, 44, 0xFFFFFFFF, ease);
+        String name = "WinVisuals";
+        float ns = Math.min(1.2f, (sw - 8f) / Math.max(1, font.width(name)));
+        text(g, name, sx + (sw - (int) (font.width(name) * ns)) / 2, py + 58, a(TEXT, ease), ns, true);
 
         for (int i = 0; i < CATEGORIES.length; i++) {
             int ty = navY(i);
             boolean sel = i == category && view == View.TAB;
-            boolean hov = inside(mx, my, sx + 6, ty, sw - 12, NAV_H);
-            panel(g, FILL, sx + 6, ty, sw - 12, NAV_H, 7,
-                a(sel ? themed(0x66FFFFFF, accentMix(), 1f) : (hov ? 0x1CFFFFFF : 0x66000000), ease));
-            panel(g, STROKE, sx + 6, ty, sw - 12, NAV_H, 7, a(sel ? 0xE6FFFFFF : (hov ? 0x66FFFFFF : 0x33FFFFFF), ease));
-            icon(g, tex("icon_" + CATEGORY_ICONS[i]), sx + 12, ty + (NAV_H - 14) / 2, 14, sel ? 0xFFFFFFFF : 0xFFB4B4BC, ease);
+            boolean hov = inside(mx, my, sx + 5, ty, sw - 10, NAV_H);
+            navAnim[i] += ((sel ? 1f : (hov ? 0.35f : 0f)) - navAnim[i]) * 0.25f;
+            float k = navAnim[i];
+            if (k > 0.02f) {
+                blit(g, GLOW, sx + 2, ty - 6, sw - 4, NAV_H + 12, a(0x30FFFFFF, ease * Math.max(0f, k - 0.3f) / 0.7f));
+            }
+            panel(g, FILL, sx + 5, ty, sw - 10, NAV_H, 8, a(blend(0x66000000, themed(0xB0FFFFFF, accentMix(), 1f), k * 0.55f) & 0xFFFFFF | ((int) (0x66 + 0x44 * k) << 24), ease));
+            panel(g, STROKE, sx + 5, ty, sw - 10, NAV_H, 8, a(blend(0x38FFFFFF, 0xFFFFFFFF, k) & 0xFFFFFF | ((int) (0x38 + 0xA0 * k) << 24), ease));
+            icon(g, tex("icon_" + CATEGORY_ICONS[i]), sx + 11, ty + (NAV_H - 14) / 2, 14, blend(0xFFB4B4BC, 0xFFFFFFFF, k), ease);
             String label = t("cat." + CATEGORIES[i]);
-            float ls = Math.min(1f, (sw - 45f) / Math.max(1, font.width(label)));
-            text(g, label, sx + 32, ty + (NAV_H - 8) / 2, a(sel ? TEXT : 0xFFC4C4CA, ease), ls, false);
+            float ls = Math.min(1f, (sw - 38f) / Math.max(1, font.width(label)));
+            text(g, label, sx + 30, ty + (NAV_H - 8) / 2, a(blend(0xFFC4C4CA, TEXT, k), ease), ls, k > 0.5f);
         }
-    }
-
-    private static final int NAV_H = 28;
-
-    private int navY(int i) {
-        return py + 44 + i * 33;
+        String ver = "WinVisuals v" + modVersion();
+        float vs = Math.min(0.8f, (sw - 8f) / Math.max(1, font.width(ver)));
+        text(g, ver, sx + (sw - (int) (font.width(ver) * vs)) / 2, py + PH - 20, a(TEXT_DIM, ease), vs, false);
     }
 
     private void renderHeader(GuiGraphics g, double mx, double my, float ease) {
-        int cx = contentX();
-        icon(g, tex("icon_" + CATEGORY_ICONS[category]), cx, py + 8, 18, 0xFFFFFFFF, ease);
+        int cx = mainX();
+        icon(g, tex("icon_" + CATEGORY_ICONS[category]), cx, py + 9, 20, 0xFFFFFFFF, ease);
         String title = view == View.TAB ? t("cat." + CATEGORIES[category]) : t("view." + low(view));
         String sub = view == View.TAB ? t("catdesc." + CATEGORIES[category])
             : view == View.SEARCH ? "> " + query + (System.currentTimeMillis() / 400 % 2 == 0 ? "_" : "") : t("view.favhint");
-        text(g, title, cx + 25, py + 8, a(TEXT, ease), 1.5f, true);
-        text(g, sub, cx + 25, py + 22, a(TEXT_DIM, ease), 0.8f, false);
-        circleButton(g, closeX() - 60, py + 7, view == View.SEARCH || inside(mx, my, closeX() - 60, py + 7, 16, 16), ease, "ring");
-        circleButton(g, closeX() - 40, py + 7, view == View.FAVORITES || inside(mx, my, closeX() - 40, py + 7, 16, 16), ease, "star");
+        text(g, title, cx + 27, py + 8, a(TEXT, ease), 1.5f, true);
+        float ss = Math.min(0.8f, (closeX() - 66f - (cx + 27)) / Math.max(1, font.width(sub)));
+        text(g, sub, cx + 27, py + 22, a(TEXT_DIM, ease), ss, false);
+        circleButton(g, closeX() - 60, py + 8, view == View.SEARCH || inside(mx, my, closeX() - 60, py + 8, 16, 16), ease, "ring");
+        circleButton(g, closeX() - 40, py + 8, view == View.FAVORITES || inside(mx, my, closeX() - 40, py + 8, 16, 16), ease, "star");
         windowButtons(g, mx, my, ease);
     }
 
     private void windowButtons(GuiGraphics g, double mx, double my, float ease) {
         int cx = closeX();
-        int by = py + 7;
-        boolean hovClose = inside(mx, my, cx, by, 16, 16);
-        boolean hovMin = inside(mx, my, cx - 20, by, 16, 16);
-        circleButton(g, cx - 20, by, hovMin, ease, "minus");
-        circleButton(g, cx, by, hovClose, ease, "close");
+        int by = py + 8;
+        circleButton(g, cx - 20, by, inside(mx, my, cx - 20, by, 16, 16), ease, "minus");
+        circleButton(g, cx, by, inside(mx, my, cx, by, 16, 16), ease, "close");
     }
 
     private int closeX() {
@@ -277,35 +375,90 @@ public class WinVisualsScreen extends Screen {
 
     private void circleButton(GuiGraphics g, int x, int y, boolean hov, float ease, String icon) {
         panel(g, FILL, x, y, 16, 16, 8, a(hov ? 0x55FFFFFF : 0x99000000, ease));
-        panel(g, STROKE, x, y, 16, 16, 8, a(hov ? 0xCCFFFFFF : 0x55FFFFFF, ease));
+        panel(g, STROKE, x, y, 16, 16, 8, a(hov ? 0xCCFFFFFF : 0x66FFFFFF, ease));
         icon(g, tex("icon_" + icon), x + 4, y + 4, 8, 0xFFFFFFFF, ease);
     }
+
+    // ---- tabs
+
+    private int[] tabLayout() {
+        String[] names = CONTENTS[category];
+        int n = names.length;
+        int[] w = new int[n];
+        int total = 0;
+        for (int i = 0; i < n; i++) {
+            w[i] = font.width(t("tab." + names[i])) + 20;
+            total += w[i];
+        }
+        int avail = mainW() - 5 * (n - 1);
+        float k = total > avail ? (float) avail / total : 1f;
+        int[] out = new int[n * 2];
+        int x = mainX();
+        for (int i = 0; i < n; i++) {
+            int wi = Math.round(w[i] * k);
+            out[i * 2] = x;
+            out[i * 2 + 1] = wi;
+            x += wi + 5;
+        }
+        return out;
+    }
+
+    private void renderTabs(GuiGraphics g, double mx, double my, float ease) {
+        String[] names = CONTENTS[category];
+        int[] lay = tabLayout();
+        int y = tabsY();
+        for (int i = 0; i < names.length; i++) {
+            int x = lay[i * 2], w = lay[i * 2 + 1];
+            int idx = java.util.Arrays.asList(SECTIONS).indexOf(names[i]);
+            boolean sel = names[i].equals(openSection[category]);
+            boolean hov = inside(mx, my, x, y, w, TAB_H);
+            tabAnim[idx] += ((sel ? 1f : (hov ? 0.3f : 0f)) - tabAnim[idx]) * 0.25f;
+            float k = tabAnim[idx];
+            if (k > 0.5f) blit(g, GLOW, x - 4, y - 5, w + 8, TAB_H + 10, a(0x26FFFFFF, ease * (k - 0.5f) * 2f));
+            panel(g, FILL, x, y, w, TAB_H, 8, a((int) (0x60 + 0x40 * k) << 24 | (blend(0xFF050508, themed(0xFFFFFFFF, accentMix(), 1f), k * 0.45f) & 0xFFFFFF), ease));
+            panel(g, STROKE, x, y, w, TAB_H, 8, a((int) (0x40 + 0xB0 * k) << 24 | 0xFFFFFF, ease));
+            String label = t("tab." + names[i]);
+            float ls = Math.min(1f, (w - 10f) / Math.max(1, font.width(label)));
+            int tw = (int) (font.width(label) * ls);
+            text(g, label, x + (w - tw) / 2, y + (TAB_H - (int) (8 * ls)) / 2, a(blend(0xFFC4C4CA, TEXT, k), ease), ls, false);
+        }
+    }
+
+    // ---- list
 
     private void renderContent(GuiGraphics g, double mx, double my, float ease) {
         int cx = contentX();
         int cw = contentW();
-        float slide = 1f;
-        if (cfg.uiAnimations && tabChangedAt > 0) {
-            slide = Math.min(1f, (System.currentTimeMillis() - tabChangedAt) / 160f);
-            slide = 1f - (1f - slide) * (1f - slide);
-        }
-        float ta = ease * (0.25f + 0.75f * slide);
-        int off = (int) ((1f - slide) * 6);
-
-        if (hasPreview()) {
-            drawPreview(g, cx, py + 36, cw, PREVIEW_H, ta);
-        }
-        clampScroll();
         int top = rowsTop();
         int bottom = listBottom();
+        long now = System.currentTimeMillis();
+        float slide = 1f;
+        if (cfg.uiAnimations && tabChangedAt > 0) {
+            slide = Math.min(1f, (now - tabChangedAt) / 180f);
+            slide = 1f - (1f - slide) * (1f - slide);
+        }
+        if (hasPreview()) {
+            drawPreview(g, previewX(), top, PREVIEW_W, bottom - top, ease * (0.3f + 0.7f * slide));
+        }
+        clampScroll();
         boolean over = my >= top && my < bottom;
-        g.enableScissor(cx - 2, top, cx + cw + 4, bottom);
-        int y = top + off - scroll;
+        g.enableScissor(cx - 3, top - 1, cx + cw + 6, bottom + 1);
+        int y = top - scroll;
+        int idx = 0;
         for (Row r : rows) {
             if (y + r.h() > top && y < bottom) {
-                r.render(g, cx, y, cw, over ? mx : -1000, over ? my : -1000, ta);
+                float ra = ease;
+                int off = 0;
+                if (cfg.uiAnimations && tabChangedAt > 0) {
+                    float rk = Math.max(0f, Math.min(1f, (now - tabChangedAt - idx * 22L) / 170f));
+                    rk = 1f - (1f - rk) * (1f - rk);
+                    ra = ease * rk;
+                    off = (int) ((1f - rk) * 8 * tabDir);
+                }
+                r.render(g, cx + off, y, cw, over ? mx : -1000, over ? my : -1000, ra);
             }
             y += r.h() + rowGap();
+            idx++;
         }
         g.disableScissor();
 
@@ -314,13 +467,9 @@ public class WinVisualsScreen extends Screen {
             int view = bottom - top;
             int bar = Math.max(14, view * view / (view + max));
             int by = top + (view - bar) * scroll / max;
-            g.fill(cx + cw + 3, top, cx + cw + 5, bottom, a(0x22FFFFFF, ease));
-            g.fill(cx + cw + 3, by, cx + cw + 5, by + bar, a(0xAAFFFFFF, ease));
+            panel(g, FILL, cx + cw + 1, top, 3, bottom - top, 1, a(0x22FFFFFF, ease));
+            panel(g, FILL, cx + cw + 1, by, 3, bar, 1, a(0xAAFFFFFF, ease));
         }
-    }
-
-    private int listBottom() {
-        return buttonsY() - 4;
     }
 
     private int maxScroll() {
@@ -334,102 +483,433 @@ public class WinVisualsScreen extends Screen {
     }
 
     private void renderButtons(GuiGraphics g, double mx, double my, float ease) {
-        int cx = contentX();
-        int cw = contentW();
+        int cx = mainX();
+        int cw = mainW();
         int by = buttonsY();
-        int rw = Math.min(150, cw / 2 - 4);
-        int aw = 96;
-        button(g, cx, by, rw, 18, "refresh", t("reset"), inside(mx, my, cx, by, rw, 18), false, ease);
+        int rw = Math.min(160, cw / 2 - 4);
+        int aw = 100;
+        button(g, cx + (hasPreview() ? 0 : 0), by, rw, 20, "refresh", t("reset"), inside(mx, my, cx, by, rw, 20), false, ease);
         boolean flash = System.currentTimeMillis() < flashUntil;
-        button(g, cx + cw - aw, by, aw, 18, "check", t("apply"),
-            inside(mx, my, cx + cw - aw, by, aw, 18), flash, ease);
+        button(g, cx + cw - aw, by, aw, 20, "check", t("apply"),
+            inside(mx, my, cx + cw - aw, by, aw, 20), flash, ease);
     }
 
     private void button(GuiGraphics g, int x, int y, int w, int h, String icon, String label, boolean hov,
                         boolean flash, float ease) {
-        panel(g, FILL, x, y, w, h, 7, a(flash ? 0x55FFFFFF : (hov ? 0x33FFFFFF : 0x99000000), ease));
-        panel(g, STROKE, x, y, w, h, 7, a(hov || flash ? 0xDDFFFFFF : 0x66FFFFFF, ease));
-        int tw = font.width(label);
+        if (hov || flash) blit(g, GLOW, x - 4, y - 5, w + 8, h + 10, a(0x26FFFFFF, ease));
+        panel(g, FILL, x, y, w, h, 9, a(flash ? 0x66FFFFFF : (hov ? 0x40FFFFFF : 0xA0000000), ease));
+        panel(g, STROKE, x, y, w, h, 9, a(hov || flash ? 0xEEFFFFFF : 0x77FFFFFF, ease));
+        float ls = Math.min(1f, (w - 34f) / Math.max(1, font.width(label)));
+        int tw = (int) (font.width(label) * ls);
         int total = 12 + 5 + tw;
         int bx = x + (w - total) / 2;
-        icon(g, tex("icon_" + icon), bx, y + 3, 12, 0xFFFFFFFF, ease);
-        text(g, label, bx + 17, y + 5, a(TEXT, ease), 1f, false);
+        icon(g, tex("icon_" + icon), bx, y + (h - 12) / 2, 12, 0xFFFFFFFF, ease);
+        text(g, label, bx + 17, y + (h - (int) (8 * ls)) / 2, a(TEXT, ease), ls, false);
     }
 
-    // ---------------------------------------------------------------- sky preview
+    // ---------------------------------------------------------------- preview card
+
+    private static Identifier skyTex(VisualsConfig.SkyPreset p) {
+        return Identifier.fromNamespaceAndPath("winvisuals", "textures/gui/sky/" + low(p) + ".png");
+    }
+
+    /** Draws the middle of a texture so that it covers the box. */
+    private void cover(GuiGraphics g, Identifier id, int tw, int th, int x, int y, int w, int h, int color) {
+        if ((color >>> 24) < 3 || w <= 0 || h <= 0) return;
+        float ba = (float) w / h, ta = (float) tw / th;
+        int rw, rh;
+        float u, v;
+        if (ba > ta) {
+            rw = tw;
+            rh = Math.max(1, Math.round(tw / ba));
+            u = 0f;
+            v = (th - rh) / 2f;
+        } else {
+            rh = th;
+            rw = Math.max(1, Math.round(th * ba));
+            v = 0f;
+            u = (tw - rw) / 2f;
+        }
+        g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, rw, rh, tw, th, color);
+    }
 
     private void drawPreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
-        float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
-        float intensity = Math.max(0.1f, Math.min(1f, cfg.skyIntensity));
-        int r = 6;
-        g.enableScissor(x, y, x + w, y + h);
-        for (int i = 0; i < w; i++) {
-            int inset = cornerInset(i, w, r);
-            int y0 = y + inset;
-            int y1 = y + h - inset;
-            g.fillGradient(x + i, y0, x + i + 1, y1, a(0xFF03040A, alpha), a(0xFF121729, alpha));
-
-            if (cfg.auroraSky) {
-                for (int k = 0; k < 3; k++) {
-                    float centre = y + h * (0.52f + 0.09f * k)
-                        + (float) Math.sin(i * 0.034f * (1f + 0.25f * k) + t * (0.5f + 0.15f * k) + k * 1.7f) * h * 0.12f;
-                    float ray = 0.5f + 0.5f * (float) Math.sin(i * 0.37f + t * (1.3f + 0.2f * k) + k * 5f);
-                    float env = 0.55f + 0.45f * (float) Math.sin(i * 0.05f - t * 0.4f + k * 2.1f);
-                    float amp = (0.35f + 0.65f * ray) * env * intensity;
-                    int top = Math.max(y0, (int) (centre - h * 0.46f * (0.6f + 0.4f * ray)));
-                    int mid = Math.max(y0, Math.min(y1, (int) centre));
-                    int c = AURORA[k];
-                    int cTop = AURORA[(k + 2) % 3];
-                    if (mid > top) {
-                        g.fillGradient(x + i, top, x + i + 1, mid, a(argb(0, cTop), alpha), a(argb((int) (150 * amp), c), alpha));
-                    }
-                    int low = Math.min(y1, mid + 5);
-                    if (low > mid) {
-                        g.fillGradient(x + i, mid, x + i + 1, low, a(argb((int) (110 * amp), c), alpha), a(argb(0, c), alpha));
-                    }
-                }
-            }
-
-            // pine silhouettes along the bottom
-            float tri = Math.abs((i % 9) / 4.5f - 1f);
-            float envTree = 0.5f + 0.5f * (float) Math.sin(i * 0.05f + 2f);
-            int th = (int) (h * 0.08f + (1f - tri) * h * 0.10f * envTree + envTree * h * 0.05f);
-            g.fill(x + i, Math.max(y0, y1 - th), x + i + 1, y1, a(0xFF020204, alpha));
+        glass(g, x, y, w, h, 8, 0x80000000, 0x55FFFFFF, alpha);
+        int ix = x + 3, iy = y + 3, iw = w - 6, ih = h - 6;
+        g.enableScissor(ix, iy, ix + iw, iy + ih);
+        switch (category) {
+            case 0 -> drawSkyPreview(g, ix, iy, iw, ih, alpha);
+            case 1 -> drawCombatPreview(g, ix, iy, iw, ih, alpha);
+            case 2 -> drawStylePreview(g, ix, iy, iw, ih, alpha);
+            case 3 -> drawScreenPreview(g, ix, iy, iw, ih, alpha);
+            default -> drawSystemPreview(g, ix, iy, iw, ih, alpha);
         }
-
-        if (cfg.skyNebula) {
-            blit(g, GLOW, x + (int) (w * 0.08f), y - 4, (int) (w * 0.5f), h + 8, a(0x40603CB4, alpha));
-            blit(g, GLOW, x + (int) (w * 0.46f), y + 2, (int) (w * 0.45f), h, a(0x303060A8, alpha));
-        }
-        if (cfg.skyStars) {
-            Random rnd = new Random(1207);
-            for (int i = 0; i < 70; i++) {
-                int sx = x + rnd.nextInt(w);
-                int sy = y + 2 + rnd.nextInt((int) (h * 0.62f));
-                float tw = 0.55f + 0.45f * (float) Math.sin(t * (1.2f + rnd.nextFloat() * 2.5f) + rnd.nextFloat() * 20f);
-                int al = (int) (255 * tw * (0.4f + 0.6f * rnd.nextFloat()));
-                g.fill(sx, sy, sx + 1, sy + 1, a(argb(al, 0xDCE6FF), alpha));
-                if (i % 11 == 0) {
-                    g.fill(sx - 1, sy, sx + 2, sy + 1, a(argb(al / 3, 0xDCE6FF), alpha));
-                    g.fill(sx, sy - 1, sx + 1, sy + 2, a(argb(al / 3, 0xDCE6FF), alpha));
-                }
-            }
-        }
-        // moon
-        int mxp = x + (int) (w * 0.78f);
-        int myp = y + (int) (h * 0.26f);
-        blit(g, GLOW, mxp - 14, myp - 14, 28, 28, a(0x55FFFFFF, alpha));
-        g.fill(mxp - 3, myp - 3, mxp + 3, myp + 3, a(0xFFF2F2F6, alpha));
-        g.fill(mxp - 1, myp - 2, mxp + 2, myp, a(0xFFC8C8D0, alpha));
         g.disableScissor();
-        panel(g, STROKE, x, y, w, h, r, a(0x66FFFFFF, alpha));
+        panel(g, STROKE, x, y, w, h, 8, a(0x66FFFFFF, alpha));
     }
 
-    private static int cornerInset(int i, int w, int r) {
-        int d = Math.min(i, w - 1 - i);
-        if (d >= r) return 0;
-        double dx = r - d - 0.5;
-        return r - (int) Math.floor(Math.sqrt(Math.max(0.0, r * r - dx * dx)));
+    private void drawSkyPreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
+        float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
+        cover(g, skyTex(cfg.skyPreset), 192, 108, x, y, w, h, a(0xFFFFFFFF, alpha));
+        if (cfg.skyPreset != VisualsConfig.SkyPreset.VANILLA && cfg.skyStars) {
+            Random rnd = new Random(1207);
+            for (int i = 0; i < 26; i++) {
+                int sx = x + rnd.nextInt(w), sy = y + rnd.nextInt(Math.max(1, h * 3 / 4));
+                float tw = 0.4f + 0.6f * (float) Math.abs(Math.sin(t * (0.8f + rnd.nextFloat() * 2f) + rnd.nextFloat() * 20f));
+                g.fill(sx, sy, sx + 1, sy + 1, a(argb((int) (230 * tw), 0xFFFFFF), alpha));
+            }
+        }
+        // Dark ground so the picture reads as a landscape.
+        for (int i = 0; i < w; i++) {
+            float tri = Math.abs((i % 9) / 4.5f - 1f);
+            float env = 0.5f + 0.5f * (float) Math.sin(i * 0.06f + 2f);
+            int th = (int) (h * 0.05f + (1f - tri) * h * 0.04f * env + env * h * 0.03f);
+            g.fill(x + i, y + h - th, x + i + 1, y + h, a(0xFF020204, alpha));
+        }
+        g.fillGradient(x, y + h - 26, x + w, y + h, a(0x00000000, alpha), a(0xC0000000, alpha));
+        String name = t("sky." + low(cfg.skyPreset));
+        float ls = Math.min(1f, (w - 8f) / Math.max(1, font.width(name)));
+        text(g, name, x + (w - (int) (font.width(name) * ls)) / 2, y + h - 12, a(TEXT, alpha), ls, true);
+    }
+
+    private void drawCombatPreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
+        float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
+        g.fillGradient(x, y, x + w, y + h, a(0xFF05060C, alpha), a(0xFF181432, alpha));
+        int cx = x + w / 2, cy = y + h / 2 - 6;
+        blit(g, GLOW, cx - 46, cy - 50, 92, 100, a(0x40905CFF, alpha));
+        int accent = themeColor(0xB48CFF);
+        boolean fx = cfg.killEffects || cfg.hitEffects;
+        drawPlayer(g, cx, y + h - 22, 3, alpha, false, t);
+        if (fx) {
+            float k = Math.max(0.3f, cfg.effectIntensity);
+            int n = (int) (10 * Math.min(1.5f, k)) + 4;
+            for (int i = 0; i < n; i++) {
+                float ph = (t * 0.5f + i / (float) n) % 1f;
+                double ang = i * 2.4 + t * 0.7;
+                float rad = 14 + 30 * ph;
+                int sx = cx + (int) (Math.cos(ang) * rad);
+                int sy = cy + 10 - (int) (ph * 46) + (int) (Math.sin(ang) * 6);
+                float fade = (float) Math.sin(ph * Math.PI);
+                blit(g, GLOW, sx - 4, sy - 4, 8, 8, a(argb((int) (200 * fade), i % 3 == 0 ? 0xFFFFFF : accent), alpha));
+                g.fill(sx, sy, sx + 1, sy + 1, a(argb((int) (255 * fade), 0xFFFFFF), alpha));
+            }
+        }
+        if (cfg.hitEffects) {
+            float ph = (t % 1.8f) / 1.8f;
+            if (ph < 0.5f) {
+                float r = 6 + ph * 44;
+                for (int i = 0; i < 10; i++) {
+                    double ang = i * Math.PI / 5;
+                    int sx = cx + (int) (Math.cos(ang) * r), sy = cy + (int) (Math.sin(ang) * r);
+                    g.fill(sx, sy, sx + 2, sy + 2, a(argb((int) (255 * (1f - ph * 2f)), 0xFFFFFF), alpha));
+                }
+            }
+        }
+        String name = t("tab." + openSection[category]);
+        float ls = Math.min(1f, (w - 8f) / Math.max(1, font.width(name)));
+        text(g, name, x + (w - (int) (font.width(name) * ls)) / 2, y + h - 11, a(TEXT_DIM, alpha), ls, false);
+    }
+
+    private void drawStylePreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
+        float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
+        g.fillGradient(x, y, x + w, y + h, a(0xFF07070C, alpha), a(0xFF15151E, alpha));
+        int cx = x + w / 2;
+        blit(g, GLOW, cx - 48, y + h / 2 - 54, 96, 108, a(0x30FFFFFF, alpha));
+        // Pedestal ring.
+        for (int i = 0; i < 28; i++) {
+            double ang = t * 0.5 + i * Math.PI / 14;
+            int sx = cx + (int) (Math.cos(ang) * 30), sy = y + h - 17 + (int) (Math.sin(ang) * 6);
+            g.fill(sx, sy, sx + 1, sy + 1, a(argb(i % 2 == 0 ? 150 : 70, 0xFFFFFF), alpha));
+        }
+        drawPlayer(g, cx, y + h - 20, 3, alpha, true, t);
+    }
+
+    /** A blocky player seen from the front. With {@code cosmetics} the enabled decorations are drawn on it. */
+    private void drawPlayer(GuiGraphics g, int cx, int base, int u, float alpha, boolean cosmetics, float t) {
+        int head = base - 32 * u, body = base - 24 * u, legs = base - 12 * u;
+        boolean glow = cosmetics && cfg.cosmeticGlow;
+        if (glow) blit(g, GLOW, cx - 40, head - 6, 80, 32 * u + 12, a(0x40FFFFFF, alpha));
+        if (cosmetics && cfg.cosmeticAura) aura(g, cx, base, u, alpha, t, false);
+        if (cosmetics && cfg.cosmeticWings) {
+            float flap = 0.85f + 0.15f * (float) Math.sin(t * 2.2f);
+            for (int j = 0; j < 12; j++) {
+                int wid = (int) ((6 + (j < 6 ? j * 3 : (12 - j) * 3)) * flap);
+                int yy = body - 8 + j * 2;
+                g.fill(cx - 4 * u - wid, yy, cx - 4 * u, yy + 2, a(0x88E8EAF4, alpha));
+                g.fill(cx + 4 * u, yy, cx + 4 * u + wid, yy + 2, a(0x88E8EAF4, alpha));
+            }
+        }
+        if (cosmetics && cfg.cosmeticCape) {
+            int cc = cfg.capeDesign == VisualsConfig.CapeDesign.WINVISUALS ? 0xFFC9CCD8 : 0xFF7C8CFF;
+            g.fill(cx - 5 * u, body, cx + 5 * u, base - 4 * u, a(cc, alpha));
+            g.fill(cx - 5 * u, body, cx - 5 * u + 1, base - 4 * u, a(0xFFFFFFFF, alpha));
+            g.fill(cx + 5 * u - 1, body, cx + 5 * u, base - 4 * u, a(0xFFFFFFFF, alpha));
+        }
+        // legs, body, arms
+        g.fill(cx - 4 * u, legs, cx + 4 * u, base, a(0xFF0E0E13, alpha));
+        g.fill(cx - 4 * u, base - 2 * u, cx + 4 * u, base, a(0xFFEDEDF2, alpha));
+        g.fill(cx, legs, cx + 1, base - 2 * u, a(0xFF2A2A32, alpha));
+        g.fill(cx - 4 * u, body, cx + 4 * u, legs, a(0xFF14141A, alpha));
+        g.fill(cx - 4 * u, body, cx + 4 * u, body + u, a(0xFFEDEDF2, alpha));
+        g.fill(cx - 1, body + u, cx + 1, legs, a(0xFFEDEDF2, alpha));
+        g.fill(cx - 8 * u, body, cx - 4 * u, legs, a(0xFF101015, alpha));
+        g.fill(cx + 4 * u, body, cx + 8 * u, legs, a(0xFF101015, alpha));
+        g.fill(cx - 8 * u, legs - 2 * u, cx - 4 * u, legs, a(0xFFEDEDF2, alpha));
+        g.fill(cx + 4 * u, legs - 2 * u, cx + 8 * u, legs, a(0xFFEDEDF2, alpha));
+        // head
+        g.fill(cx - 4 * u, head, cx + 4 * u, body, a(0xFFD8D8E0, alpha));
+        g.fill(cx - 4 * u, head, cx + 4 * u, head + 2 * u, a(0xFFF1F1F6, alpha));
+        g.fill(cx - 4 * u, head + 2 * u, cx - 3 * u, head + 4 * u, a(0xFFF1F1F6, alpha));
+        g.fill(cx + 3 * u, head + 2 * u, cx + 4 * u, head + 4 * u, a(0xFFF1F1F6, alpha));
+        g.fill(cx - 3 * u, head + 4 * u, cx - u, head + 5 * u, a(0xFF202028, alpha));
+        g.fill(cx + u, head + 4 * u, cx + 3 * u, head + 5 * u, a(0xFF202028, alpha));
+        if (!cosmetics) return;
+        if (cfg.cosmeticMask) {
+            g.fill(cx - 4 * u, head + 5 * u, cx + 4 * u, body, a(0xFF0B0B10, alpha));
+            g.fill(cx - 4 * u, head + 5 * u, cx + 4 * u, head + 5 * u + 1, a(0xAAFFFFFF, alpha));
+        }
+        if (cfg.glasses != VisualsConfig.GlassesStyle.OFF) {
+            int gc = cfg.glasses == VisualsConfig.GlassesStyle.HEART ? 0xFFFF5C8A
+                : (cfg.glasses == VisualsConfig.GlassesStyle.ROUND ? 0xFF3A3A55 : 0xFF000000);
+            g.fill(cx - 4 * u, head + 4 * u - 1, cx + 4 * u, head + 4 * u, a(gc, alpha));
+            g.fill(cx - 3 * u - 1, head + 3 * u, cx - u + 1, head + 5 * u + 1, a(gc, alpha));
+            g.fill(cx + u - 1, head + 3 * u, cx + 3 * u + 1, head + 5 * u + 1, a(gc, alpha));
+            g.fill(cx - 3 * u, head + 3 * u + 1, cx - u, head + 5 * u, a(0x66AFC8FF, alpha));
+            g.fill(cx + u, head + 3 * u + 1, cx + 3 * u, head + 5 * u, a(0x66AFC8FF, alpha));
+        }
+        if (cfg.cosmeticHat) {
+            switch (cfg.hatStyle) {
+                case CONE -> {
+                    for (int i = 0; i < 6; i++) {
+                        int half = (int) ((4 * u) * (1f - i / 6.4f));
+                        g.fill(cx - half, head - (i + 1) * 4, cx + half, head - i * 4, a(0xFFB48CFF, alpha));
+                    }
+                }
+                case SANTA -> {
+                    g.fill(cx - 4 * u, head - 3 * u, cx + 4 * u, head, a(0xFFE23B3B, alpha));
+                    g.fill(cx - 5 * u, head - u, cx + 5 * u, head, a(0xFFF4F4F7, alpha));
+                    g.fill(cx - u, head - 4 * u, cx + 2 * u, head - 3 * u, a(0xFFF4F4F7, alpha));
+                }
+                case PROPELLER -> {
+                    g.fill(cx - 4 * u, head - 2 * u, cx + 4 * u, head, a(0xFF4A8CFF, alpha));
+                    int sw = (int) (Math.abs(Math.cos(t * 9f)) * 8 * u) + 2;
+                    g.fill(cx - sw, head - 2 * u - 2, cx + sw, head - 2 * u, a(0xFFF0F0F4, alpha));
+                    g.fill(cx - 1, head - 3 * u, cx + 1, head - 2 * u, a(0xFFF0F0F4, alpha));
+                }
+                default -> {
+                    g.fill(cx - 5 * u, head - u, cx + 5 * u, head, a(0xFF0B0B10, alpha));
+                    g.fill(cx - 3 * u, head - 5 * u, cx + 3 * u, head - u, a(0xFF14141A, alpha));
+                    g.fill(cx - 3 * u, head - 2 * u, cx + 3 * u, head - u, a(0xFFB48CFF, alpha));
+                }
+            }
+        }
+        if (cfg.cosmeticHalo) {
+            for (int i = 0; i < 20; i++) {
+                double ang = t * 1.4 + i * Math.PI / 10;
+                int sx = cx + (int) (Math.cos(ang) * 5 * u), sy = head - 6 - (cfg.cosmeticHat ? 12 : 0) + (int) (Math.sin(ang) * 2);
+                blit(g, GLOW, sx - 3, sy - 3, 6, 6, a(0x66FFE9A0, alpha));
+                g.fill(sx, sy, sx + 1, sy + 1, a(0xFFFFF4C8, alpha));
+            }
+        }
+        if (cfg.cosmeticAura) aura(g, cx, base, u, alpha, t, true);
+    }
+
+    private void aura(GuiGraphics g, int cx, int base, int u, float alpha, float t, boolean front) {
+        int mid = base - 16 * u;
+        for (int i = 0; i < 22; i++) {
+            double ang = t * 1.3 + i * Math.PI * 2 / 22;
+            boolean isFront = Math.sin(ang) >= 0;
+            if (isFront != front) continue;
+            int sx, sy;
+            switch (cfg.auraStyle) {
+                case HELIX -> {
+                    sx = cx + (int) (Math.cos(ang * 2) * 7 * u);
+                    sy = base - (int) (((i / 22.0 + t * 0.15) % 1.0) * 32 * u);
+                }
+                case ORBIT -> {
+                    sx = cx + (int) (Math.cos(ang) * 8 * u);
+                    sy = mid + (int) (Math.sin(ang) * 6 * u * 0.5 + Math.cos(ang) * 2 * u);
+                }
+                default -> {
+                    int ringN = i % 2;
+                    sx = cx + (int) (Math.cos(ang) * 7 * u);
+                    sy = mid + (ringN == 0 ? -7 * u : 7 * u) + (int) (Math.sin(ang) * 2 * u);
+                }
+            }
+            blit(g, GLOW, sx - 4, sy - 4, 8, 8, a(0x66C8D0FF, alpha));
+            g.fill(sx, sy, sx + 2, sy + 1, a(0xFFFFFFFF, alpha));
+        }
+    }
+
+    private void drawScreenPreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
+        float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
+        String sec = openSection[category];
+        // Scene: dark dusk with pines on the horizon.
+        g.fillGradient(x, y, x + w, y + h, a(0xFF0B0D18, alpha), a(0xFF3A3A48, alpha));
+        Random srnd = new Random(900);
+        for (int i = 0; i < 24; i++) {
+            int sx = x + srnd.nextInt(w), sy = y + srnd.nextInt(Math.max(1, h / 2));
+            g.fill(sx, sy, sx + 1, sy + 1, a(argb(60 + srnd.nextInt(150), 0xDCE6FF), alpha));
+        }
+        int horizon = y + h * 62 / 100;
+        for (int i = 0; i < w; i++) {
+            float tri = Math.abs((i % 11) / 5.5f - 1f);
+            float env = 0.5f + 0.5f * (float) Math.sin(i * 0.07f + 1f);
+            int th = (int) (h * 0.05f + (1f - tri) * h * 0.07f * env + env * h * 0.03f);
+            g.fill(x + i, horizon - th, x + i + 1, horizon, a(0xFF050508, alpha));
+        }
+        g.fillGradient(x, horizon, x + w, y + h, a(0xFF18181F, alpha), a(0xFF0A0A0E, alpha));
+        float hudA = cfg.showHud ? alpha : alpha * 0.25f;
+        // Hearts and hotbar.
+        int hbY = y + h - 20, slot = Math.max(6, (w - 8) / 9);
+        int hbX = x + (w - slot * 9) / 2;
+        for (int i = 0; i < 9; i++) {
+            g.fill(hbX + i * slot, hbY, hbX + (i + 1) * slot - 1, hbY + slot - 1, a(0x88101015, hudA));
+            g.fill(hbX + i * slot, hbY, hbX + (i + 1) * slot - 1, hbY + 1, a(0x66FFFFFF, hudA));
+        }
+        g.fill(hbX, hbY, hbX + slot - 1, hbY + slot - 1, a(0x66FFFFFF, hudA));
+        for (int i = 0; i < 10; i++) {
+            int hx = hbX + (i * (slot * 9)) / 10;
+            g.fill(hx, hbY - 8, hx + 4, hbY - 4, a(i < 8 ? 0xFFE0384A : 0xFF4A1A22, hudA));
+        }
+        // Crosshair.
+        int cx = x + w / 2, cy = y + h * 40 / 100;
+        if ("crosshair".equals(sec) && cfg.crosshair) {
+            int s = Math.max(2, cfg.crosshairSize / 2), gap = cfg.crosshairGap / 2 + 1;
+            int col = a(0xFF000000 | VisualsConfig.hex(cfg.crosshairColor, 0xFFFFFF), alpha);
+            switch (cfg.crosshairStyle) {
+                case DOT -> g.fill(cx - 1, cy - 1, cx + 1, cy + 1, col);
+                case CIRCLE -> {
+                    for (int i = 0; i < 16; i++) {
+                        double ang = i * Math.PI / 8;
+                        g.fill(cx + (int) (Math.cos(ang) * (s + gap)), cy + (int) (Math.sin(ang) * (s + gap)),
+                            cx + (int) (Math.cos(ang) * (s + gap)) + 1, cy + (int) (Math.sin(ang) * (s + gap)) + 1, col);
+                    }
+                }
+                case SQUARE -> {
+                    g.fill(cx - s - gap, cy - s - gap, cx + s + gap, cy - s - gap + 1, col);
+                    g.fill(cx - s - gap, cy + s + gap - 1, cx + s + gap, cy + s + gap, col);
+                    g.fill(cx - s - gap, cy - s - gap, cx - s - gap + 1, cy + s + gap, col);
+                    g.fill(cx + s + gap - 1, cy - s - gap, cx + s + gap, cy + s + gap, col);
+                }
+                default -> {
+                    g.fill(cx - gap - s, cy, cx - gap, cy + 1, col);
+                    g.fill(cx + gap, cy, cx + gap + s, cy + 1, col);
+                    if (cfg.crosshairStyle != VisualsConfig.CrosshairStyle.T_SHAPE) g.fill(cx, cy - gap - s, cx + 1, cy - gap, col);
+                    g.fill(cx, cy + gap, cx + 1, cy + gap + s, col);
+                }
+            }
+        } else {
+            g.fill(cx - 3, cy, cx + 4, cy + 1, a(0xAAFFFFFF, alpha));
+            g.fill(cx, cy - 3, cx + 1, cy + 4, a(0xAAFFFFFF, alpha));
+        }
+        if ("stretch".equals(sec) && cfg.stretch != VisualsConfig.Stretch.OFF) {
+            String r = t("stretch." + low(cfg.stretch));
+            text(g, r, x + (w - font.width(r)) / 2, y + 6, a(TEXT, alpha), 1f, true);
+        }
+        String name = t("tab." + sec);
+        float ls = Math.min(1f, (w - 8f) / Math.max(1, font.width(name)));
+        text(g, name, x + (w - (int) (font.width(name) * ls)) / 2, y + h - 10, a(TEXT_DIM, alpha), ls, false);
+    }
+
+    private void drawSystemPreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
+        float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
+        g.fillGradient(x, y, x + w, y + h, a(0xFF05050A, alpha), a(0xFF12121C, alpha));
+        int cx = x + w / 2, cy = y + h / 2 - 4;
+        blit(g, GLOW, cx - 50, cy - 50, 100, 100, a(0x40FFFFFF, alpha));
+        for (int ring = 0; ring < 2; ring++) {
+            for (int i = 0; i < 36; i++) {
+                double ang = t * (ring == 0 ? 0.7 : -0.5) + i * Math.PI / 18;
+                int sx = cx + (int) (Math.cos(ang) * (ring == 0 ? 40 : 30));
+                int sy = cy + (int) (Math.sin(ang) * (ring == 0 ? 14 : 10)) + (ring == 0 ? 6 : -4);
+                float k = (float) (0.5 + 0.5 * Math.sin(ang * 2 + t));
+                g.fill(sx, sy, sx + 1, sy + 1, a(argb((int) (60 + 190 * k), 0xFFFFFF), alpha));
+            }
+        }
+        icon(g, LOGO, cx - 24, cy - 26, 48, 0xFFFFFFFF, alpha);
+        String name = "WinVisuals";
+        text(g, name, x + (w - font.width(name)) / 2, y + h - 22, a(TEXT, alpha), 1f, true);
+        String ver = "v" + modVersion();
+        text(g, ver, x + (w - font.width(ver)) / 2, y + h - 11, a(TEXT_DIM, alpha), 1f, false);
+    }
+
+    // ---------------------------------------------------------------- drop-down list
+
+    /** The open list of a choice row, drawn above everything else. */
+    private final class Dropdown {
+        static final int ITEM = 13;
+        final Row owner;
+        final int x, w;
+        final String[] labels;
+        final int selected;
+        final IntConsumer pick;
+        int y;
+        int scroll;
+
+        Dropdown(Row owner, int x, int y, int w, String[] labels, int selected, IntConsumer pick) {
+            this.owner = owner;
+            this.x = x;
+            this.w = w;
+            this.labels = labels;
+            this.selected = selected;
+            this.pick = pick;
+            this.y = y;
+            int visible = Math.min(labels.length, 7);
+            int boxH = visible * ITEM + 4;
+            if (y + boxH > py + PH - 4) this.y = Math.max(py + 2, y - boxH - 18);
+            this.scroll = Math.max(0, Math.min(maxScroll(), selected * ITEM - ITEM * 2));
+        }
+
+        int visible() {
+            return Math.min(labels.length, 7);
+        }
+
+        int boxH() {
+            return visible() * ITEM + 4;
+        }
+
+        int maxScroll() {
+            return Math.max(0, labels.length * ITEM - visible() * ITEM);
+        }
+
+        boolean contains(double mx, double my) {
+            return inside(mx, my, x, y, w, boxH());
+        }
+
+        int indexAt(double mx, double my) {
+            if (!contains(mx, my)) return -1;
+            int i = (int) ((my - (y + 2) + scroll) / ITEM);
+            return i >= 0 && i < labels.length ? i : -1;
+        }
+
+        void render(GuiGraphics g, double mx, double my, float alpha) {
+            glass(g, x, y, w, boxH(), 6, 0xF2090A10, 0xCCFFFFFF, alpha);
+            g.enableScissor(x + 1, y + 2, x + w - 1, y + boxH() - 2);
+            int hover = indexAt(mx, my);
+            for (int i = 0; i < labels.length; i++) {
+                int iy = y + 2 + i * ITEM - scroll;
+                if (iy + ITEM < y || iy > y + boxH()) continue;
+                boolean sel = i == selected;
+                if (i == hover || sel) panel(g, FILL, x + 2, iy, w - 4 - (maxScroll() > 0 ? 3 : 0), ITEM - 1, 5, a(sel ? 0x55FFFFFF : 0x30FFFFFF, alpha));
+                String label = labels[i];
+                float ls = Math.min(1f, (w - 16f) / Math.max(1, font.width(label)));
+                text(g, label, x + 7, iy + (ITEM - (int) (8 * ls)) / 2 - 1, a(sel ? TEXT : 0xFFC8C8D0, alpha), ls, false);
+            }
+            g.disableScissor();
+            if (maxScroll() > 0) {
+                int bar = Math.max(8, boxH() * visible() * ITEM / (labels.length * ITEM));
+                int by = y + 2 + (boxH() - 4 - bar) * scroll / maxScroll();
+                g.fill(x + w - 4, by, x + w - 2, by + bar, a(0xAAFFFFFF, alpha));
+            }
+        }
+    }
+
+    private void openDropdown(Row owner, int x, int y, int w, String[] labels, int selected, IntConsumer pick) {
+        if (dropdown != null && dropdown.owner == owner) {
+            dropdown = null;
+            return;
+        }
+        dropdown = new Dropdown(owner, x, y + 16, Math.max(w, 96), labels, selected, pick);
     }
 
     // ---------------------------------------------------------------- input
@@ -437,11 +917,24 @@ public class WinVisualsScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
+        if (closing) return true;
         double mx = toX(event.x());
         double my = toY(event.y());
 
+        if (dropdown != null && !collapsed) {
+            if (dropdown.contains(mx, my)) {
+                dropPress = true;
+                dropMoved = false;
+                dropPressY = my;
+                dropPressScroll = dropdown.scroll;
+            } else {
+                dropdown = null;
+            }
+            return true;
+        }
+
         int cx = closeX();
-        int by = py + 7;
+        int by = py + 8;
         if (inside(mx, my, cx, by, 16, 16)) {
             onClose();
             return true;
@@ -463,27 +956,37 @@ public class WinVisualsScreen extends Screen {
         }
 
         for (int i = 0; i < CATEGORIES.length; i++) {
-            if (inside(mx, my, px + 10, navY(i), SW - 16, NAV_H)) {
+            if (inside(mx, my, px + 11, navY(i), SW - 14, NAV_H)) {
                 selectCategory(i);
                 return true;
             }
         }
+        if (view == View.TAB) {
+            String[] names = CONTENTS[category];
+            int[] lay = tabLayout();
+            for (int i = 0; i < names.length; i++) {
+                if (inside(mx, my, lay[i * 2], tabsY(), lay[i * 2 + 1], TAB_H)) {
+                    selectSection(names[i]);
+                    return true;
+                }
+            }
+        }
 
-        int bx = contentX();
-        int bw = contentW();
-        int rw = Math.min(150, bw / 2 - 4);
-        if (inside(mx, my, bx, buttonsY(), rw, 18)) {
+        int bx = mainX();
+        int bw = mainW();
+        int rw = Math.min(160, bw / 2 - 4);
+        if (inside(mx, my, bx, buttonsY(), rw, 20)) {
             resetAll();
             return true;
         }
-        if (inside(mx, my, bx + bw - 96, buttonsY(), 96, 18)) {
+        if (inside(mx, my, bx + bw - 100, buttonsY(), 100, 20)) {
             cfg.save();
             flashUntil = System.currentTimeMillis() + 350;
             onClose();
             return true;
         }
 
-        if (inside(mx, my, bx - 2, rowsTop(), bw + 10, listBottom() - rowsTop())) {
+        if (inside(mx, my, contentX() - 2, rowsTop(), contentW() + 10, listBottom() - rowsTop())) {
             pressed = true;
             scrolling = false;
             pressX = mx;
@@ -508,6 +1011,12 @@ public class WinVisualsScreen extends Screen {
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
         double mx = toX(event.x());
         double my = toY(event.y());
+        if (dropPress && dropdown != null) {
+            double moved = my - dropPressY;
+            if (Math.abs(moved) > DRAG_SLOP) dropMoved = true;
+            if (dropMoved) dropdown.scroll = Math.max(0, Math.min(dropdown.maxScroll(), dropPressScroll - (int) Math.round(moved)));
+            return true;
+        }
         if (active != null) {
             active.drag(contentX(), contentW(), mx);
             return true;
@@ -535,6 +1044,20 @@ public class WinVisualsScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        double mx = toX(event.x());
+        double my = toY(event.y());
+        if (dropPress) {
+            dropPress = false;
+            if (!dropMoved && dropdown != null) {
+                int i = dropdown.indexAt(mx, my);
+                if (i >= 0) {
+                    IntConsumer pick = dropdown.pick;
+                    dropdown = null;
+                    pick.accept(i);
+                }
+            }
+            return true;
+        }
         if (active != null) {
             active = null;
             cfg.save();
@@ -544,7 +1067,7 @@ public class WinVisualsScreen extends Screen {
             pressed = false;
             // A tap: the press never turned into a drag, so it is a click on the row.
             if (!scrolling && pressedRow != null && rows.contains(pressedRow)) {
-                if (pressX < contentX() + 22 && !(pressedRow instanceof Header)) toggleFavorite(pressedRow.id);
+                if (pressX < contentX() + 22 && pressedRow.favoritable()) toggleFavorite(pressedRow.id);
                 else if (pressedRow.click(contentX(), pressedY, contentW(), pressX, pressY)) cfg.save();
             }
             return true;
@@ -554,6 +1077,11 @@ public class WinVisualsScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        double mx = toX(mouseX), my = toY(mouseY);
+        if (dropdown != null && dropdown.contains(mx, my)) {
+            dropdown.scroll = Math.max(0, Math.min(dropdown.maxScroll(), dropdown.scroll - (int) Math.round(scrollY * 13)));
+            return true;
+        }
         scroll -= (int) Math.round(scrollY * 18);
         clampScroll();
         return true;
@@ -563,6 +1091,10 @@ public class WinVisualsScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         if (WinVisuals.openKey().matches(event)) {
             onClose();
+            return true;
+        }
+        if (dropdown != null && event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            dropdown = null;
             return true;
         }
         if (view == View.SEARCH && event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE) {
@@ -584,6 +1116,7 @@ public class WinVisualsScreen extends Screen {
         query = "";
         scroll = 0;
         pressed = false;
+        tabChangedAt = System.currentTimeMillis();
         buildTab();
     }
 
@@ -616,9 +1149,25 @@ public class WinVisualsScreen extends Screen {
     }
 
     @Override
+    public void tick() {
+        super.tick();
+        if (closing && System.currentTimeMillis() - closeAt >= 150) {
+            closing = false;
+            super.onClose();
+        }
+    }
+
+    /** Fades the window out and then closes it (at once when the animations are off). */
+    @Override
     public void onClose() {
         cfg.save();
-        super.onClose();
+        if (closing) return;
+        if (!cfg.uiAnimations || minecraft == null || minecraft.screen != this) {
+            super.onClose();
+            return;
+        }
+        closing = true;
+        closeAt = System.currentTimeMillis();
     }
 
     /** Closes the menu and plays the enabled hit styles a few blocks in front of the player. */
@@ -645,6 +1194,7 @@ public class WinVisualsScreen extends Screen {
     private void resetAll() {
         cfg.resetToDefaults();
         cfg.save();
+        flashUntil = System.currentTimeMillis() + 350;
         buildTab();
     }
 
@@ -675,7 +1225,7 @@ public class WinVisualsScreen extends Screen {
         scroll = Integer.MAX_VALUE / 2;
     }
 
-    /** Shows the category of a section with that section unfolded (used by the in-CI game test). */
+    /** Shows the category of a section with that section's tab open (used by the in-CI game test). */
     public void selectTab(int index) {
         if (index < 0 || index >= SECTIONS.length) return;
         for (int c = 0; c < CONTENTS.length; c++) {
@@ -688,6 +1238,7 @@ public class WinVisualsScreen extends Screen {
 
     public void selectCategory(int index) {
         view = View.TAB;
+        tabDir = index >= category ? 1 : -1;
         category = index;
         scroll = 0;
         pressed = false;
@@ -695,47 +1246,47 @@ public class WinVisualsScreen extends Screen {
         buildTab();
     }
 
-    /** The unfolded section of the shown category, or an empty string. */
-    public String openedSection() {
-        return openSection[category] == null ? "" : openSection[category];
-    }
-
-    /** Window position of the n-th visible section header, in GUI units (used by the in-CI game test). */
-    public double[] headerCentre(int n) {
-        int y = rowsTop() - scroll;
-        for (Row r : rows) {
-            if (r instanceof Header && n-- == 0) {
-                double x = contentX() + 60, cy = y + r.h() / 2.0;
-                return new double[] {(x - width / 2.0) * scale + width / 2.0, (cy - height / 2.0) * scale + height / 2.0};
-            }
-            y += r.h() + rowGap();
-        }
-        return new double[] {0, 0};
-    }
-
-    /** Folds or unfolds a section; only one is open at a time, and it is scrolled to the top. */
-    private void toggleSection(String name) {
-        openSection[category] = name.equals(openSection[category]) ? null : name;
-        buildTab();
+    /** Opens a tab of the shown section. */
+    private void selectSection(String name) {
+        if (name.equals(openSection[category])) return;
+        String[] names = CONTENTS[category];
+        tabDir = java.util.Arrays.asList(names).indexOf(name) >= java.util.Arrays.asList(names).indexOf(openSection[category]) ? 1 : -1;
+        openSection[category] = name;
         scroll = 0;
-        if (openSection[category] != null) {
-            for (Row r : rows) {
-                if (r instanceof Header && r.key.equals(name)) break;
-                scroll += r.h() + rowGap();
-            }
-        }
-        clampScroll();
+        pressed = false;
+        tabChangedAt = System.currentTimeMillis();
+        buildTab();
+    }
+
+    /** The tab shown in the current section. */
+    public String openedSection() {
+        return openSection[category];
+    }
+
+    /** Window position of the centre of the n-th tab of the shown section, in GUI units (used by the in-CI game test). */
+    public double[] tabCentre(int n) {
+        int[] lay = tabLayout();
+        if (n < 0 || n * 2 + 1 >= lay.length) return new double[] {0, 0};
+        double x = lay[n * 2] + lay[n * 2 + 1] / 2.0, cy = tabsY() + TAB_H / 2.0;
+        return new double[] {(x - width / 2.0) * scale + width / 2.0, (cy - height / 2.0) * scale + height / 2.0};
+    }
+
+    /** Window position of the n-th sky card, in GUI units (used by the in-CI game test). */
+    public double[] skyCardCentre(int n) {
+        int cw = (contentW() - 3 * 4) / SKY_COLS;
+        double x = contentX() + (n % SKY_COLS) * (cw + 4) + cw / 2.0;
+        double y = rowsTop() - scroll + 2 + (n / SKY_COLS) * (SKY_CARD_H + 4) + SKY_CARD_H / 2.0;
+        return new double[] {(x - width / 2.0) * scale + width / 2.0, (y - height / 2.0) * scale + height / 2.0};
     }
 
     private void buildTab() {
         rows.clear();
         active = null;
+        dropdown = null;
+        dropPress = false;
         if (view == View.TAB) {
-            for (String name : CONTENTS[category]) {
-                building = name;
-                rows.add(new Header(name));
-                if (name.equals(openSection[category])) addRows(name);
-            }
+            building = openSection[category];
+            addRows(building);
         } else {
             List<Row> found = new ArrayList<>();
             java.util.Set<String> seen = new java.util.HashSet<>();
@@ -744,6 +1295,7 @@ public class WinVisualsScreen extends Screen {
                 rows.clear();
                 addRows(name);
                 for (Row r : rows) {
+                    if (!r.favoritable()) continue;
                     boolean match = view == View.FAVORITES ? cfg.favorites.contains(r.id)
                         : !q.isEmpty() && (t("opt." + r.key) + " " + t("desc." + r.key) + " " + t("tab." + name))
                             .toLowerCase(Locale.ROOT).contains(q);
@@ -760,6 +1312,7 @@ public class WinVisualsScreen extends Screen {
         building = name;
         switch (name) {
             case "sky" -> {
+                rows.add(skyGrid());
                 rows.add(toggle("aurora", "aurora", () -> cfg.auroraSky, v -> cfg.auroraSky = v));
                 rows.add(slider("sun", "intensity", 0.1f, 2f, 0.05f, () -> cfg.skyIntensity, v -> cfg.skyIntensity = v, Fmt.PERCENT));
                 rows.add(toggle("star", "stars", () -> cfg.skyStars, v -> cfg.skyStars = v));
@@ -981,6 +1534,10 @@ public class WinVisualsScreen extends Screen {
             }
             case "settings" -> {
                 rows.add(toggle("gear", "enabled", () -> cfg.enabled, v -> cfg.enabled = v));
+                rows.add(toggle("sparkle", "animations", () -> cfg.uiAnimations, v -> cfg.uiAnimations = v));
+                rows.add(toggle("bolt", "reduced", () -> cfg.reducedParticles, v -> cfg.reducedParticles = v));
+                rows.add(choice("palette", "theme", VisualsConfig.Theme.values(), () -> cfg.theme, v -> cfg.theme = v, "theme"));
+                rows.add(slider("moon", "menuopacity", 0.4f, 1f, 0.05f, () -> cfg.menuOpacity, v -> cfg.menuOpacity = v, Fmt.PERCENT));
                 rows.add(action("check", "save", t("do.save"), () -> {
                     cfg.save();
                     flashUntil = System.currentTimeMillis() + 500;
@@ -1031,6 +1588,7 @@ public class WinVisualsScreen extends Screen {
         final String key;
         /** Stable name used by the favourites. */
         final String id;
+        float hoverAnim;
 
         Row(String icon, String key) {
             this.id = building + ":" + key;
@@ -1039,7 +1597,16 @@ public class WinVisualsScreen extends Screen {
         }
 
         int h() {
-            return cfg.compactUi ? 17 : 22;
+            return cfg.compactUi ? 17 : 24;
+        }
+
+        /** Space taken by the control on the right of the row. */
+        int controlW(int w) {
+            return 40;
+        }
+
+        boolean favoritable() {
+            return true;
         }
 
         abstract void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha);
@@ -1053,58 +1620,95 @@ public class WinVisualsScreen extends Screen {
             return false;
         }
 
-        /** Background, icon and the two text lines. */
+        /** Glass background, icon and the two text lines. */
         void base(GuiGraphics g, int x, int y, int w, boolean hov, float alpha) {
-            panel(g, FILL, x, y, w, h(), 6, a(themed(hov ? 0xB0141418 : ROW, 0.12f, 1f), alpha));
-            panel(g, STROKE, x, y, w, h(), 6, a(hov ? themed(BORDER_HOT, accentMix(), 1f) : BORDER, alpha));
+            hoverAnim += ((hov ? 1f : 0f) - hoverAnim) * 0.25f;
+            int fill = ((int) (0x96 + 0x34 * hoverAnim) << 24) | 0x12131A;
+            panel(g, FILL, x, y, w, h(), 7, a(themed(fill, 0.12f, 1f), alpha));
+            panel(g, FILL, x + 1, y + 1, w - 2, Math.max(2, h() / 2 - 1), 6, a(0x0BFFFFFF, alpha));
+            int stroke = ((int) (0x40 + 0x6A * hoverAnim) << 24) | 0xFFFFFF;
+            panel(g, STROKE, x, y, w, h(), 7, a(hoverAnim > 0.02f ? themed(stroke, accentMix(), 1f) : stroke, alpha));
             if (icon != null) {
-                icon(g, tex("icon_" + icon), x + 7, y + (h() - 12) / 2, 12, 0xFFE6E6EA, alpha);
+                icon(g, tex("icon_" + icon), x + 7, y + (h() - 12) / 2, 12, blend(0xFFC8C8D0, 0xFFFFFFFF, hoverAnim), alpha);
             }
             if (cfg.favorites.contains(id)) {
                 icon(g, tex("icon_star"), x + 2, y + 2, 7, 0xFFFFD54A, alpha);
             }
+            int avail = w - 25 - controlW(w) - 6;
+            String label = t("opt." + key);
+            float ls = Math.min(1f, avail / (float) Math.max(1, font.width(label)));
             if (cfg.compactUi) {
-                text(g, t("opt." + key), x + 25, y + (h() - 8) / 2, a(TEXT, alpha), 1f, false);
+                text(g, label, x + 25, y + (h() - (int) (8 * ls)) / 2, a(TEXT, alpha), ls, false);
             } else {
-                text(g, t("opt." + key), x + 25, y + 3, a(TEXT, alpha), 1f, false);
-                text(g, t("desc." + key), x + 25, y + 13, a(TEXT_DIM, alpha), 0.75f, false);
+                text(g, label, x + 25, y + 4, a(TEXT, alpha), ls, false);
+                String desc = t("desc." + key);
+                float ds = Math.min(0.72f, avail / (float) Math.max(1, font.width(desc)));
+                text(g, desc, x + 25, y + 14, a(TEXT_DIM, alpha), ds, false);
             }
         }
     }
 
-    /** The foldable title of a section. */
-    private final class Header extends Row {
-        Header(String name) {
-            super(SECTION_ICONS[java.util.Arrays.asList(SECTIONS).indexOf(name)], name);
-        }
-
-        @Override
-        int h() {
-            return cfg.compactUi ? 20 : 28;
-        }
-
-        @Override
-        void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
-            boolean open = key.equals(openSection[category]);
-            boolean hov = inside(mx, my, x, y, w, h());
-            panel(g, FILL, x, y, w, h(), 7, a(open ? themed(0x55FFFFFF, accentMix(), 1f) : (hov ? 0x33FFFFFF : 0xB0141418), alpha));
-            panel(g, STROKE, x, y, w, h(), 7, a(open || hov ? 0xCCFFFFFF : 0x55FFFFFF, alpha));
-            icon(g, tex("icon_" + icon), x + 8, y + (h() - 14) / 2, 14, 0xFFFFFFFF, alpha);
-            if (cfg.compactUi) {
-                text(g, t("tab." + key), x + 29, y + (h() - 8) / 2, a(TEXT, alpha), 1f, true);
-            } else {
-                text(g, t("tab." + key), x + 29, y + 5, a(TEXT, alpha), 1f, true);
-                text(g, t("tabdesc." + key), x + 29, y + 17, a(0xFFB4B4BC, alpha), 0.75f, false);
+    /** The sky presets as a grid of cards with a preview picture each. */
+    private Row skyGrid() {
+        return new Row("moon", "skygrid") {
+            @Override
+            int h() {
+                return 3 * SKY_CARD_H + 2 * 4 + 4;
             }
-            text(g, open ? "v" : ">", x + w - 14, y + (h() - 8) / 2, a(TEXT, alpha), 1f, true);
-        }
 
-        @Override
-        boolean click(int x, int y, int w, double mx, double my) {
-            if (!inside(mx, my, x, y, w, h())) return false;
-            toggleSection(key);
-            return true;
-        }
+            @Override
+            boolean favoritable() {
+                return false;
+            }
+
+            private int cardW(int w) {
+                return (w - (SKY_COLS - 1) * 4) / SKY_COLS;
+            }
+
+            @Override
+            void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
+                int cw = cardW(w);
+                for (int i = 0; i < SKIES.length; i++) {
+                    int cx = x + (i % SKY_COLS) * (cw + 4);
+                    int cy = y + 2 + (i / SKY_COLS) * (SKY_CARD_H + 4);
+                    boolean sel = cfg.skyPreset == SKIES[i];
+                    boolean hov = inside(mx, my, cx, cy, cw, SKY_CARD_H);
+                    skyAnim[i] += ((sel ? 1f : 0f) - skyAnim[i]) * 0.22f;
+                    skyHover[i] += ((hov ? 1f : 0f) - skyHover[i]) * 0.25f;
+                    float s = skyAnim[i], hv = skyHover[i];
+                    if (s > 0.03f) blit(g, GLOW, cx - 5, cy - 5, cw + 10, SKY_CARD_H + 10, a(themed(0x66FFFFFF, accentMix(), 1f), alpha * s));
+                    panel(g, FILL, cx, cy, cw, SKY_CARD_H, 6, a(0xB0090A10, alpha));
+                    int inset = s > 0.5f ? 1 : 2;
+                    cover(g, skyTex(SKIES[i]), 192, 108, cx + inset + 1, cy + inset + 1, cw - 2 * inset - 2, SKY_CARD_H - 13 - inset, a(0xFFFFFFFF, alpha * (0.78f + 0.22f * Math.max(s, hv))));
+                    int stroke = ((int) (0x48 + 0xB6 * Math.max(s, hv * 0.7f)) << 24) | 0xFFFFFF;
+                    panel(g, STROKE, cx, cy, cw, SKY_CARD_H, 6, a(s > 0.03f ? themed(stroke, accentMix(), 1f) : stroke, alpha));
+                    String name = t("sky." + low(SKIES[i]));
+                    float ls = Math.min(0.72f, (cw - 6f) / Math.max(1, font.width(name)));
+                    text(g, name, cx + (cw - (int) (font.width(name) * ls)) / 2, cy + SKY_CARD_H - 9, a(blend(0xFFB0B0BA, TEXT, Math.max(s, hv)), alpha), ls, false);
+                    if (s > 0.3f) {
+                        int dx = cx + cw - 11, dy = cy + 4;
+                        panel(g, FILL, dx, dy, 8, 8, 4, a(0xFFF4F4F7, alpha * s));
+                        icon(g, tex("icon_check"), dx + 1, dy + 1, 6, 0xFF101014, alpha * s);
+                    }
+                }
+            }
+
+            @Override
+            boolean click(int x, int y, int w, double mx, double my) {
+                int cw = cardW(w);
+                for (int i = 0; i < SKIES.length; i++) {
+                    int cx = x + (i % SKY_COLS) * (cw + 4);
+                    int cy = y + 2 + (i / SKY_COLS) * (SKY_CARD_H + 4);
+                    if (inside(mx, my, cx, cy, cw, SKY_CARD_H)) {
+                        cfg.skyPreset = SKIES[i];
+                        if (SKIES[i] == VisualsConfig.SkyPreset.AURORA) cfg.auroraSky = true;
+                        if (SKIES[i] == VisualsConfig.SkyPreset.GALAXY || SKIES[i] == VisualsConfig.SkyPreset.METEOR) cfg.skyStars = true;
+                        return true;
+                    }
+                }
+                return false;
+            }
+        };
     }
 
     private Row toggle(String icon, String key, BooleanSupplier get, Consumer<Boolean> set) {
@@ -1112,16 +1716,22 @@ public class WinVisualsScreen extends Screen {
             float anim = get.getAsBoolean() ? 1f : 0f;
 
             @Override
+            int controlW(int w) {
+                return 36;
+            }
+
+            @Override
             void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
                 boolean hov = inside(mx, my, x, y, w, h());
                 base(g, x, y, w, hov, alpha);
                 anim += ((get.getAsBoolean() ? 1f : 0f) - anim) * 0.3f;
-                int sw = 26, sh = 12;
+                int sw = 28, sh = 13;
                 int sx = x + w - sw - 8, sy = y + (h() - sh) / 2;
-                panel(g, FILL, sx, sy, sw, sh, 6, a(blend(0xFF2B2B30, 0xFF000000 | themeColor(0x7C7C84), anim), alpha));
-                panel(g, STROKE, sx, sy, sw, sh, 6, a(0x55FFFFFF, alpha));
+                if (anim > 0.05f) blit(g, GLOW, sx - 5, sy - 5, sw + 10, sh + 10, a(0x30FFFFFF, alpha * anim));
+                panel(g, FILL, sx, sy, sw, sh, 6, a(blend(0xFF23232A, 0xFF000000 | themeColor(0xD6D9E4), anim), alpha));
+                panel(g, STROKE, sx, sy, sw, sh, 6, a(0x66FFFFFF, alpha));
                 int kx = sx + 1 + (int) ((sw - sh) * anim);
-                panel(g, FILL, kx, sy + 1, sh - 2, sh - 2, 5, a(0xFFF4F4F7, alpha));
+                panel(g, FILL, kx, sy + 1, sh - 2, sh - 2, 5, a(blend(0xFFB9BAC4, 0xFFFFFFFF, anim), alpha));
             }
 
             @Override
@@ -1137,8 +1747,13 @@ public class WinVisualsScreen extends Screen {
     private Row slider(String icon, String key, float min, float max, float step, Supplier<Float> get,
                        Consumer<Float> set, Fmt fmt) {
         return new Row(icon, key) {
+            @Override
+            int controlW(int w) {
+                return (int) (w * 0.5f);
+            }
+
             int trackX(int x, int w) {
-                return x + (int) (w * 0.46f);
+                return x + (int) (w * 0.5f);
             }
 
             int trackW(int x, int w) {
@@ -1159,7 +1774,7 @@ public class WinVisualsScreen extends Screen {
                 int tx = trackX(x, w);
                 int tw = trackW(x, w);
                 int ty = y + h() / 2 - 2;
-                panel(g, FILL, tx, ty, tw, 4, 2, a(0xFF2A2A30, alpha));
+                panel(g, FILL, tx, ty, tw, 4, 2, a(0xFF26262D, alpha));
                 float p = Math.max(0f, Math.min(1f, (v - min) / (max - min)));
                 int fw = Math.max(4, (int) (tw * p));
                 for (int i = 0; i < fw; i++) {
@@ -1167,6 +1782,7 @@ public class WinVisualsScreen extends Screen {
                     int c = blend(0xFFEDEDF2, gradient(k), 0.30f);
                     g.fill(tx + i, ty + 1, tx + i + 1, ty + 3, a(c, alpha));
                 }
+                blit(g, GLOW, tx + fw - 8, ty - 6, 16, 16, a(0x40FFFFFF, alpha * (0.5f + 0.5f * hoverAnim)));
                 panel(g, FILL, tx + fw - 4, ty - 2, 8, 8, 4, a(0xFFFFFFFF, alpha));
             }
 
@@ -1197,6 +1813,11 @@ public class WinVisualsScreen extends Screen {
     private Row action(String icon, String key, String label, Runnable run) {
         return new Row(icon, key) {
             @Override
+            int controlW(int w) {
+                return font.width(label) + 22;
+            }
+
+            @Override
             void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
                 boolean hov = inside(mx, my, x, y, w, h());
                 base(g, x, y, w, hov, alpha);
@@ -1204,8 +1825,8 @@ public class WinVisualsScreen extends Screen {
                 int bx = x + w - bw - 6;
                 int by = y + (h() - 14) / 2;
                 boolean hovB = inside(mx, my, bx, by, bw, 14);
-                panel(g, FILL, bx, by, bw, 14, 6, a(hovB ? 0x44FFFFFF : 0x80000000, alpha));
-                panel(g, STROKE, bx, by, bw, 14, 6, a(hovB ? 0xCCFFFFFF : 0x66FFFFFF, alpha));
+                panel(g, FILL, bx, by, bw, 14, 7, a(hovB ? 0x50FFFFFF : 0x88000000, alpha));
+                panel(g, STROKE, bx, by, bw, 14, 7, a(hovB ? 0xEEFFFFFF : 0x77FFFFFF, alpha));
                 text(g, label, bx + 8, by + 3, a(TEXT, alpha), 1f, false);
             }
 
@@ -1222,6 +1843,11 @@ public class WinVisualsScreen extends Screen {
     private Row info(String icon, String key, String value) {
         return new Row(icon, key) {
             @Override
+            int controlW(int w) {
+                return (int) (font.width(value) * 0.75f) + 10;
+            }
+
+            @Override
             void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
                 base(g, x, y, w, false, alpha);
                 text(g, value, x + w - 8 - (int) (font.width(value) * 0.75f), y + (h() - 6) / 2,
@@ -1235,39 +1861,52 @@ public class WinVisualsScreen extends Screen {
         };
     }
 
-    /** A value picked with two large arrow buttons: previous and next. */
+    /** A value picked from a drop-down list. */
     private <E extends Enum<E>> Row choice(String icon, String key, E[] all, Supplier<E> get, Consumer<E> set, String prefix) {
         return new Row(icon, key) {
-            private static final int BOX = 112;
-            private static final int ARROW = 18;
+            @Override
+            int controlW(int w) {
+                return boxW(w) + 6;
+            }
+
+            private int boxW(int w) {
+                return Math.max(74, Math.min(108, w * 42 / 100));
+            }
 
             @Override
             void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
                 boolean hov = inside(mx, my, x, y, w, h());
                 base(g, x, y, w, hov, alpha);
-                int bx = x + w - BOX - 6;
+                int cw = boxW(w);
+                int bx = x + w - cw - 6;
                 int by = y + (h() - 14) / 2;
-                arrow(g, bx, by, "<", inside(mx, my, bx, y, ARROW, h()), alpha);
-                arrow(g, bx + BOX - ARROW, by, ">", inside(mx, my, bx + BOX - ARROW, y, ARROW, h()), alpha);
+                boolean open = dropdown != null && dropdown.owner == this;
+                boolean hovB = inside(mx, my, bx, by, cw, 14);
+                panel(g, FILL, bx, by, cw, 14, 7, a(open || hovB ? 0x50FFFFFF : 0x99000000, alpha));
+                panel(g, STROKE, bx, by, cw, 14, 7, a(open || hovB ? 0xEEFFFFFF : 0x77FFFFFF, alpha));
                 String label = t(prefix + "." + low(get.get()));
-                float ls = Math.min(1f, (BOX - ARROW * 2 - 4f) / Math.max(1, font.width(label)));
-                text(g, label, bx + (BOX - (int) (font.width(label) * ls)) / 2, y + (h() - 8) / 2, a(TEXT, alpha), ls, false);
-            }
-
-            private void arrow(GuiGraphics g, int x, int y, String s, boolean hov, float alpha) {
-                panel(g, FILL, x, y, ARROW, 14, 6, a(hov ? 0x44FFFFFF : 0x80000000, alpha));
-                panel(g, STROKE, x, y, ARROW, 14, 6, a(hov ? 0xCCFFFFFF : 0x66FFFFFF, alpha));
-                text(g, s, x + (ARROW - font.width(s)) / 2, y + 3, a(TEXT, alpha), 1f, false);
+                float ls = Math.min(1f, (cw - 22f) / Math.max(1, font.width(label)));
+                text(g, label, bx + 7, by + 7 - (int) (4 * ls), a(TEXT, alpha), ls, false);
+                int ax = bx + cw - 12, ay = by + 5;
+                int tc = a(TEXT, alpha);
+                g.fill(ax, ay, ax + 7, ay + 1, tc);
+                g.fill(ax + 1, ay + 1, ax + 6, ay + 2, tc);
+                g.fill(ax + 2, ay + 2, ax + 5, ay + 3, tc);
+                g.fill(ax + 3, ay + 3, ax + 4, ay + 4, tc);
             }
 
             @Override
             boolean click(int x, int y, int w, double mx, double my) {
-                int bx = x + w - BOX - 6;
-                if (!inside(mx, my, bx, y, BOX, h())) return false;
-                int step = mx < bx + ARROW ? all.length - 1 : 1;
-                set.accept(all[(get.get().ordinal() + step) % all.length]);
-                cfg.save();
-                buildTab();
+                int cw = boxW(w);
+                int bx = x + w - cw - 6;
+                if (!inside(mx, my, bx - 2, y, cw + 4, h())) return false;
+                String[] labels = new String[all.length];
+                for (int i = 0; i < all.length; i++) labels[i] = t(prefix + "." + low(all[i]));
+                openDropdown(this, bx, y + (h() - 14) / 2, cw, labels, get.get().ordinal(), i -> {
+                    set.accept(all[i]);
+                    cfg.save();
+                    buildTab();
+                });
                 return true;
             }
         };
@@ -1275,34 +1914,35 @@ public class WinVisualsScreen extends Screen {
 
     private Row swatches(String key, Supplier<String> get, Consumer<String> set) {
         return new Row("palette", key) {
-            private static final int SIZE = 12;
+            private static final int SIZE = 11;
 
             private int startX(int x) {
-                return x + 82;
+                return x + 76;
             }
 
             private int gap(int w) {
-                return (w - 82 - 8 - 36 - PRESETS.length * SIZE) / (PRESETS.length - 1);
+                return Math.max(1, (w - 76 - 8 - 36 - PRESETS.length * SIZE) / (PRESETS.length - 1));
             }
 
             @Override
             void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
-                panel(g, FILL, x, y, w, h(), 6, a(ROW, alpha));
-                panel(g, STROKE, x, y, w, h(), 6, a(BORDER, alpha));
+                hoverAnim += ((inside(mx, my, x, y, w, h()) ? 1f : 0f) - hoverAnim) * 0.25f;
+                panel(g, FILL, x, y, w, h(), 7, a(themed(((int) (0x96 + 0x34 * hoverAnim) << 24) | 0x12131A, 0.12f, 1f), alpha));
+                panel(g, STROKE, x, y, w, h(), 7, a(((int) (0x40 + 0x6A * hoverAnim) << 24) | 0xFFFFFF, alpha));
                 icon(g, tex("icon_palette"), x + 7, y + (h() - 12) / 2, 12, 0xFFE6E6EA, alpha);
                 if (cfg.favorites.contains(id)) icon(g, tex("icon_star"), x + 2, y + 2, 7, 0xFFFFD54A, alpha);
                 String label = t("opt." + key);
-                float ls = Math.min(1f, 52f / Math.max(1, font.width(label)));
-                text(g, label, x + 25, y + (h() - 8) / 2, a(TEXT, alpha), ls, false);
+                float ls = Math.min(1f, 46f / Math.max(1, font.width(label)));
+                text(g, label, x + 25, y + (h() - (int) (8 * ls)) / 2, a(TEXT, alpha), ls, false);
                 int current = VisualsConfig.hex(get.get(), -1);
                 for (int i = 0; i < PRESETS.length; i++) {
                     int sx = startX(x) + i * (SIZE + gap(w)), sy = y + (h() - SIZE) / 2;
-                    if (current == PRESETS[i]) panel(g, STROKE, sx - 2, sy - 2, 16, 16, 8, a(0xFFFFFFFF, alpha));
-                    panel(g, FILL, sx, sy, SIZE, SIZE, 6, a(0xFF000000 | PRESETS[i], alpha));
+                    if (current == PRESETS[i]) panel(g, STROKE, sx - 2, sy - 2, SIZE + 4, SIZE + 4, 7, a(0xFFFFFFFF, alpha));
+                    panel(g, FILL, sx, sy, SIZE, SIZE, 5, a(0xFF000000 | PRESETS[i], alpha));
                 }
                 int bx = x + w - 36, by = y + (h() - 14) / 2;
-                panel(g, FILL, bx, by, 30, 14, 6, a(0xFF000000 | Math.max(0, current), alpha));
-                panel(g, STROKE, bx, by, 30, 14, 6, a(0xFFFFFFFF, alpha));
+                panel(g, FILL, bx, by, 30, 14, 7, a(0xFF000000 | Math.max(0, current), alpha));
+                panel(g, STROKE, bx, by, 30, 14, 7, a(0xFFFFFFFF, alpha));
                 text(g, "...", bx + 11, by + 1, a(current > 0x909090 ? 0xFF101014 : TEXT, alpha), 1f, false);
             }
 
@@ -1324,6 +1964,13 @@ public class WinVisualsScreen extends Screen {
                 return false;
             }
         };
+    }
+
+    private static final int SKY_CARD_H = 44;
+
+    private static String modVersion() {
+        return FabricLoader.getInstance().getModContainer("winvisuals")
+            .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("1.0");
     }
 
     // ---------------------------------------------------------------- drawing helpers

@@ -64,7 +64,7 @@ public final class AuroraSkyRenderer {
         boolean aurora = cfg.auroraSky && PerfGovernor.auroraAllowed();
         boolean nebula = cfg.skyNebula && PerfGovernor.nebulaAllowed();
         PARAMS.set(time, aurora ? intensity : 0f, nebula ? intensity : 0f, cfg.skyStars ? 1f : 0f);
-        EXTRA.set(cfg.skyFog ? 1f : 0f, starAngle, 1f);
+        EXTRA.set(cfg.skyFog ? 1f : 0f, starAngle, (float) cfg.skyPreset.ordinal());
 
         MODEL_VIEW.set(RenderSystem.getModelViewMatrix()).mul(pose);
         GpuBufferSlice transforms = RenderSystem.getDynamicUniforms()

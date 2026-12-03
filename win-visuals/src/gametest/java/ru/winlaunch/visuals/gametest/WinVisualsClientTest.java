@@ -49,7 +49,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         context.waitTicks(10);
         shot(context, "wv_cat_combat");
         double[] p = context.computeOnClient(client -> {
-            double[] c = ((WinVisualsScreen) client.screen).headerCentre(2);
+            double[] c = ((WinVisualsScreen) client.screen).tabCentre(2);
             double k = client.getWindow().getGuiScale();
             return new double[] {c[0] * k, c[1] * k};
         });
@@ -590,6 +590,23 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             world.getServer().runCommand("tp @p ~ ~ ~ 20 -12");
             context.waitTicks(10);
             shot(context, "wv_sky_horizon");
+
+            // Every sky preset, looked at from a direction where its main feature is in view.
+            for (VisualsConfig.SkyPreset preset : VisualsConfig.SkyPreset.values()) {
+                cfg.skyPreset = preset;
+                String view = switch (preset) {
+                    case BLOOD, FULLMOON, ECLIPSE -> "212 -30";
+                    case BLACKHOLE -> "209 -22";
+                    case ANCIENT -> "148 -19";
+                    default -> "20 -40";
+                };
+                world.getServer().runCommand("tp @p ~ ~ ~ " + view);
+                context.waitTicks(8);
+                shot(context, "wv_skyp_" + preset.name().toLowerCase());
+            }
+            cfg.skyPreset = VisualsConfig.SkyPreset.COSMIC;
+            world.getServer().runCommand("tp @p ~ ~ ~ 20 -12");
+            context.waitTicks(4);
 
             // Right Shift must open the menu.
             context.getInput().pressKey(WinVisuals.openKey());
