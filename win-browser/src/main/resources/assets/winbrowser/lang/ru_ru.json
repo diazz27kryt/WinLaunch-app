@@ -1,0 +1,7 @@
+{
+  "key.winbrowser.open": "Открыть браузер",
+  "key.category.winbrowser.main": "Win Browser",
+  "winbrowser.title": "Браузер",
+  "winbrowser.unavailable": "Браузер работает только в WinLaunch на Android.",
+  "winbrowser.url": "Адрес или поиск"
+}

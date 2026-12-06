@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "winbrowser",
+  "version": "${version}",
+  "name": "Win Browser",
+  "description": "In-game web browser for WinLaunch on Android. Press B to open. The page is rendered by the phone's WebView.",
+  "authors": ["WinLaunch"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["ru.winlaunch.browser.WinBrowser"] },
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }
+}
