@@ -7,6 +7,7 @@
 #include <jni.h>
 #include <pthread.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -29,6 +30,8 @@ static JavaVM *dalvik_vm;
 static jobject application;
 static jclass bridge_class;
 static int bridge_ready;
+static char diag[300] = "not initialised";
+#define DIAG(...) snprintf(diag, sizeof(diag), __VA_ARGS__)
 static jmethodID m_create, m_load, m_resize, m_frame, m_touch, m_scroll, m_key, m_back, m_forward, m_reload, m_status, m_destroy;
 
 static JNIEnv *attach_dalvik(void) {
@@ -43,17 +46,17 @@ static int setup_bridge(JNIEnv *env) {
     jmethodID get_loader = app_class == NULL ? NULL
             : (*env)->GetMethodID(env, app_class, "getClassLoader", "()Ljava/lang/ClassLoader;");
     if (app_class != NULL) (*env)->DeleteLocalRef(env, app_class);
-    if (get_loader == NULL || (*env)->ExceptionCheck(env)) goto fail;
+    if (get_loader == NULL || (*env)->ExceptionCheck(env)) { DIAG("Application.getClassLoader not found"); goto fail; }
     jobject loader = (*env)->CallObjectMethod(env, application, get_loader);
     jclass loader_class = loader == NULL ? NULL : (*env)->GetObjectClass(env, loader);
     jmethodID load_class = loader_class == NULL ? NULL
             : (*env)->GetMethodID(env, loader_class, "loadClass", "(Ljava/lang/String;)Ljava/lang/Class;");
     if (loader_class != NULL) (*env)->DeleteLocalRef(env, loader_class);
-    if (load_class == NULL || (*env)->ExceptionCheck(env)) goto fail;
+    if (load_class == NULL || (*env)->ExceptionCheck(env)) { DIAG("ClassLoader.loadClass not found"); goto fail; }
     jstring name = (*env)->NewStringUTF(env, BRIDGE_CLASS);
     jclass cls = name == NULL ? NULL : (jclass) (*env)->CallObjectMethod(env, loader, load_class, name);
     if (name != NULL) (*env)->DeleteLocalRef(env, name);
-    if (cls == NULL || (*env)->ExceptionCheck(env)) goto fail;
+    if (cls == NULL || (*env)->ExceptionCheck(env)) { DIAG("class %s not found by app class loader (removed by R8?)", BRIDGE_CLASS); goto fail; }
     bridge_class = (*env)->NewGlobalRef(env, cls);
     (*env)->DeleteLocalRef(env, cls);
     m_create = (*env)->GetStaticMethodID(env, bridge_class, "create", "(IIILjava/nio/ByteBuffer;[B)Z");
@@ -68,7 +71,10 @@ static int setup_bridge(JNIEnv *env) {
     m_reload = (*env)->GetStaticMethodID(env, bridge_class, "reload", "(I)V");
     m_status = (*env)->GetStaticMethodID(env, bridge_class, "status", "(I)[B");
     m_destroy = (*env)->GetStaticMethodID(env, bridge_class, "destroy", "(I)V");
-    if ((*env)->ExceptionCheck(env)) goto fail;
+    if ((*env)->ExceptionCheck(env)) { DIAG("method lookup raised an exception"); goto fail; }
+    DIAG("a WebBridge method has no matching static signature (create=%d load=%d resize=%d frame=%d touch=%d scroll=%d key=%d back=%d fwd=%d reload=%d status=%d destroy=%d)", m_create!=0, m_load!=0, m_resize!=0, m_frame!=0, m_touch!=0, m_scroll!=0, m_key!=0, m_back!=0, m_forward!=0, m_reload!=0, m_status!=0, m_destroy!=0);
+    if (m_create && m_load && m_resize && m_frame && m_touch && m_scroll && m_key && m_back && m_forward && m_reload && m_status && m_destroy) { DIAG("ok"); return 1; }
+    return 0;
     return m_create && m_load && m_resize && m_frame && m_touch && m_scroll && m_key && m_back && m_forward
         && m_reload && m_status && m_destroy;
 fail:
@@ -84,11 +90,12 @@ static int ensure_bridge(void) {
         const char *app_env = getenv("DALVIK_APPLICATION");
         if (vm_env == NULL || app_env == NULL) {
             LOGW("DALVIK_JAVAVM or DALVIK_APPLICATION not set");
+            DIAG("env not set: DALVIK_JAVAVM=%s DALVIK_APPLICATION=%s", vm_env ? "set" : "missing", app_env ? "set" : "missing");
         } else {
             dalvik_vm = (JavaVM *) (uintptr_t) strtoull(vm_env, NULL, 10);
             application = (jobject) (uintptr_t) strtoull(app_env, NULL, 16);
             JNIEnv *env = dalvik_vm == NULL || application == NULL ? NULL : attach_dalvik();
-            if (env == NULL) LOGW("Failed to attach Dalvik VM");
+            if (env == NULL) { LOGW("Failed to attach Dalvik VM"); DIAG("could not attach to the Android VM (vm=%p app=%p)", (void *) dalvik_vm, (void *) application); }
             else if (setup_bridge(env)) bridge_ready = 1;
             else LOGW("Failed to set up bridge class %s", BRIDGE_CLASS);
         }
@@ -113,6 +120,11 @@ static jbyteArray to_bytes(JNIEnv *env, const char *s) {
 }
 
 /* ---- natives for ru.winlaunch.browser.WinBrowserNative (run in the game JVM) ---- */
+
+JNIEXPORT jbyteArray JNICALL Java_ru_winlaunch_browser_WinBrowserNative_diag(JNIEnv *env, jclass cls) {
+    (void) cls;
+    return to_bytes(env, diag);
+}
 
 JNIEXPORT jboolean JNICALL Java_ru_winlaunch_browser_WinBrowserNative_init(JNIEnv *env, jclass cls) {
     return ensure_bridge() ? JNI_TRUE : JNI_FALSE;

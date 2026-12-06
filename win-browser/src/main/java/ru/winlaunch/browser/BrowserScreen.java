@@ -182,7 +182,14 @@ public final class BrowserScreen extends Screen {
         g.fill(0, 0, width, BAR, 0xFF1B1B1B);
         g.fill(0, BAR, width, height, 0xFF101010);
         if (!available || pageId < 0) {
-            g.drawCenteredString(font, Component.translatable("winbrowser.unavailable"), width / 2, height / 2, 0xFFFFFFFF);
+            g.drawCenteredString(font, Component.translatable("winbrowser.unavailable"), width / 2, height / 2 - 12, 0xFFFFFFFF);
+            String why = !available ? WinBrowserNative.error : "could not create the page (create returned -1)";
+            int maxW = Math.max(80, width - 20);
+            int ty = height / 2 + 2;
+            for (net.minecraft.util.FormattedCharSequence line : font.split(Component.literal(why), maxW)) {
+                g.drawCenteredString(font, line, width / 2, ty, 0xFFFF8080);
+                ty += 10;
+            }
         } else {
             uploadFrame();
             if (lastFrame >= 0) {

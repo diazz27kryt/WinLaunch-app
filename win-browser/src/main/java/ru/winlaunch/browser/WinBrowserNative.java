@@ -11,6 +11,9 @@ import java.nio.charset.StandardCharsets;
 public final class WinBrowserNative {
     private static boolean loaded;
 
+    /** Why the bridge is not available, empty when it is. Shown on the browser screen. */
+    public static volatile String error = "";
+
     private WinBrowserNative() {}
 
     /** True when the native bridge loaded and the launcher answered. */
@@ -21,7 +24,14 @@ public final class WinBrowserNative {
                 if (dir != null) System.load(new File(dir, "libwvbrowser.so").getAbsolutePath());
                 else System.loadLibrary("wvbrowser");
                 loaded = init();
+                if (!loaded) {
+                    error = "bridge init failed: " + new String(diag(), StandardCharsets.UTF_8);
+                    System.out.println("[WinBrowser] " + error);
+                } else {
+                    error = "";
+                }
             } catch (Throwable t) {
+                error = "native library: " + t;
                 System.out.println("[WinBrowser] native bridge unavailable: " + t);
                 return false;
             }
@@ -30,6 +40,8 @@ public final class WinBrowserNative {
     }
 
     static native boolean init();
+
+    static native byte[] diag();
 
     static native int create(int w, int h, byte[] url);
 
