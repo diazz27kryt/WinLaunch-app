@@ -1,0 +1,8 @@
+option.SHADOWS=Shadows
+option.SHADOW_SOFT=Soft shadows
+option.shadowMapResolution=Shadow quality
+option.shadowDistance=Shadow distance
+option.SATURATION=Colour saturation
+profile.performance=Performance
+profile.default=Default
+profile.quality=Quality

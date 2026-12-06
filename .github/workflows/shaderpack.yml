@@ -1,0 +1,19 @@
+name: Check shader pack
+on:
+  push:
+    paths: ['shaderpack/**', '.github/workflows/shaderpack.yml']
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq glslang-tools
+      - name: Compile every shader (GLSL 120 syntax and types)
+        run: |
+          fail=0
+          for f in shaderpack/*/shaders/*.vsh shaderpack/*/shaders/*.fsh; do
+            case "$f" in *.vsh) st=vert;; *) st=frag;; esac
+            if out=$(glslangValidator -S $st "$f" 2>&1); then echo "OK   $f"; else echo "FAIL $f"; echo "$out"; fail=1; fi
+          done
+          exit $fail
