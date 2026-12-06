@@ -95,6 +95,7 @@ import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.bridge.CURSOR_DISABLED
 import com.movtery.zalithlauncher.bridge.FliteTts
+import com.movtery.zalithlauncher.bridge.WebBridge
 import com.movtery.zalithlauncher.bridge.LoggerBridge
 import com.movtery.zalithlauncher.bridge.ZLBridge
 import com.movtery.zalithlauncher.bridge.ZLBridgeStates
@@ -485,6 +486,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        WebBridge.setHost(this)
         super.onCreate(savedInstanceState)
 
         //初始化物理鼠标连接检查器
@@ -903,6 +905,7 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener {
         vmViewModel.currentLayout?.session?.handler?.onDestroy()
         SdlBridge.reset()
         FliteTts.shutdown()
+        WebBridge.shutdown()
         super.onDestroy()
     }
 

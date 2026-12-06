@@ -153,6 +153,14 @@ LOCAL_SRC_FILES := \
 include $(BUILD_SHARED_LIBRARY)
 
 
+LOCAL_PATH := $(HERE_PATH)/wvbrowser
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := wvbrowser
+LOCAL_SRC_FILES := wvbrowser.c
+LOCAL_LDLIBS := -llog
+include $(BUILD_SHARED_LIBRARY)
+
 LOCAL_PATH := $(HERE_PATH)/flite
 
 include $(CLEAR_VARS)

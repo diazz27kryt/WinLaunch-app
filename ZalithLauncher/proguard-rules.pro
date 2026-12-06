@@ -59,3 +59,5 @@
 
 # SoraEditor language-textmate
 -keep class org.jcodings.** { *; }
+# In-game browser: called by name from libwvbrowser.so
+-keep class com.movtery.zalithlauncher.bridge.WebBridge { *; }
