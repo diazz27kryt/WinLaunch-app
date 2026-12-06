@@ -67,12 +67,12 @@ public class WinVisualsScreen extends Screen {
 
     /** Setting groups. They are the tabs inside the five main sections. */
     private static final String[] SECTIONS = {
-        "sky", "visuals", "shaders", "hits", "kill", "totem", "target", "particles", "trails", "cosmetics",
-        "hud", "crosshair", "stretch", "interface", "performance", "settings"
+        "sky", "visuals", "hits", "kill", "totem", "target", "particles", "trails", "cosmetics",
+        "hud", "crosshair", "stretch", "interface", "performance", "settings", "shaders"
     };
     private static final String[] SECTION_ICONS = {
-        "moon", "sparkle", "sparkle", "burst", "star", "burst", "ring", "particles", "spiral", "cube",
-        "grid", "ring", "expand", "monitor", "bolt", "gear"
+        "moon", "sparkle", "burst", "star", "burst", "ring", "particles", "spiral", "cube",
+        "grid", "ring", "expand", "monitor", "bolt", "gear", "sparkle"
     };
     private static final String[] CATEGORIES = {"world", "combat", "style", "screen", "system"};
     private static final String[] CATEGORY_ICONS = {"moon", "burst", "sparkle", "monitor", "gear"};
