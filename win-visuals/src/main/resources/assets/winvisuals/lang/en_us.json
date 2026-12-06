@@ -505,5 +505,17 @@
   "winvisuals.gui.freelookmode.hold": "Hold",
   "winvisuals.gui.freelookmode.toggle": "Toggle",
   "winvisuals.gui.opt.freelookthird": "Third-person view",
-  "winvisuals.gui.desc.freelookthird": "Switch to third person while freelook is on"
+  "winvisuals.gui.desc.freelookthird": "Switch to third person while freelook is on",
+  "winvisuals.gui.tab.shaders": "Shaders",
+  "winvisuals.gui.tabdesc.shaders": "Colour grading and glow",
+  "winvisuals.gui.opt.shaderpreset": "Shader",
+  "winvisuals.gui.desc.shaderpreset": "Effect over the world, HUD stays. Dark areas are not brightened",
+  "winvisuals.gui.shader.off": "Off",
+  "winvisuals.gui.shader.vivid": "Vivid",
+  "winvisuals.gui.shader.cinema": "Cinema",
+  "winvisuals.gui.shader.glow": "Glow",
+  "winvisuals.gui.shader.warm": "Sunset",
+  "winvisuals.gui.shader.cold": "Ice",
+  "winvisuals.gui.shader.crisp": "Crisp",
+  "winvisuals.gui.shader.noir": "Noir"
 }

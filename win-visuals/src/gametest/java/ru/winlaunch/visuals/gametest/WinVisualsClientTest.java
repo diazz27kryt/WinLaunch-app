@@ -238,6 +238,25 @@ public class WinVisualsClientTest implements FabricClientGameTest {
     }
 
     /** Crosshair, block outline, totem effects (including a real totem pop), hit sounds and new cosmetics. */
+    private static void checkShaders(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
+        world.getServer().runCommand("time set noon");
+        world.getServer().runCommand("tp @p ~ ~ ~ 0 20");
+        context.waitTicks(20);
+        for (VisualsConfig.ShaderPreset preset : VisualsConfig.ShaderPreset.values()) {
+            cfg.shader = preset;
+            context.waitTicks(4);
+            if (preset != VisualsConfig.ShaderPreset.OFF) {
+                boolean[] loaded = {false};
+                context.runOnClient(client -> loaded[0] = client.getShaderManager().getPostChain(
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("winvisuals", "grade_" + preset.name().toLowerCase()),
+                    net.minecraft.client.renderer.LevelTargetBundle.MAIN_TARGETS) != null);
+                check("shader-chain-" + preset, loaded[0]);
+            }
+            shot(context, "wv_shader_" + preset.name().toLowerCase());
+        }
+        cfg.shader = VisualsConfig.ShaderPreset.OFF;
+    }
+
     private static void checkNewVisuals(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
         world.getServer().runCommand("time set noon");
         world.getServer().runCommand("tp @p ~ ~ ~ 0 55");
@@ -697,6 +716,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             checkHuds(context, world, cfg);
             checkMenuExtras(context, cfg);
             checkNewVisuals(context, world, cfg);
+            checkShaders(context, world, cfg);
             checkCosmeticUpdate(context, world, cfg);
             checkKillSelection(context, cfg);
             checkStretch(context, cfg);

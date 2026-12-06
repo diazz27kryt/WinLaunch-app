@@ -505,5 +505,17 @@
   "winvisuals.gui.freelookmode.hold": "Удерживать",
   "winvisuals.gui.freelookmode.toggle": "Переключать",
   "winvisuals.gui.opt.freelookthird": "Вид от 3 лица",
-  "winvisuals.gui.desc.freelookthird": "Включать третье лицо на время фрилука"
+  "winvisuals.gui.desc.freelookthird": "Включать третье лицо на время фрилука",
+  "winvisuals.gui.tab.shaders": "Шейдеры",
+  "winvisuals.gui.tabdesc.shaders": "Цветокор и свечение мира",
+  "winvisuals.gui.opt.shaderpreset": "Шейдер",
+  "winvisuals.gui.desc.shaderpreset": "Эффект поверх мира, HUD не меняется. Тёмные места не осветляются",
+  "winvisuals.gui.shader.off": "Выкл",
+  "winvisuals.gui.shader.vivid": "Яркий",
+  "winvisuals.gui.shader.cinema": "Кино",
+  "winvisuals.gui.shader.glow": "Свечение",
+  "winvisuals.gui.shader.warm": "Закат",
+  "winvisuals.gui.shader.cold": "Лёд",
+  "winvisuals.gui.shader.crisp": "Чёткий",
+  "winvisuals.gui.shader.noir": "Нуар"
 }

@@ -60,6 +60,11 @@ public class VisualsConfig {
 
     public Stretch stretch = Stretch.OFF;
 
+    /** Colour grading over the finished world picture; each value is a post-effect chain winvisuals:grade_<name>. */
+    public enum ShaderPreset { OFF, VIVID, CINEMA, GLOW, WARM, COLD, CRISP, NOIR }
+
+    public ShaderPreset shader = ShaderPreset.OFF;
+
     /** Where one HUD panel was moved to (offset from its normal place) and how it looks. */
     public static class HudLayout {
         public float x = 0f;
@@ -148,6 +153,7 @@ public class VisualsConfig {
         if (freeLookMode == null) freeLookMode = FreeLookMode.HOLD;
         if (skyPreset == null) skyPreset = SkyPreset.COSMIC;
         if (stretch == null) stretch = Stretch.OFF;
+        if (shader == null) shader = ShaderPreset.OFF;
         if (capeDesign == null) capeDesign = CapeDesign.WINVISUALS;
         if (hatStyle == null) hatStyle = HatStyle.CONE;
         if (glasses == null) glasses = GlassesStyle.OFF;

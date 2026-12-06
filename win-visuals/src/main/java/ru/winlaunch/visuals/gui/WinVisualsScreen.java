@@ -67,17 +67,17 @@ public class WinVisualsScreen extends Screen {
 
     /** Setting groups. They are the tabs inside the five main sections. */
     private static final String[] SECTIONS = {
-        "sky", "visuals", "hits", "kill", "totem", "target", "particles", "trails", "cosmetics",
+        "sky", "visuals", "shaders", "hits", "kill", "totem", "target", "particles", "trails", "cosmetics",
         "hud", "crosshair", "stretch", "interface", "performance", "settings"
     };
     private static final String[] SECTION_ICONS = {
-        "moon", "sparkle", "burst", "star", "burst", "ring", "particles", "spiral", "cube",
+        "moon", "sparkle", "sparkle", "burst", "star", "burst", "ring", "particles", "spiral", "cube",
         "grid", "ring", "expand", "monitor", "bolt", "gear"
     };
     private static final String[] CATEGORIES = {"world", "combat", "style", "screen", "system"};
     private static final String[] CATEGORY_ICONS = {"moon", "burst", "sparkle", "monitor", "gear"};
     private static final String[][] CONTENTS = {
-        {"sky", "visuals"},
+        {"sky", "visuals", "shaders"},
         {"kill", "hits", "totem", "target"},
         {"cosmetics", "particles", "trails"},
         {"hud", "crosshair", "stretch", "interface"},
@@ -807,6 +807,10 @@ public class WinVisualsScreen extends Screen {
             String r = t("stretch." + low(cfg.stretch));
             text(g, r, x + (w - font.width(r)) / 2, y + 6, a(TEXT, alpha), 1f, true);
         }
+        if ("shaders".equals(sec) && cfg.shader != VisualsConfig.ShaderPreset.OFF) {
+            String r = t("shader." + low(cfg.shader));
+            text(g, r, x + (w - font.width(r)) / 2, y + 6, a(TEXT, alpha), 1f, true);
+        }
         String name = t("tab." + sec);
         float ls = Math.min(1f, (w - 8f) / Math.max(1, font.width(name)));
         text(g, name, x + (w - (int) (font.width(name) * ls)) / 2, y + h - 10, a(TEXT_DIM, alpha), ls, false);
@@ -1449,6 +1453,7 @@ public class WinVisualsScreen extends Screen {
                     rows.add(swatches("crosscolor", () -> cfg.crosshairColor, v -> cfg.crosshairColor = v));
                 }
             }
+            case "shaders" -> rows.add(choice("sparkle", "shaderpreset", VisualsConfig.ShaderPreset.values(), () -> cfg.shader, v -> cfg.shader = v, "shader"));
             case "stretch" -> rows.add(choice("expand", "stretchratio", VisualsConfig.Stretch.values(), () -> cfg.stretch, v -> cfg.stretch = v, "stretch"));
             case "particles" -> {
                 rows.add(choice("palette", "mode", ColorMode.values(), () -> cfg.colorMode, v -> cfg.colorMode = v, "mode"));
