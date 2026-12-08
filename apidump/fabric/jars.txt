@@ -1,4 +1,7 @@
 /home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-rendering-v1/16.2.10+0290ad933e/2485bb9579abaada1f556258b823dd9fbb1e3b05/fabric-rendering-v1-16.2.10+0290ad933e.jar
 /home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-key-binding-api-v1/1.1.7+4fc5413f3e/e3085cba5258bcbee165350caadd1c9a400e5724/fabric-key-binding-api-v1-1.1.7+4fc5413f3e.jar
+/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-data-attachment-api-v1/1.8.48+eed0806f3e/7f5d4994c7399edae3e23b48eed50f57c580792a/fabric-data-attachment-api-v1-1.8.48+eed0806f3e.jar
 /home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-lifecycle-events-v1/2.6.15+4ebb5c083e/40e1f2b9098d25b11eeca625289119f8864ed2b3/fabric-lifecycle-events-v1-2.6.15+4ebb5c083e.jar
 /home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-events-interaction-v0/4.1.1+3b89ecf63e/31ed7cda05cdc28ca23fc7d2bac120fda92e0c85/fabric-events-interaction-v0-4.1.1+3b89ecf63e.jar
+/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-networking-api-v1/5.1.6+6b6d71a53e/f978639c6f757a3b7f0bcc74ad42c49a06442a88/fabric-networking-api-v1-5.1.6+6b6d71a53e.jar
+/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/fabric-entity-events-v1/3.1.1+1d0ab4303e/d51f803955a715b18aacac0349a73aa3e7031a8a/fabric-entity-events-v1-3.1.1+1d0ab4303e.jar
