@@ -26,16 +26,16 @@ jobs:
           echo "SRC=$SRC"
           rm -rf apidump && mkdir -p apidump/src apidump/fabric
           for f in $SRC; do
-            unzip -q -o "$f" 'net/minecraft/client/*' 'com/mojang/blaze3d/*' 'net/minecraft/resources/*' 'net/minecraft/core/particles/*' 'net/minecraft/world/level/MoonPhase*' 'net/minecraft/world/InteractionResult*' -d apidump/src || true
+            unzip -q -o "$f" 'net/minecraft/client/*' 'com/mojang/blaze3d/*' 'net/minecraft/resources/*' 'net/minecraft/core/particles/*' 'net/minecraft/world/level/MoonPhase*' 'net/minecraft/world/InteractionResult*' 'net/minecraft/world/entity/LivingEntity*' 'net/minecraft/world/entity/Entity.java' 'net/minecraft/world/entity/player/*' 'net/minecraft/world/entity/EquipmentSlot*' 'net/minecraft/world/inventory/*' 'net/minecraft/world/Container*' 'net/minecraft/world/SimpleContainer*' 'net/minecraft/world/item/ItemStack*' 'net/minecraft/world/item/ElytraItem*' 'net/minecraft/world/item/equipment/*' 'net/minecraft/world/item/component/*' 'net/minecraft/server/level/ServerPlayer*' 'net/minecraft/core/component/*' 'net/minecraft/world/item/Items.java' -d apidump/src || true
           done
           du -sh apidump/src
-          FJ=$(find ~/.gradle -name '*.jar' ! -name '*-sources.jar' | grep -E 'fabric-(rendering-v1|key-binding-api-v1|events-interaction-v0|lifecycle-events-v1)' )
+          FJ=$(find ~/.gradle -name '*.jar' ! -name '*-sources.jar' | grep -E 'fabric-(rendering-v1|key-binding-api-v1|events-interaction-v0|lifecycle-events-v1|data-attachment-api-v1|entity-events-v1|networking-api-v1)' )
           echo "$FJ" > apidump/fabric/jars.txt
           for j in $FJ; do
             unzip -l "$j" | awk '{print $4}' | grep '\.class$' >> apidump/fabric/classes.txt
           done
           CP=$(echo "$FJ" | tr '\n' ':')
-          for c in net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper net.fabricmc.fabric.api.event.player.AttackEntityCallback net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents; do
+          for c in net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper net.fabricmc.fabric.api.event.player.AttackEntityCallback net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry\$Builder net.fabricmc.fabric.api.attachment.v1.AttachmentType net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate net.fabricmc.fabric.api.attachment.v1.AttachmentTarget net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents; do
             javap -cp "$CP" "$c" >> apidump/fabric/javap.txt 2>&1 || echo "MISSING $c" >> apidump/fabric/javap.txt
           done
           git config user.name "github-actions[bot]"
