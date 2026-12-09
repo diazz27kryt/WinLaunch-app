@@ -45,7 +45,10 @@ object WinLaunchPvPPack {
         Project("appleskin"),
         Project("mouse-tweaks"),
         // Required by the bundled Win Visuals mod.
-        Project("fabric-api")
+        Project("fabric-api"),
+        // User-requested 3D skin outer layers and Mod Menu, version-filtered by Modrinth.
+        Project("3dskinlayers", required = true),
+        Project("modmenu", required = true)
     )
 
     private val gson = GsonBuilder().disableHtmlEscaping().create()
