@@ -59,7 +59,10 @@ object WinLaunchOptimizationPack {
         CoreProject("51shyZVL", "MoreCulling"),
         CoreProject("g96Z4WVZ", "BadOptimizations"),
         // Required by the bundled Win Visuals mod.
-        CoreProject("P7dR8mSH", "Fabric API")
+        CoreProject("P7dR8mSH", "Fabric API"),
+        // User-requested cosmetic 3D outer skin layers and in-game mod list.
+        CoreProject("3dskinlayers", "3D Skin Layers", required = true),
+        CoreProject("modmenu", "Mod Menu", required = true)
     )
 
     private val gson = GsonBuilder().disableHtmlEscaping().create()
