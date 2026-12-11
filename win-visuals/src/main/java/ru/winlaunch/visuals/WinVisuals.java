@@ -23,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import ru.winlaunch.visuals.gui.WinVisualsScreen;
+import ru.winlaunch.visuals.gui.WaypointScreen;
 import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
@@ -35,6 +36,8 @@ public class WinVisuals implements ClientModInitializer {
     private static KeyMapping openKey;
     private static KeyMapping nightKey;
     private static KeyMapping freeLookKey;
+    private static KeyMapping waypointAddKey;
+    private static KeyMapping waypointListKey;
 
     public static KeyMapping openKey() {
         return openKey;
@@ -63,6 +66,10 @@ public class WinVisuals implements ClientModInitializer {
             "key.winvisuals.nightvision", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, category));
         freeLookKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.winvisuals.freelook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, category));
+        waypointAddKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+            "key.winvisuals.waypoint_add", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, category));
+        waypointListKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+            "key.winvisuals.waypoint_list", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
 
         TitleWallpaper.init();
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
@@ -72,6 +79,8 @@ public class WinVisuals implements ClientModInitializer {
             if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) {
                 Screens.getButtons(screen).add(Button.builder(Component.literal("WinVisuals"),
                     b -> client.setScreen(new WinVisualsScreen())).bounds(6, 6, 90, 20).build());
+                Screens.getButtons(screen).add(Button.builder(Component.literal("Вейпоинты"),
+                    b -> client.setScreen(new WaypointScreen())).bounds(6, 30, 90, 20).build());
             }
         });
 
@@ -109,6 +118,7 @@ public class WinVisuals implements ClientModInitializer {
             VisualsConfig cfg = VisualsConfig.get();
             if (!cfg.enabled || client.player == null || client.screen != null) return;
             CombatTracker.renderHud(gui, client, cfg);
+            Waypoints.renderHud(gui, client, cfg, tickDelta.getGameTimeDeltaPartialTick(true));
             Huds.render(gui, client, cfg);
         });
 
@@ -143,6 +153,16 @@ public class WinVisuals implements ClientModInitializer {
                 VisualsConfig c = VisualsConfig.get();
                 c.nightVision = !c.nightVision;
                 c.save();
+            }
+        }
+
+        while (waypointListKey.consumeClick()) {
+            if (mc.screen == null && mc.player != null) mc.setScreen(new WaypointScreen());
+        }
+        while (waypointAddKey.consumeClick()) {
+            if (mc.screen == null && mc.player != null) {
+                Waypoints.Waypoint w = Waypoints.addHere(mc, null);
+                if (w != null) mc.player.displayClientMessage(Component.literal("Вейпоинт «" + w.name + "» добавлен"), true);
             }
         }
 

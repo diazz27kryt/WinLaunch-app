@@ -18,5 +18,6 @@ public abstract class DebugRendererMixin {
         TargetEsp.render(partialTick);
         KillEffects.render(partialTick);
         ru.winlaunch.visuals.WorldExtras.render();
+        ru.winlaunch.visuals.Waypoints.renderWorld(partialTick);
     }
 }

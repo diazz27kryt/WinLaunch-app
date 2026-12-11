@@ -68,16 +68,16 @@ public class WinVisualsScreen extends Screen {
     /** Setting groups. They are the tabs inside the five main sections. */
     private static final String[] SECTIONS = {
         "sky", "visuals", "hits", "kill", "totem", "target", "particles", "trails", "cosmetics",
-        "hud", "crosshair", "stretch", "interface", "performance", "settings"
+        "hud", "crosshair", "stretch", "interface", "performance", "settings", "waypoints"
     };
     private static final String[] SECTION_ICONS = {
         "moon", "sparkle", "burst", "star", "burst", "ring", "particles", "spiral", "cube",
-        "grid", "ring", "expand", "monitor", "bolt", "gear"
+        "grid", "ring", "expand", "monitor", "bolt", "gear", "pin"
     };
     private static final String[] CATEGORIES = {"world", "combat", "style", "screen", "system"};
     private static final String[] CATEGORY_ICONS = {"moon", "burst", "sparkle", "monitor", "gear"};
     private static final String[][] CONTENTS = {
-        {"sky", "visuals"},
+        {"sky", "visuals", "waypoints"},
         {"kill", "hits", "totem", "target"},
         {"cosmetics", "particles", "trails"},
         {"hud", "crosshair", "stretch", "interface"},
@@ -1144,6 +1144,22 @@ public class WinVisualsScreen extends Screen {
     }
 
     /** Rebuilds the rows after a value was changed by another screen. */
+    /** Opens the menu on the given tab (for example "waypoints"). */
+    public WinVisualsScreen openTab(String tab) {
+        for (int c = 0; c < CONTENTS.length; c++) {
+            for (String name : CONTENTS[c]) {
+                if (name.equals(tab)) {
+                    category = c;
+                    openSection[c] = tab;
+                    for (int i = 0; i < navAnim.length; i++) navAnim[i] = i == c ? 1f : 0f;
+                    buildTab();
+                    return this;
+                }
+            }
+        }
+        return this;
+    }
+
     public void refresh() {
         buildTab();
     }
@@ -1448,6 +1464,14 @@ public class WinVisualsScreen extends Screen {
                 if (cfg.crosshairColorSource == ColorSource.CUSTOM) {
                     rows.add(swatches("crosscolor", () -> cfg.crosshairColor, v -> cfg.crosshairColor = v));
                 }
+            }
+            case "waypoints" -> {
+                rows.add(action("pin", "wplist", t("do.open"), () -> client().setScreen(new WaypointScreen())));
+                rows.add(toggle("pin", "wpshow", () -> cfg.waypoints, v -> cfg.waypoints = v));
+                rows.add(toggle("users", "wpdistance", () -> cfg.wpDistance, v -> cfg.wpDistance = v));
+                rows.add(toggle("bolt", "wpbeam", () -> cfg.wpBeam, v -> cfg.wpBeam = v));
+                rows.add(slider("expand", "wpsize", 0.6f, 2f, 0.1f, () -> cfg.wpSize, v -> cfg.wpSize = v, Fmt.TIMES));
+                rows.add(slider("arrow_up", "wpmaxdist", 0, 5000, 100, () -> (float) cfg.wpMaxDist, v -> cfg.wpMaxDist = Math.round(v), Fmt.INT));
             }
             case "stretch" -> rows.add(choice("expand", "stretchratio", VisualsConfig.Stretch.values(), () -> cfg.stretch, v -> cfg.stretch = v, "stretch"));
             case "particles" -> {
