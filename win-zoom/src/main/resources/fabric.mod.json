@@ -3,11 +3,16 @@
   "id": "winzoom",
   "version": "${version}",
   "name": "Win Zoom",
-  "description": "Hold Z to zoom. While holding, press hotbar slot 1 for 3x or 2 for 5x.",
+  "description": "Hold the zoom key for 2x. While holding it, press hotbar keys 1-9 for 3x or 5x-12x.",
   "authors": ["WinLaunch"],
   "license": "MIT",
   "environment": "client",
   "mixins": ["winzoom.mixins.json"],
   "entrypoints": { "client": ["ru.winlaunch.zoom.WinZoom"] },
-  "depends": { "fabricloader": ">=0.16.0", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
 }
