@@ -542,5 +542,18 @@
   "key.winvisuals.waypoint_list": "Waypoint list",
   "winvisuals.gui.opt.wpshot": "Point screenshot",
   "winvisuals.gui.desc.wpshot": "Picture taken when a mark is made, shown in the list",
-  "winvisuals.gui.wp.retake": "Retake screenshot"
+  "winvisuals.gui.wp.retake": "Retake screenshot",
+  "key.winvisuals.quick": "Quick commands",
+  "winvisuals.gui.qc.title": "Quick commands",
+  "winvisuals.gui.qc.done": "Done",
+  "winvisuals.gui.qc.group.mode": "Game mode",
+  "winvisuals.gui.qc.group.time": "Time",
+  "winvisuals.gui.qc.group.effects": "Effects",
+  "winvisuals.gui.qc.survival": "Survival",
+  "winvisuals.gui.qc.creative": "Creative",
+  "winvisuals.gui.qc.adventure": "Adventure",
+  "winvisuals.gui.qc.spectator": "Spectator",
+  "winvisuals.gui.qc.day": "Day",
+  "winvisuals.gui.qc.strength": "Strength V, 10 h",
+  "winvisuals.gui.qc.nightvision": "Night vision ∞"
 }

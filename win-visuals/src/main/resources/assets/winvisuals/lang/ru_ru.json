@@ -542,5 +542,18 @@
   "key.winvisuals.waypoint_list": "Список вейпоинтов",
   "winvisuals.gui.opt.wpshot": "Скриншот точки",
   "winvisuals.gui.desc.wpshot": "Снимок при создании метки, виден в списке",
-  "winvisuals.gui.wp.retake": "Новый скриншот"
+  "winvisuals.gui.wp.retake": "Новый скриншот",
+  "key.winvisuals.quick": "Быстрые команды",
+  "winvisuals.gui.qc.title": "Быстрые команды",
+  "winvisuals.gui.qc.done": "Выполнено",
+  "winvisuals.gui.qc.group.mode": "Режим игры",
+  "winvisuals.gui.qc.group.time": "Время",
+  "winvisuals.gui.qc.group.effects": "Эффекты",
+  "winvisuals.gui.qc.survival": "Выживание",
+  "winvisuals.gui.qc.creative": "Творческий",
+  "winvisuals.gui.qc.adventure": "Приключение",
+  "winvisuals.gui.qc.spectator": "Наблюдатель",
+  "winvisuals.gui.qc.day": "День",
+  "winvisuals.gui.qc.strength": "Сила V, 10 ч",
+  "winvisuals.gui.qc.nightvision": "Ночное зрение ∞"
 }
