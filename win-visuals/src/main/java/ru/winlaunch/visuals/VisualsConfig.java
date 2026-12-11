@@ -317,6 +317,14 @@ public class VisualsConfig {
     public float espAlpha = 0.85f;
     public float espSize = 1.0f;
 
+    public boolean waypoints = true;
+    public boolean wpDistance = true;
+    public boolean wpBeam = true;
+    public float wpSize = 1.0f;
+    /** Points farther than this many blocks are hidden; 0 means no limit. */
+    public int wpMaxDist = 0;
+    public String wpNewColor = "9B6BFF";
+
     /** Optional HUD panels, all off by default (some servers restrict them). */
     public boolean armorHud = false;
     public boolean potionHud = false;
@@ -464,6 +472,9 @@ public class VisualsConfig {
         espThickness = Math.max(0.4f, Math.min(espThickness, 4f));
         espAlpha = Math.max(0.15f, Math.min(espAlpha, 1f));
         espSize = Math.max(0.8f, Math.min(espSize, 1.6f));
+        wpSize = Math.max(0.6f, Math.min(wpSize, 2f));
+        wpMaxDist = Math.max(0, Math.min(wpMaxDist, 5000));
+        if (wpNewColor == null || !wpNewColor.matches("(?i)#?[0-9a-f]{6}")) wpNewColor = "9B6BFF";
         targetFps = Math.max(20, Math.min(targetFps, 240));
         if (color == null || !color.matches("(?i)#?[0-9a-f]{6}")) color = "55AAFF";
         trailDensity = Math.max(0, Math.min(trailDensity, 10));
