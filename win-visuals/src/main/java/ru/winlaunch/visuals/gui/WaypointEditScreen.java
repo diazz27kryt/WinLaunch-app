@@ -39,7 +39,7 @@ public class WaypointEditScreen extends Screen {
     }
 
     private int py() {
-        return Math.max(4, (height - 160) / 2);
+        return Math.max(4, (height - 182) / 2);
     }
 
     @Override
@@ -77,8 +77,18 @@ public class WaypointEditScreen extends Screen {
             b.setMessage(Component.literal(visibleLabel()));
         }).bounds(x, by + 22, w, 18).build();
         addRenderableWidget(visibleButton);
+        int next = by + 44;
+        if (VisualsConfig.get().wpScreenshot) {
+            addRenderableWidget(Button.builder(Component.literal(t("retake")), b -> {
+                apply();
+                Minecraft mc = Minecraft.getInstance();
+                mc.setScreen(null);
+                Waypoints.requestShot(wp, () -> mc.setScreen(new WaypointEditScreen(parent, wp)));
+            }).bounds(x, next, w, 18).build());
+            next += 22;
+        }
         addRenderableWidget(Button.builder(Component.literal(t("save")), b -> onClose())
-            .bounds(x, by + 44, w, 18).build());
+            .bounds(x, next, w, 18).build());
         setInitialFocus(nameBox);
     }
 
@@ -126,8 +136,9 @@ public class WaypointEditScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float pt) {
         renderBackground(g, mx, my, pt);
         int x = px(), y = py(), w = pw();
-        panel(g, FILL, x, y, w, 160, 10, 0xE00B0C12);
-        panel(g, STROKE, x, y, w, 160, 10, 0x55FFFFFF);
+        int ph = VisualsConfig.get().wpScreenshot ? 182 : 160;
+        panel(g, FILL, x, y, w, ph, 10, 0xE00B0C12);
+        panel(g, STROKE, x, y, w, ph, 10, 0x55FFFFFF);
         int rgb = VisualsConfig.hex(wp.color, 0x9B6BFF);
         Waypoints.diamond(g, x + 18, y + 16, 7, 0xFF000000 | rgb);
         g.drawString(font, t("edit"), x + 32, y + 12, TEXT, true);

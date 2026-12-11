@@ -1470,6 +1470,7 @@ public class WinVisualsScreen extends Screen {
                 rows.add(toggle("pin", "wpshow", () -> cfg.waypoints, v -> cfg.waypoints = v));
                 rows.add(toggle("users", "wpdistance", () -> cfg.wpDistance, v -> cfg.wpDistance = v));
                 rows.add(toggle("bolt", "wpbeam", () -> cfg.wpBeam, v -> cfg.wpBeam = v));
+                rows.add(toggle("monitor", "wpshot", () -> cfg.wpScreenshot, v -> cfg.wpScreenshot = v));
                 rows.add(slider("expand", "wpsize", 0.6f, 2f, 0.1f, () -> cfg.wpSize, v -> cfg.wpSize = v, Fmt.TIMES));
                 rows.add(slider("arrow_up", "wpmaxdist", 0, 5000, 100, () -> (float) cfg.wpMaxDist, v -> cfg.wpMaxDist = Math.round(v), Fmt.INT));
             }

@@ -539,5 +539,8 @@
   "winvisuals.gui.wp.hidden": "Скрыта",
   "winvisuals.gui.wp.save": "Готово",
   "key.winvisuals.waypoint_add": "Добавить вейпоинт",
-  "key.winvisuals.waypoint_list": "Список вейпоинтов"
+  "key.winvisuals.waypoint_list": "Список вейпоинтов",
+  "winvisuals.gui.opt.wpshot": "Скриншот точки",
+  "winvisuals.gui.desc.wpshot": "Снимок при создании метки, виден в списке",
+  "winvisuals.gui.wp.retake": "Новый скриншот"
 }

@@ -7,7 +7,11 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.phys.Vec3;
 
@@ -34,6 +38,8 @@ public final class Waypoints {
         public String color = "9B6BFF";
         public int x, y, z;
         public boolean visible = true;
+        public String id = "";
+        public boolean shot;
 
         public int rgb() {
             return VisualsConfig.hex(color, 0x9B6BFF);
@@ -59,7 +65,9 @@ public final class Waypoints {
                 List<Waypoint> read = GSON.fromJson(Files.readString(FILE), LIST_TYPE);
                 if (read != null) {
                     for (Waypoint w : read) {
-                        if (w != null) ALL.add(w);
+                        if (w == null) continue;
+                        if (w.id == null || w.id.isEmpty()) w.id = java.util.UUID.randomUUID().toString();
+                        ALL.add(w);
                     }
                 }
             }
@@ -113,6 +121,7 @@ public final class Waypoints {
         if (p == null) return null;
         List<Waypoint> mine = inWorld(mc);
         Waypoint w = new Waypoint();
+        w.id = java.util.UUID.randomUUID().toString();
         w.world = worldKey(mc);
         w.dim = dimKey(mc);
         w.x = (int) Math.floor(p.getX());
@@ -127,7 +136,140 @@ public final class Waypoints {
 
     public static void remove(Waypoint w) {
         ALL.remove(w);
+        try {
+            Files.deleteIfExists(shotFile(w));
+        } catch (IOException ignored) {
+            // the picture stays on disk, harmless
+        }
+        dropTexture(w);
         save();
+    }
+
+    // ------------------------------------------------------------------ screenshots
+
+    private static final int SHOT_WIDTH = 192;
+    private static final java.util.Map<String, Identifier> TEXTURES = new java.util.HashMap<>();
+    private static final java.util.Set<String> NO_TEXTURE = new java.util.HashSet<>();
+    private static Waypoint pending;
+    private static Runnable after;
+    private static int shotWait;
+    private static boolean prevHideGui;
+
+    public static Path shotFile(Waypoint w) {
+        return FILE.getParent().resolve("winvisuals-waypoints").resolve(w.id + ".png");
+    }
+
+    /**
+     * Takes a picture of the world for the point: the interface is hidden for a few ticks, the picture is
+     * shrunk and saved, then {@code done} runs. The player must be in the world with no screen open.
+     */
+    public static void requestShot(Waypoint w, Runnable done) {
+        pending = w;
+        after = done;
+        shotWait = -1;
+    }
+
+    /** Called every client tick. */
+    public static void tickShot(Minecraft mc) {
+        if (pending == null) return;
+        if (mc.level == null || mc.player == null) {
+            pending = null;
+            after = null;
+            return;
+        }
+        if (mc.screen != null) return;
+        if (shotWait < 0) {
+            prevHideGui = mc.options.hideGui;
+            mc.options.hideGui = true;
+            shotWait = 3;
+            return;
+        }
+        if (--shotWait > 0) return;
+        Waypoint w = pending;
+        Runnable done = after;
+        pending = null;
+        after = null;
+        try {
+            Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+                try {
+                    saveThumbnail(image, shotFile(w));
+                    w.shot = true;
+                    save();
+                } catch (Exception e) {
+                    WinVisuals.LOGGER.warn("Could not save the waypoint picture", e);
+                } finally {
+                    image.close();
+                }
+                mc.execute(() -> {
+                    dropTexture(w);
+                    if (done != null) done.run();
+                });
+            });
+        } catch (RuntimeException e) {
+            WinVisuals.LOGGER.warn("Could not take the waypoint picture", e);
+            if (done != null) done.run();
+        } finally {
+            mc.options.hideGui = prevHideGui;
+        }
+    }
+
+    private static void saveThumbnail(NativeImage src, Path file) throws IOException {
+        int sw = src.getWidth(), sh = src.getHeight();
+        int tw = Math.min(SHOT_WIDTH, sw);
+        int th = Math.max(1, Math.round(tw * (sh / (float) sw)));
+        NativeImage out = new NativeImage(tw, th, false);
+        try {
+            for (int y = 0; y < th; y++) {
+                int y0 = y * sh / th, y1 = Math.max(y0 + 1, (y + 1) * sh / th);
+                for (int x = 0; x < tw; x++) {
+                    int x0 = x * sw / tw, x1 = Math.max(x0 + 1, (x + 1) * sw / tw);
+                    long c0 = 0, c1 = 0, c2 = 0;
+                    int n = 0;
+                    for (int yy = y0; yy < y1; yy++) {
+                        for (int xx = x0; xx < x1; xx++) {
+                            int px = src.getPixel(xx, yy);
+                            c0 += px & 255;
+                            c1 += (px >> 8) & 255;
+                            c2 += (px >> 16) & 255;
+                            n++;
+                        }
+                    }
+                    out.setPixel(x, y, 0xFF000000 | ((int) (c2 / n) << 16) | ((int) (c1 / n) << 8) | (int) (c0 / n));
+                }
+            }
+            Files.createDirectories(file.getParent());
+            out.writeToFile(file);
+        } finally {
+            out.close();
+        }
+    }
+
+    /** Texture with the point's picture, or null when there is none. */
+    public static Identifier shotTexture(Waypoint w) {
+        if (!w.shot || w.id.isEmpty() || NO_TEXTURE.contains(w.id)) return null;
+        Identifier id = TEXTURES.get(w.id);
+        if (id != null) return id;
+        Path file = shotFile(w);
+        if (!Files.isReadable(file)) {
+            NO_TEXTURE.add(w.id);
+            return null;
+        }
+        try (java.io.InputStream in = Files.newInputStream(file)) {
+            NativeImage image = NativeImage.read(in);
+            id = Identifier.fromNamespaceAndPath("winvisuals", "wpshot/" + w.id);
+            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "winvisuals waypoint", image));
+            TEXTURES.put(w.id, id);
+            return id;
+        } catch (Exception e) {
+            NO_TEXTURE.add(w.id);
+            return null;
+        }
+    }
+
+    private static void dropTexture(Waypoint w) {
+        NO_TEXTURE.remove(w.id);
+        Identifier id = TEXTURES.remove(w.id);
+        if (id != null) Minecraft.getInstance().getTextureManager().release(id);
     }
 
     // ------------------------------------------------------------------ helpers

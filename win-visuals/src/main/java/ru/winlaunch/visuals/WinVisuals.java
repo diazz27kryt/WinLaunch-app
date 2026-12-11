@@ -162,10 +162,14 @@ public class WinVisuals implements ClientModInitializer {
         while (waypointAddKey.consumeClick()) {
             if (mc.screen == null && mc.player != null) {
                 Waypoints.Waypoint w = Waypoints.addHere(mc, null);
-                if (w != null) mc.player.displayClientMessage(Component.literal("Вейпоинт «" + w.name + "» добавлен"), true);
+                if (w != null) {
+                    mc.player.displayClientMessage(Component.literal("Вейпоинт «" + w.name + "» добавлен"), true);
+                    if (VisualsConfig.get().wpScreenshot) Waypoints.requestShot(w, null);
+                }
             }
         }
 
+        Waypoints.tickShot(mc);
         FreeLook.tick(mc, VisualsConfig.get(), freeLookKey);
 
         ClientLevel level = mc.level;

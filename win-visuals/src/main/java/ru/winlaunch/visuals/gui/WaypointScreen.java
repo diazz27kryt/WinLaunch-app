@@ -31,6 +31,7 @@ public class WaypointScreen extends Screen {
     private int filter;
     private int scroll;
     private int selected = -1;
+    private Waypoint preview;
 
     private boolean pressing, moved;
     private double pressX, pressY;
@@ -84,7 +85,15 @@ public class WaypointScreen extends Screen {
     }
 
     private int rowH() {
-        return compact() ? 26 : 30;
+        return cfg.wpScreenshot ? (compact() ? 30 : 38) : (compact() ? 26 : 30);
+    }
+
+    private int thumbH() {
+        return rowH() - 8;
+    }
+
+    private int thumbW() {
+        return thumbH() * 16 / 9;
     }
 
     private int rowStep() {
@@ -203,6 +212,17 @@ public class WaypointScreen extends Screen {
         g.fill(pxx + 6, pyy + 5, pxx + 18, pyy + 17, 0xFF000000 | VisualsConfig.hex(cfg.wpNewColor, 0x9B6BFF));
         g.renderOutline(pxx + 6, pyy + 5, 12, 12, 0xCCFFFFFF);
 
+        if (preview != null) {
+            net.minecraft.resources.Identifier shot = Waypoints.shotTexture(preview);
+            g.fill(0, 0, width, height, 0xD0000000);
+            if (shot != null) {
+                int pw = Math.min(width - 24, (height - 40) * 16 / 9), ph = pw * 9 / 16;
+                int pxx2 = (width - pw) / 2, pyy2 = (height - ph) / 2;
+                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, shot, pxx2, pyy2, 0f, 0f, pw, ph, pw, ph, pw, ph, 0xFFFFFFFF);
+                g.renderOutline(pxx2 - 1, pyy2 - 1, pw + 2, ph + 2, 0x88FFFFFF);
+                g.drawString(font, preview.name, pxx2, pyy2 - 12, TEXT, true);
+            }
+        }
         super.render(g, mx, my, pt);
     }
 
@@ -219,9 +239,22 @@ public class WaypointScreen extends Screen {
 
         Waypoints.diamond(g, x + 17, y + h / 2, 7, a(0xFF000000 | rgb, alpha));
         Waypoints.diamond(g, x + 17, y + h / 2, 3, a(0x66FFFFFF, alpha));
-        g.drawString(font, wp.name, x + 32, y + (h >= 30 ? 6 : 4), a(TEXT, alpha), false);
+        int tx = x + 32;
+        if (cfg.wpScreenshot) {
+            int tw = thumbW(), th = thumbH(), ty = y + 4;
+            net.minecraft.resources.Identifier shot = Waypoints.shotTexture(wp);
+            if (shot != null) {
+                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, shot, tx, ty, 0f, 0f, tw, th, tw, th, tw, th, a(0xFFFFFFFF, alpha));
+            } else {
+                g.fill(tx, ty, tx + tw, ty + th, a(0xFF0A0B10, alpha));
+                icon(g, "pin", tx + tw / 2 - 5, ty + th / 2 - 5, 10, a(0x55FFFFFF, alpha));
+            }
+            g.renderOutline(tx, ty, tw, th, a(0x55FFFFFF, alpha));
+            tx += tw + 6;
+        }
+        g.drawString(font, wp.name, tx, y + (h >= 34 ? 9 : (h >= 30 ? 6 : 4)), a(TEXT, alpha), false);
         String coords = "X: " + wp.x + "  Y: " + wp.y + "  Z: " + wp.z;
-        g.drawString(font, coords, x + 32, y + (h >= 30 ? 17 : 14), a(TEXT_DIM, alpha), false);
+        g.drawString(font, coords, tx, y + (h >= 34 ? 21 : (h >= 30 ? 17 : 14)), a(TEXT_DIM, alpha), false);
 
         int bs = 20;
         int delX = x + w - bs - 5, edX = delX - bs - 4, by = y + (h - bs) / 2;
@@ -253,6 +286,10 @@ public class WaypointScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
+        if (preview != null) {
+            preview = null;
+            return true;
+        }
         double mx = event.x(), my = event.y();
         int x0 = x0(), w = w();
         int cs = compact() ? 20 : 26;
@@ -278,7 +315,12 @@ public class WaypointScreen extends Screen {
                 if (wp != null) {
                     wp.color = cfg.wpNewColor;
                     Waypoints.save();
-                    mc.setScreen(new WaypointEditScreen(this, wp));
+                    if (cfg.wpScreenshot) {
+                        mc.setScreen(null);
+                        Waypoints.requestShot(wp, () -> mc.setScreen(new WaypointEditScreen(new WaypointScreen(), wp)));
+                    } else {
+                        mc.setScreen(new WaypointEditScreen(this, wp));
+                    }
                 }
             }
             return true;
@@ -336,6 +378,11 @@ public class WaypointScreen extends Screen {
             int ry = listY() + i * rowStep() - scroll;
             if (!inside(mx, my, lx, ry, lw, rowH())) continue;
             Waypoint wp = list.get(i);
+            int tx0 = lx + 32;
+            if (cfg.wpScreenshot && wp.shot && inside(mx, my, tx0, ry + 4, thumbW(), thumbH())) {
+                preview = wp;
+                return;
+            }
             int bs = 20, delX = lx + lw - bs - 5, edX = delX - bs - 4;
             if (inside(mx, my, delX, ry + (rowH() - bs) / 2, bs, bs)) {
                 Waypoints.remove(wp);

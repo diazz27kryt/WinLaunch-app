@@ -539,5 +539,8 @@
   "winvisuals.gui.wp.hidden": "Hidden",
   "winvisuals.gui.wp.save": "Done",
   "key.winvisuals.waypoint_add": "Add waypoint",
-  "key.winvisuals.waypoint_list": "Waypoint list"
+  "key.winvisuals.waypoint_list": "Waypoint list",
+  "winvisuals.gui.opt.wpshot": "Point screenshot",
+  "winvisuals.gui.desc.wpshot": "Picture taken when a mark is made, shown in the list",
+  "winvisuals.gui.wp.retake": "Retake screenshot"
 }

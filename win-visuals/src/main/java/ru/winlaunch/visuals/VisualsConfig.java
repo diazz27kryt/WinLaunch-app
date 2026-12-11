@@ -320,6 +320,7 @@ public class VisualsConfig {
     public boolean waypoints = true;
     public boolean wpDistance = true;
     public boolean wpBeam = true;
+    public boolean wpScreenshot = true;
     public float wpSize = 1.0f;
     /** Points farther than this many blocks are hidden; 0 means no limit. */
     public int wpMaxDist = 0;
