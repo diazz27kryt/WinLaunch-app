@@ -24,7 +24,6 @@ import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import ru.winlaunch.visuals.gui.WinVisualsScreen;
 import ru.winlaunch.visuals.gui.WaypointScreen;
-import ru.winlaunch.visuals.gui.QuickCommandsScreen;
 import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
@@ -39,7 +38,6 @@ public class WinVisuals implements ClientModInitializer {
     private static KeyMapping freeLookKey;
     private static KeyMapping waypointAddKey;
     private static KeyMapping waypointListKey;
-    private static KeyMapping quickKey;
 
     public static KeyMapping openKey() {
         return openKey;
@@ -72,9 +70,6 @@ public class WinVisuals implements ClientModInitializer {
             "key.winvisuals.waypoint_add", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, category));
         waypointListKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.winvisuals.waypoint_list", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
-        quickKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key.winvisuals.quick", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, category));
-
         TitleWallpaper.init();
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
 
@@ -85,8 +80,6 @@ public class WinVisuals implements ClientModInitializer {
                     b -> client.setScreen(new WinVisualsScreen())).bounds(6, 6, 90, 20).build());
                 Screens.getButtons(screen).add(Button.builder(Component.literal("Вейпоинты"),
                     b -> client.setScreen(new WaypointScreen())).bounds(6, 30, 90, 20).build());
-                Screens.getButtons(screen).add(Button.builder(Component.literal("Команды"),
-                    b -> client.setScreen(new QuickCommandsScreen())).bounds(6, 54, 90, 20).build());
             }
         });
 
@@ -162,9 +155,6 @@ public class WinVisuals implements ClientModInitializer {
             }
         }
 
-        while (quickKey.consumeClick()) {
-            if (mc.screen == null && mc.player != null) mc.setScreen(new QuickCommandsScreen());
-        }
         while (waypointListKey.consumeClick()) {
             if (mc.screen == null && mc.player != null) mc.setScreen(new WaypointScreen());
         }

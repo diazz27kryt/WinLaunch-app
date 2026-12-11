@@ -68,11 +68,11 @@ public class WinVisualsScreen extends Screen {
     /** Setting groups. They are the tabs inside the five main sections. */
     private static final String[] SECTIONS = {
         "sky", "visuals", "hits", "kill", "totem", "target", "particles", "trails", "cosmetics",
-        "hud", "crosshair", "stretch", "interface", "performance", "settings", "waypoints"
+        "hud", "crosshair", "stretch", "interface", "performance", "settings", "waypoints", "quick"
     };
     private static final String[] SECTION_ICONS = {
         "moon", "sparkle", "burst", "star", "burst", "ring", "particles", "spiral", "cube",
-        "grid", "ring", "expand", "monitor", "bolt", "gear", "pin"
+        "grid", "ring", "expand", "monitor", "bolt", "gear", "pin", "bolt"
     };
     private static final String[] CATEGORIES = {"world", "combat", "style", "screen", "system"};
     private static final String[] CATEGORY_ICONS = {"moon", "burst", "sparkle", "monitor", "gear"};
@@ -81,7 +81,7 @@ public class WinVisualsScreen extends Screen {
         {"kill", "hits", "totem", "target"},
         {"cosmetics", "particles", "trails"},
         {"hud", "crosshair", "stretch", "interface"},
-        {"settings", "performance"}
+        {"settings", "performance", "quick"}
     };
     private static final String[] PATTERNS = {"BURST", "RING", "SPIRAL", "FOUNTAIN"};
     /** Finger or mouse movement (GUI units) after which a press becomes a drag. */
@@ -1463,6 +1463,11 @@ public class WinVisualsScreen extends Screen {
                 rows.add(choice("palette", "crosscolorsource", ColorSource.values(), () -> cfg.crosshairColorSource, v -> cfg.crosshairColorSource = v, "source"));
                 if (cfg.crosshairColorSource == ColorSource.CUSTOM) {
                     rows.add(swatches("crosscolor", () -> cfg.crosshairColor, v -> cfg.crosshairColor = v));
+                }
+            }
+            case "quick" -> {
+                for (ru.winlaunch.visuals.QuickCommands.Entry e : ru.winlaunch.visuals.QuickCommands.ENTRIES) {
+                    rows.add(action(e.icon(), "qc_" + e.id(), t("do.run"), () -> ru.winlaunch.visuals.QuickCommands.run(e)));
                 }
             }
             case "waypoints" -> {
