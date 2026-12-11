@@ -216,10 +216,10 @@ public class WaypointScreen extends Screen {
             net.minecraft.resources.Identifier shot = Waypoints.shotTexture(preview);
             g.fill(0, 0, width, height, 0xD0000000);
             if (shot != null) {
-                int pw = Math.min(width - 24, (height - 40) * 16 / 9), ph = pw * 9 / 16;
-                int pxx2 = (width - pw) / 2, pyy2 = (height - ph) / 2;
-                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, shot, pxx2, pyy2, 0f, 0f, pw, ph, pw, ph, pw, ph, 0xFFFFFFFF);
-                g.renderOutline(pxx2 - 1, pyy2 - 1, pw + 2, ph + 2, 0x88FFFFFF);
+                int prw = Math.min(width - 24, (height - 40) * 16 / 9), prh = prw * 9 / 16;
+                int pxx2 = (width - prw) / 2, pyy2 = (height - prh) / 2;
+                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, shot, pxx2, pyy2, 0f, 0f, prw, prh, prw, prh, prw, prh, 0xFFFFFFFF);
+                g.renderOutline(pxx2 - 1, pyy2 - 1, prw + 2, prh + 2, 0x88FFFFFF);
                 g.drawString(font, preview.name, pxx2, pyy2 - 12, TEXT, true);
             }
         }
