@@ -131,7 +131,8 @@ public class WinVisualsScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         float open = cfg.uiAnimations ? Math.min(1f, (System.currentTimeMillis() - openedAt) / 200f) : 1f;
         float ease = 1f - (1f - open) * (1f - open);
-        renderBackground(g, mouseX, mouseY, partialTick);
+        // Minecraft 1.21.11 renders the screen background before render().
+        // Do not call renderBackground() again here: doing so can request a second blur in the same frame.
 
         scale = Math.max(0.3f, cfg.uiScale * fit());
         double mx = toX(mouseX);
