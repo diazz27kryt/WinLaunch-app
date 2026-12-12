@@ -100,6 +100,15 @@ public class VisualsConfig {
     public boolean cosmeticAura = false;
 
     public Theme theme = Theme.MONO;
+    /** Menu colours, RRGGBB or AARRGGBB. Edited in the colour palette of the menu. */
+    public String uiMain = "0A0B10";
+    public String uiAccent = "E8E8F2";
+    public String uiToggle = "F4F4FA";
+    public String uiSelect = "FFFFFF";
+    public String uiText = "F5F5F7";
+    public String uiSubtext = "9A9AA6";
+    public String uiGlow = "8FA8FF";
+    public boolean uiGlowOn = true;
     public float menuOpacity = 0.9f;
     public java.util.Set<String> favorites = new java.util.LinkedHashSet<>();
     public Map<String, HudLayout> hudLayout = new LinkedHashMap<>();
@@ -108,6 +117,44 @@ public class VisualsConfig {
 
     public HudLayout hud(String id) {
         return hudLayout.computeIfAbsent(id, k -> new HudLayout());
+    }
+
+    /** True for RRGGBB or AARRGGBB (optionally with #). */
+    public static boolean validColor(String v) {
+        return v != null && v.matches("#?([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})");
+    }
+
+    /** Parses RRGGBB (opaque) or AARRGGBB into an ARGB int. */
+    public static int argb(String v, int fallback) {
+        if (!validColor(v)) return fallback;
+        String h = v.startsWith("#") ? v.substring(1) : v;
+        long n = Long.parseLong(h, 16);
+        return h.length() == 6 ? (int) (0xFF000000L | n) : (int) n;
+    }
+
+    /** The settings as a JSON tree (used by saved configurations). */
+    public com.google.gson.JsonElement toTree() {
+        return GSON.toJsonTree(this);
+    }
+
+    /** Reads a settings tree; null when it is not a valid settings object. Does not touch the live settings. */
+    public static VisualsConfig parse(com.google.gson.JsonElement tree) {
+        try {
+            if (tree == null || !tree.isJsonObject() || tree.getAsJsonObject().size() == 0) return null;
+            VisualsConfig other = GSON.fromJson(tree, VisualsConfig.class);
+            if (other == null) return null;
+            other.sanitize();
+            return other;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Replaces every option with the ones from an already validated settings object and saves. */
+    public void applyFrom(VisualsConfig other) {
+        copyFrom(other);
+        sanitize();
+        save();
     }
 
     public String toJson() {
@@ -153,6 +200,13 @@ public class VisualsConfig {
         if (glasses == null) glasses = GlassesStyle.OFF;
         if (auraStyle == null) auraStyle = AuraStyle.RINGS;
         if (wallpaperIndex < 0 || wallpaperIndex >= 6) wallpaperIndex = 0;
+        if (!validColor(uiMain)) uiMain = "0A0B10";
+        if (!validColor(uiAccent)) uiAccent = "E8E8F2";
+        if (!validColor(uiToggle)) uiToggle = "F4F4FA";
+        if (!validColor(uiSelect)) uiSelect = "FFFFFF";
+        if (!validColor(uiText)) uiText = "F5F5F7";
+        if (!validColor(uiSubtext)) uiSubtext = "9A9AA6";
+        if (!validColor(uiGlow)) uiGlow = "8FA8FF";
         if (favorites == null) favorites = new java.util.LinkedHashSet<>();
         if (hudLayout == null) hudLayout = new LinkedHashMap<>();
         if (recentColors == null) recentColors = new java.util.ArrayList<>();

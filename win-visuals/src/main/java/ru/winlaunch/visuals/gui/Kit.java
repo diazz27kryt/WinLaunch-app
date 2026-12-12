@@ -1,0 +1,194 @@
+package ru.winlaunch.visuals.gui;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import ru.winlaunch.visuals.VisualsConfig;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** Drawing helpers and animation state of the menu: rounded glass shapes, text, switches and colours. */
+final class Kit {
+    final Identifier fill = Ui.FILL, stroke = Ui.STROKE, glowTex = Ui.GLOW;
+
+    // Colours of this frame (ARGB), read from the settings by refresh().
+    int main, accent, toggle, select, text, sub, glow;
+    boolean glowOn = true;
+    float panelAlpha = 0.9f;
+    boolean animate = true;
+    float dt = 0.016f;
+    long now;
+    private long lastNanos;
+    private final Map<String, Float> anims = new HashMap<>();
+
+    Font font() {
+        return Minecraft.getInstance().font;
+    }
+
+    /** Reads the colours and advances the animation clock; call once at the start of each frame. */
+    void refresh() {
+        VisualsConfig c = VisualsConfig.get();
+        main = UiColors.argb(UiColors.Slot.MAIN);
+        accent = UiColors.argb(UiColors.Slot.ACCENT);
+        toggle = UiColors.argb(UiColors.Slot.TOGGLE);
+        select = UiColors.argb(UiColors.Slot.SELECT);
+        text = UiColors.argb(UiColors.Slot.TEXT);
+        sub = UiColors.argb(UiColors.Slot.SUBTEXT);
+        glow = UiColors.argb(UiColors.Slot.GLOW);
+        glowOn = c.uiGlowOn;
+        panelAlpha = c.menuOpacity;
+        animate = c.uiAnimations;
+        long n = System.nanoTime();
+        dt = lastNanos == 0 ? 0.016f : Math.max(0.001f, Math.min(0.05f, (n - lastNanos) / 1e9f));
+        lastNanos = n;
+        now = System.currentTimeMillis();
+    }
+
+    /** Smoothly moves a named value toward its target (instantly when animations are off). */
+    float an(String key, float target, float speed) {
+        if (!animate) {
+            anims.put(key, target);
+            return target;
+        }
+        float cur = anims.getOrDefault(key, target);
+        cur += (target - cur) * Math.min(1f, dt * speed);
+        if (Math.abs(target - cur) < 0.002f) cur = target;
+        anims.put(key, cur);
+        return cur;
+    }
+
+    /** The value an animation currently has (target when unknown). */
+    float peek(String key, float def) {
+        return anims.getOrDefault(key, def);
+    }
+
+    // ---------------------------------------------------------------- colours
+
+    static int a(int argb, float k) {
+        return UiColors.alpha(argb, k);
+    }
+
+    static int mix(int c1, int c2, float t) {
+        return UiColors.mix(c1, c2, t);
+    }
+
+    /** Glass body colour: the main colour at the panel opacity, lifted a little toward white. */
+    int body(float lift, float alpha) {
+        int c = mix(main, 0xFFFFFFFF, lift);
+        return a(c, panelAlpha * alpha * (main >>> 24) / 255f);
+    }
+
+    // ---------------------------------------------------------------- shapes
+
+    static boolean inside(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    void rr(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+        Ui.panel(g, fill, x, y, w, h, r, color);
+    }
+
+    void ro(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+        Ui.panel(g, stroke, x, y, w, h, r, color);
+    }
+
+    void circle(GuiGraphics g, int cx, int cy, int r, int color) {
+        Ui.panel(g, fill, cx - r, cy - r, r * 2, r * 2, r, color);
+    }
+
+    void ring(GuiGraphics g, int cx, int cy, int r, int color) {
+        Ui.panel(g, stroke, cx - r, cy - r, r * 2, r * 2, r, color);
+    }
+
+    void halo(GuiGraphics g, int x, int y, int w, int h, int color) {
+        if (!glowOn) return;
+        Ui.glow(g, x, y, w, h, color);
+    }
+
+    /** A frosted glass panel: soft outer ring, body, a lighter sheen on top and a fine outline. */
+    void glass(GuiGraphics g, int x, int y, int w, int h, int r, float lift, float alpha, boolean outer) {
+        if (outer) ro(g, x - 2, y - 2, w + 4, h + 4, r + 2, a(0x18FFFFFF, alpha));
+        rr(g, x, y, w, h, r, body(lift, alpha));
+        if (h > 20) rr(g, x + 1, y + 1, w - 2, Math.min(h - 2, Math.max(r * 2, h / 5)), r, a(0x0DFFFFFF, alpha));
+        ro(g, x, y, w, h, r, a(mix(0x40FFFFFF, accent, 0.25f), alpha));
+    }
+
+    void icon(GuiGraphics g, String name, int x, int y, int size, int color) {
+        Ui.icon(g, name, x, y, size, color);
+    }
+
+    /** A small downward or upward chevron built from pixels. */
+    void chevron(GuiGraphics g, int x, int y, int color, boolean down) {
+        if ((color >>> 24) < 4) return;
+        for (int i = 0; i < 3; i++) {
+            int yy = down ? y + i : y + 2 - i;
+            g.fill(x + i, yy, x + 6 - i, yy + 1, color);
+        }
+        g.fill(x + 2, down ? y + 3 : y - 1, x + 4, down ? y + 4 : y, color);
+    }
+
+    // ---------------------------------------------------------------- text
+
+    int tw(String s, float sc) {
+        return (int) Math.ceil(font().width(s) * sc);
+    }
+
+    void text(GuiGraphics g, String s, int x, int y, int color, float sc, boolean shadow) {
+        if (s == null || s.isEmpty() || (color >>> 24) < 6) return;
+        if (sc == 1f) {
+            g.drawString(font(), s, x, y, color, shadow);
+            return;
+        }
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(sc, sc);
+        g.drawString(font(), s, 0, 0, color, shadow);
+        g.pose().popMatrix();
+    }
+
+    void textC(GuiGraphics g, String s, int cx, int y, int color, float sc, boolean shadow) {
+        text(g, s, cx - tw(s, sc) / 2, y, color, sc, shadow);
+    }
+
+    /** Text shortened with ... so that it fits in maxPx at the given scale. */
+    String fit(String s, int maxPx, float sc) {
+        if (s == null) return "";
+        if (tw(s, sc) <= maxPx) return s;
+        String dots = "...";
+        int dw = tw(dots, sc);
+        int end = s.length();
+        while (end > 0 && tw(s.substring(0, end), sc) + dw > maxPx) end--;
+        return s.substring(0, Math.max(0, end)) + dots;
+    }
+
+    /** Vertical offset that centres text of the given scale in a box of height h. */
+    int ty(int h, float sc) {
+        return Math.round((h - 8 * sc) / 2f);
+    }
+
+    // ---------------------------------------------------------------- controls
+
+    /** A pill switch; {@code on} is the animated position 0..1. */
+    void switchPill(GuiGraphics g, int x, int y, float on, float alpha, boolean hot) {
+        int w = 20, h = 10;
+        int off = a(0x66FFFFFF, alpha * 0.55f);
+        int onC = a(toggle, alpha);
+        rr(g, x, y, w, h, 5, mix(a(0x33000000, alpha), onC, on));
+        ro(g, x, y, w, h, 5, a(mix(0x55FFFFFF, toggle, on), alpha * (hot ? 1f : 0.85f)));
+        int kx = x + 2 + Math.round(on * (w - 8 - 4));
+        circle(g, kx + 3, y + h / 2, 3, mix(a(0xFFC8C8D0, alpha), a(0xFF101014, alpha), on));
+        if (on > 0.3f) halo(g, x - 4, y - 4, w + 8, h + 8, a(glow, alpha * 0.14f * on));
+        if (off == 0) return;
+    }
+
+    void button(GuiGraphics g, int x, int y, int w, int h, String label, boolean hot, boolean enabled, float alpha) {
+        float al = enabled ? alpha : alpha * 0.4f;
+        rr(g, x, y, w, h, Math.min(7, h / 2), a(mix(0xFF16161C, 0xFF3A3A48, hot && enabled ? 1f : 0f), al * 0.9f));
+        ro(g, x, y, w, h, Math.min(7, h / 2), a(hot && enabled ? accent : 0x66FFFFFF, al));
+        float sc = Math.min(0.9f, (w - 6f) / Math.max(1, font().width(label)));
+        textC(g, label, x + w / 2, y + ty(h, sc), a(text, al), sc, false);
+    }
+}

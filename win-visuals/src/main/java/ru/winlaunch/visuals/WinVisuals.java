@@ -39,6 +39,10 @@ public class WinVisuals implements ClientModInitializer {
     private static KeyMapping waypointAddKey;
     private static KeyMapping waypointListKey;
 
+    public static KeyMapping freeLookKey() {
+        return freeLookKey;
+    }
+
     public static KeyMapping openKey() {
         return openKey;
     }

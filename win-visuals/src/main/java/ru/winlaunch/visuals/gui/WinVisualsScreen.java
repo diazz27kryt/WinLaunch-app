@@ -1,146 +1,97 @@
 package ru.winlaunch.visuals.gui;
 
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import ru.winlaunch.visuals.GameTuner;
-import ru.winlaunch.visuals.HitEffects;
-import ru.winlaunch.visuals.KillEffects;
-import ru.winlaunch.visuals.PerfGovernor;
-import ru.winlaunch.visuals.HitSounds;
-import ru.winlaunch.visuals.Profiles;
-import ru.winlaunch.visuals.TotemEffects;
-import net.minecraft.client.input.CharacterEvent;
+import org.lwjgl.glfw.GLFW;
+import ru.winlaunch.visuals.ConfigStore;
 import ru.winlaunch.visuals.VisualsConfig;
-import ru.winlaunch.visuals.VisualsConfig.ColorMode;
-import ru.winlaunch.visuals.VisualsConfig.ColorSource;
-import ru.winlaunch.visuals.VisualsConfig.DecorShape;
-import ru.winlaunch.visuals.VisualsConfig.EspStyle;
-import ru.winlaunch.visuals.VisualsConfig.HitStyle;
-import ru.winlaunch.visuals.VisualsConfig.KillSettings;
-import ru.winlaunch.visuals.VisualsConfig.Preset;
-import ru.winlaunch.visuals.VisualsConfig.TrailType;
-import ru.winlaunch.visuals.VisualsConfig.KillMode;
 import ru.winlaunch.visuals.WinVisuals;
+import ru.winlaunch.visuals.gui.Modules.Kind;
+import ru.winlaunch.visuals.gui.Modules.Module;
+import ru.winlaunch.visuals.gui.Modules.Setting;
 
+import java.nio.file.Path;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.IntConsumer;
-import java.util.function.Supplier;
 
 /**
- * Win Visuals settings screen. Opens on Right Shift. A glass window over a space backdrop: a sidebar with the
- * logo and the five main sections, a header with window buttons, section tabs, a preview card and a list of
- * glass rows (switches, sliders, drop-down lists, the sky preset cards). Works with touch: dragging the list
- * scrolls it, sliders react to horizontal drags.
+ * The WinVisuals menu: one large glass window with the categories on the left and a grid of feature
+ * cards on the right. Every card has a switch, a star and a settings panel; the same window also holds
+ * the saved configurations and the interface (colour) settings.
  */
 public class WinVisualsScreen extends Screen {
-    // ---- layout (GUI units)
-    private static final int PW = 460;
-    private static final int PH = 256;
-    private static final int SW = 86;
-    private static final int PAD = 8;
-    private static final int GAP = 3;
-    private static final int PREVIEW_W = 100;
-    private static final int NAV_H = 24;
-    private static final int NAV_STEP = 29;
-    private static final int TAB_H = 16;
+    // ---- layout (menu units, scaled to fit the screen)
+    private static final int PW = 480, PH = 272;
+    private static final int SB_X = 6, SB_W = 100;
+    private static final int MX = 114, MW = PW - MX - 8;
+    private static final int TOP = 36, VIEW_H = PH - TOP - 8;
+    private static final int SHEET_W = 204;
+    private static final int GAP = 5;
+    private static final int SLOP = 4;
+    private static final Identifier LOGO = Ui.tex("logo");
+    private static final Identifier SPACE = Ui.tex("space_bg");
 
-    // ---- colours
-    private static final int PANEL = 0xB8090A10;
-    private static final int SIDEBAR = 0xB0070810;
-    private static final int ROW = 0x96101118;
-    private static final int BORDER = 0x40FFFFFF;
-    private static final int BORDER_HOT = 0xAAFFFFFF;
-    private static final int TEXT = 0xFFF5F5F7;
-    private static final int TEXT_DIM = 0xFF9A9AA6;
+    private static final String[] NAV_TOP = {"all", "world", "combat", "player", "style", "screen", "interface", "render", "misc"};
+    private static final String[] NAV_CLIENT = {"configs", "favorites", "uipage"};
 
-    /** Setting groups. They are the tabs inside the five main sections. */
-    private static final String[] SECTIONS = {
-        "sky", "visuals", "hits", "kill", "totem", "target", "particles", "trails", "cosmetics",
-        "hud", "crosshair", "stretch", "interface", "performance", "settings", "waypoints", "quick"
-    };
-    private static final String[] SECTION_ICONS = {
-        "moon", "sparkle", "burst", "star", "burst", "ring", "particles", "spiral", "cube",
-        "grid", "ring", "expand", "monitor", "bolt", "gear", "pin", "bolt"
-    };
-    private static final String[] CATEGORIES = {"world", "combat", "style", "screen", "system"};
-    private static final String[] CATEGORY_ICONS = {"moon", "burst", "sparkle", "monitor", "gear"};
-    private static final String[][] CONTENTS = {
-        {"sky", "visuals", "waypoints"},
-        {"kill", "hits", "totem", "target"},
-        {"cosmetics", "particles", "trails"},
-        {"hud", "crosshair", "stretch", "interface"},
-        {"settings", "performance", "quick"}
-    };
-    private static final String[] PATTERNS = {"BURST", "RING", "SPIRAL", "FOUNTAIN"};
-    /** Finger or mouse movement (GUI units) after which a press becomes a drag. */
-    private static final int DRAG_SLOP = 4;
-    private static final int[] PRESETS = {
-        0xFFFFFF, 0xC8C8CE, 0xFF8FB8, 0xFF5C8A, 0xB48CFF, 0x6FB8FF, 0x5CF2C0, 0xFFD86B
-    };
-    private static final int[] AURORA = {0x2CFF9A, 0x27D8F0, 0x8C6CFF};
-    private static final VisualsConfig.SkyPreset[] SKIES = VisualsConfig.SkyPreset.values();
-    private static final int SKY_COLS = 4;
-
-    private static final Identifier FILL = tex("round_fill");
-    private static final Identifier STROKE = tex("round_stroke");
-    private static final Identifier LOGO = tex("logo");
-    private static final Identifier GLOW = tex("glow");
-    private static final Identifier SPACE = tex("space_bg");
-
+    private final Kit kit = new Kit();
     private final VisualsConfig cfg = VisualsConfig.get();
     private final long openedAt = System.currentTimeMillis();
-    private final List<Row> rows = new ArrayList<>();
-    private int category = 0;
-    /** The tab shown in each main section. */
-    private final String[] openSection = new String[CATEGORIES.length];
-    private final float[] navAnim = new float[CATEGORIES.length];
-    private final float[] tabAnim = new float[SECTIONS.length];
-    private final float[] skyAnim = new float[SKIES.length];
-    private final float[] skyHover = new float[SKIES.length];
-    /** What the list shows: the selected tab, search results or the favourites. */
-    private enum View { TAB, SEARCH, FAVORITES }
 
-    private View view = View.TAB;
+    private String nav = "all";
     private String query = "";
-    /** The tab the rows being built belong to. */
-    private String building = "sky";
-    private long tabChangedAt = 0;
-    private int tabDir = 1;
-    private Row active;
-    private int scroll;
-    /** A press on the list that has not yet turned into a scroll, a slider drag or a click. */
-    private Row pressedRow;
-    private boolean pressed, scrolling;
-    private double pressX, pressY;
-    private int pressScroll, pressedY;
-    private boolean collapsed;
+    private boolean searchFocus;
+    private Module sheet, sheetLast;
+    private int sheetScroll, gridScroll, pageScroll, cfgScroll;
+    private Popups.Popup popup;
     private boolean closing;
-    private long closeAt;
-    private int px, py;
+    private long closeAt, navChangedAt = System.currentTimeMillis();
     private float scale = 1f;
-    private long flashUntil;
-    private Dropdown dropdown;
-    private boolean dropPress, dropMoved;
-    private double dropPressY;
-    private int dropPressScroll;
+    private int px, py;
+    private String toast = "";
+    private boolean toastErr;
+    private long toastUntil;
+
+    // pointer state
+    private enum Area { NONE, GRID, SHEET, PAGE, CFGLIST }
+
+    private Area pressArea = Area.NONE;
+    private double pressX, pressY;
+    private int pressScroll;
+    private boolean moved;
+    private Setting dragSlider;
+    private int sliderX, sliderW;
+
+    // configurations page
+    private List<ConfigStore.Entry> configs = new ArrayList<>();
+    private String selectedConfig = "";
+
+    // interface page
+    private List<Setting> pageRows;
+    private List<UiColors.Theme> savedThemes;
+
+    private final Map<String, String> searchText = new HashMap<>();
+    private List<Module> shown = new ArrayList<>();
+    private boolean dirty = true;
 
     public WinVisualsScreen() {
         super(Component.literal("Win Visuals"));
-        for (int c = 0; c < CONTENTS.length; c++) openSection[c] = CONTENTS[c][0];
-        for (int i = 0; i < navAnim.length; i++) navAnim[i] = i == category ? 1f : 0f;
-        buildTab();
+        refreshConfigs();
     }
 
     @Override
@@ -148,22 +99,243 @@ public class WinVisualsScreen extends Screen {
         return false;
     }
 
-    /** 0..1: grows while the menu opens and falls while it closes. */
+    // ================================================================= helpers
+
+    private static String t(String key) {
+        return I18n.get("winvisuals.gui." + key);
+    }
+
+    private Minecraft mc() {
+        return Minecraft.getInstance();
+    }
+
     private float visibility() {
         if (!cfg.uiAnimations) return closing ? 0f : 1f;
         long now = System.currentTimeMillis();
-        float in = Math.min(1f, (now - openedAt) / 240f);
-        float out = closing ? 1f - Math.min(1f, (now - closeAt) / 150f) : 1f;
+        float in = Math.min(1f, (now - openedAt) / 260f);
+        float out = closing ? 1f - Math.min(1f, (now - closeAt) / 160f) : 1f;
         in = 1f - (1f - in) * (1f - in) * (1f - in);
         return Math.max(0f, in * out);
     }
+
+    private float fit() {
+        return Math.min(1f, Math.min((this.width - 8f) / PW, (this.height - 8f) / PH));
+    }
+
+    private double toX(double mx) {
+        return (mx - this.width / 2.0) / scale + this.width / 2.0;
+    }
+
+    private double toY(double my) {
+        return (my - this.height / 2.0) / scale + this.height / 2.0;
+    }
+
+    private static String modVersion() {
+        return FabricLoader.getInstance().getModContainer("winvisuals")
+            .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("1.0");
+    }
+
+    private void toast(String msg, boolean err) {
+        toast = msg;
+        toastErr = err;
+        toastUntil = System.currentTimeMillis() + 3200;
+    }
+
+    private void touch() {
+        dirty = true;
+    }
+
+    // ================================================================= data
+
+    private boolean isGridNav() {
+        return !nav.equals("configs") && !nav.equals("uipage");
+    }
+
+    private String textOf(Module m) {
+        return searchText.computeIfAbsent(m.id, k -> {
+            StringBuilder sb = new StringBuilder(m.name()).append(' ').append(m.desc());
+            for (Setting s : m.settings) {
+                if (s.kind != Kind.HEADER && s.key != null) sb.append(' ').append(t("opt." + s.key));
+            }
+            return sb.toString().toLowerCase(Locale.ROOT);
+        });
+    }
+
+    private List<Module> modulesShown() {
+        if (!dirty) return shown;
+        List<Module> out = new ArrayList<>();
+        String q = query.trim().toLowerCase(Locale.ROOT);
+        for (Module m : Modules.all()) {
+            boolean ok;
+            if (!q.isEmpty()) ok = textOf(m).contains(q);
+            else if (nav.equals("favorites")) ok = cfg.favorites.contains(m.favId());
+            else ok = nav.equals("all") || nav.equals(m.category);
+            if (ok) out.add(m);
+        }
+        shown = out;
+        dirty = false;
+        return out;
+    }
+
+    private int categoryCount(String cat) {
+        int n = 0;
+        for (Module m : Modules.all()) if (cat.equals("all") || m.category.equals(cat)) n++;
+        return n;
+    }
+
+    private boolean on(Module m) {
+        return m.on != null && m.on.getAsBoolean();
+    }
+
+    private void toggleModule(Module m) {
+        if (m.on == null || m.setOn == null) return;
+        m.setOn.accept(!m.on.getAsBoolean());
+        cfg.save();
+    }
+
+    private void toggleFav(Module m) {
+        if (!cfg.favorites.remove(m.favId())) cfg.favorites.add(m.favId());
+        cfg.save();
+        touch();
+    }
+
+    private void refreshConfigs() {
+        configs = ConfigStore.list();
+        if (!selectedConfig.isEmpty() && !ConfigStore.exists(selectedConfig)) selectedConfig = "";
+    }
+
+    // ================================================================= geometry
+
+    private int cols() {
+        return MW < 330 ? 2 : 3;
+    }
+
+    private int cardH() {
+        return cfg.compactUi ? 28 : 36;
+    }
+
+    private int gridW() {
+        return MW - 5;
+    }
+
+    private int cardW() {
+        return (gridW() - GAP * (cols() - 1)) / cols();
+    }
+
+    /** One entry of the card grid (a heading or a card), y counted from the top of the view. */
+    private static final class Cell {
+        Module m;
+        String heading;
+        int x, y, w, h;
+    }
+
+    private int gridHeight;
+
+    private List<Cell> cells() {
+        List<Cell> out = new ArrayList<>();
+        List<Module> list = modulesShown();
+        boolean grouped = nav.equals("all") && query.trim().isEmpty();
+        int cw = cardW(), ch = cardH();
+        int y = 0, col = 0;
+        String lastCat = null;
+        for (Module m : list) {
+            if (grouped && !m.category.equals(lastCat)) {
+                if (col != 0) {
+                    y += ch + GAP;
+                    col = 0;
+                }
+                Cell h = new Cell();
+                h.heading = m.category;
+                h.x = 0;
+                h.y = y;
+                h.w = gridW();
+                h.h = 14;
+                out.add(h);
+                y += 16;
+                lastCat = m.category;
+            }
+            Cell c = new Cell();
+            c.m = m;
+            c.x = col * (cw + GAP);
+            c.y = y;
+            c.w = cw;
+            c.h = ch;
+            out.add(c);
+            if (++col >= cols()) {
+                col = 0;
+                y += ch + GAP;
+            }
+        }
+        if (col != 0) y += ch + GAP;
+        gridHeight = y;
+        return out;
+    }
+
+    private int maxGridScroll() {
+        cells();
+        return Math.max(0, gridHeight - VIEW_H);
+    }
+
+    private int viewX() {
+        return px + MX;
+    }
+
+    private int viewY() {
+        return py + TOP;
+    }
+
+    // sidebar item rectangles
+    private int navY(int index) {
+        if (index < NAV_TOP.length) return py + 6 + 44 + index * 15;
+        return py + 6 + 44 + NAV_TOP.length * 15 + 14 + (index - NAV_TOP.length) * 15;
+    }
+
+    private String navId(int index) {
+        return index < NAV_TOP.length ? NAV_TOP[index] : NAV_CLIENT[index - NAV_TOP.length];
+    }
+
+    private String navIcon(String id) {
+        return switch (id) {
+            case "all" -> "grid";
+            case "configs" -> "pencil";
+            case "favorites" -> "star";
+            case "uipage" -> "palette";
+            default -> Modules.CATEGORY_ICONS[java.util.Arrays.asList(Modules.CATEGORIES).indexOf(id)];
+        };
+    }
+
+    private String navLabel(String id) {
+        return switch (id) {
+            case "all", "configs", "favorites" -> t("nav." + id);
+            case "uipage" -> t("nav.interface");
+            default -> t("c8." + id);
+        };
+    }
+
+    private int closeX() {
+        return px + MX + MW - 18;
+    }
+
+    private int topY() {
+        return py + 8;
+    }
+
+    private int searchX() {
+        return closeX() - 20 - 20 - 6 - 118;
+    }
+
+    // ================================================================= render
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         float vis = visibility();
         int w = this.width, h = this.height;
-        g.fill(0, 0, w, h, a(0xFA020309, vis));
-        // Cover-fit space picture.
+        if (mc().level != null) {
+            renderBlurredBackground(g);
+            g.fill(0, 0, w, h, Kit.a(0xFF000000, Math.min(0.7f, cfg.backgroundDim * 0.8f) * vis));
+            return;
+        }
+        g.fill(0, 0, w, h, Kit.a(0xFA020309, vis));
         final int tw = 800, th = 450;
         float sa = (float) w / Math.max(1, h);
         int rw, rh;
@@ -179,101 +351,25 @@ public class WinVisualsScreen extends Screen {
             v = 0f;
             u = (tw - rw) / 2f;
         }
-        g.blit(RenderPipelines.GUI_TEXTURED, SPACE, 0, 0, u, v, w, h, rw, rh, tw, th, a(0xFFFFFFFF, vis));
-        float dim = Math.min(0.7f, Math.max(0f, cfg.backgroundDim * 0.75f));
-        g.fill(0, 0, w, h, a(((int) (dim * 255f) << 24), vis));
-        // A few twinkling stars and, now and then, a silver shooting streak.
-        long now = System.currentTimeMillis();
-        float t = (now % 3_600_000L) / 1000f;
+        g.blit(RenderPipelines.GUI_TEXTURED, SPACE, 0, 0, u, v, w, h, rw, rh, tw, th, Kit.a(0xFFFFFFFF, vis));
+        g.fill(0, 0, w, h, Kit.a(((int) (Math.min(0.7f, cfg.backgroundDim * 0.75f) * 255f) << 24), vis));
+        float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
         Random rnd = new Random(4242);
-        for (int i = 0; i < 44; i++) {
+        for (int i = 0; i < 40; i++) {
             int sx = rnd.nextInt(Math.max(1, w)), sy = rnd.nextInt(Math.max(1, h * 7 / 10));
             float tw2 = 0.35f + 0.65f * (float) Math.abs(Math.sin(t * (0.6f + rnd.nextFloat() * 1.8f) + rnd.nextFloat() * 20f));
-            g.fill(sx, sy, sx + 1, sy + 1, a(argb((int) (230 * tw2), 0xDCE6FF), vis));
-        }
-        float cyc = (t % 9f) / 1.1f;
-        if (cyc < 1f) {
-            int sx = (int) (w * (0.15f + 0.5f * ((int) (t / 9f) % 3) / 3f)) + (int) (cyc * w * 0.22f);
-            int sy = (int) (h * 0.08f) + (int) (cyc * h * 0.2f);
-            for (int i = 0; i < 16; i++) {
-                float fade = (1f - i / 16f) * (1f - cyc);
-                g.fill(sx - i * 2, sy - i, sx - i * 2 + 2, sy - i + 1, a(argb((int) (200 * fade), 0xE8EEFF), vis));
-            }
+            g.fill(sx, sy, sx + 1, sy + 1, Kit.a(0xFFDCE6FF, vis * tw2));
         }
     }
-
-    // ---------------------------------------------------------------- layout helpers
-
-    private float fit() {
-        return Math.min(1f, Math.min((this.width - 8f) / PW, (this.height - 8f) / PH));
-    }
-
-    private double toX(double mx) {
-        return (mx - this.width / 2.0) / scale + this.width / 2.0;
-    }
-
-    private double toY(double my) {
-        return (my - this.height / 2.0) / scale + this.height / 2.0;
-    }
-
-    private int panelH() {
-        return collapsed ? 30 : PH;
-    }
-
-    private int mainX() {
-        return px + SW + 10;
-    }
-
-    private int mainW() {
-        return PW - SW - 18;
-    }
-
-    private boolean hasPreview() {
-        return view == View.TAB && !cfg.compactUi;
-    }
-
-    private int previewX() {
-        return mainX();
-    }
-
-    private int contentX() {
-        return mainX() + (hasPreview() ? PREVIEW_W + 6 : 0);
-    }
-
-    private int contentW() {
-        return mainW() - (hasPreview() ? PREVIEW_W + 6 : 0) - 6;
-    }
-
-    private int tabsY() {
-        return py + 35;
-    }
-
-    private int rowsTop() {
-        return py + (view == View.TAB ? 57 : 42);
-    }
-
-    private int rowGap() {
-        return cfg.compactUi ? 1 : GAP;
-    }
-
-    private int buttonsY() {
-        return py + PH - PAD - 20;
-    }
-
-    private int listBottom() {
-        return buttonsY() - 5;
-    }
-
-    // ---------------------------------------------------------------- rendering
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        kit.refresh();
         float vis = visibility();
         renderBackground(g, mouseX, mouseY, partialTick);
 
         scale = Math.max(0.3f, cfg.uiScale * fit()) * (0.96f + 0.04f * vis);
-        double mx = toX(mouseX);
-        double my = toY(mouseY);
+        double mx = toX(mouseX), my = toY(mouseY);
         g.pose().pushMatrix();
         g.pose().translate(this.width / 2.0f, this.height / 2.0f);
         g.pose().scale(scale, scale);
@@ -282,761 +378,961 @@ public class WinVisualsScreen extends Screen {
         px = (this.width - PW) / 2;
         py = (this.height - PH) / 2 + (int) ((1f - vis) * 10);
 
-        int h = panelH();
-        glass(g, px, py, PW, h, 10, themed(PANEL, 0.10f, cfg.menuOpacity), themed(0x80FFFFFF, accentMix(), 1f), vis);
+        kit.halo(g, px - 24, py - 24, PW + 48, PH + 48, Kit.a(kit.glow, vis * 0.16f));
+        kit.glass(g, px, py, PW, PH, 12, 0.0f, vis, true);
 
-        if (collapsed) {
-            renderBar(g, mx, my, vis);
-        } else {
-            renderSidebar(g, mx, my, vis);
-            renderHeader(g, mx, my, vis);
-            if (view == View.TAB) renderTabs(g, mx, my, vis);
-            renderContent(g, mx, my, vis);
-            renderButtons(g, mx, my, vis);
-            if (dropdown != null) dropdown.render(g, mx, my, vis);
+        boolean blocked = popup != null;
+        double hx = blocked ? -9999 : mx, hy = blocked ? -9999 : my;
+        renderSidebar(g, hx, hy, vis);
+        renderTopbar(g, hx, hy, vis);
+        switch (nav) {
+            case "configs" -> renderConfigs(g, hx, hy, vis);
+            case "uipage" -> renderPage(g, hx, hy, vis);
+            default -> renderGrid(g, hx, hy, vis);
+        }
+        renderSheet(g, hx, hy, vis);
+        renderToast(g, vis);
+        if (popup != null) {
+            popup.render(g, mx, my, vis, this.width, this.height);
+            if (popup.closed) popup = null;
         }
         g.pose().popMatrix();
     }
 
-    /** A frosted-glass rounded panel: soft halo, dark body, a lighter sheen on top and a silver outline. */
-    private void glass(GuiGraphics g, int x, int y, int w, int h, int r, int fill, int stroke, float alpha) {
-        panel(g, STROKE, x - 2, y - 2, w + 4, h + 4, r + 2, a(0x16FFFFFF, alpha));
-        panel(g, FILL, x, y, w, h, r, a(fill, alpha));
-        if (h > 24) panel(g, FILL, x + 1, y + 1, w - 2, Math.min(h - 2, Math.max(r * 2, h / 4)), r, a(0x0EFFFFFF, alpha));
-        panel(g, STROKE, x, y, w, h, r, a(stroke, alpha));
-    }
+    // ---------------------------------------------------------------- sidebar
 
-    private void renderBar(GuiGraphics g, double mx, double my, float ease) {
-        icon(g, LOGO, px + 8, py + 4, 22, 0xFFFFFFFF, ease);
-        text(g, "WinVisuals", px + 36, py + 10, a(TEXT, ease), 1f, true);
-        windowButtons(g, mx, my, ease);
-    }
-
-    private int navY(int i) {
-        return py + 78 + i * NAV_STEP;
-    }
-
-    private void renderSidebar(GuiGraphics g, double mx, double my, float ease) {
-        int sx = px + 6, sy = py + 6, sw = SW - 4, sh = PH - 12;
-        glass(g, sx, sy, sw, sh, 8, themed(SIDEBAR, 0.07f, cfg.menuOpacity), 0x40FFFFFF, ease);
-
-        // Logo with a soft halo, name below.
-        blit(g, GLOW, sx + sw / 2 - 34, py + 8, 68, 56, a(0x38FFFFFF, ease));
-        icon(g, LOGO, sx + (sw - 44) / 2, py + 12, 44, 0xFFFFFFFF, ease);
-        String name = "WinVisuals";
-        float ns = Math.min(1.2f, (sw - 8f) / Math.max(1, font.width(name)));
-        text(g, name, sx + (sw - (int) (font.width(name) * ns)) / 2, py + 58, a(TEXT, ease), ns, true);
-
-        for (int i = 0; i < CATEGORIES.length; i++) {
-            int ty = navY(i);
-            boolean sel = i == category && view == View.TAB;
-            boolean hov = inside(mx, my, sx + 5, ty, sw - 10, NAV_H);
-            navAnim[i] += ((sel ? 1f : (hov ? 0.35f : 0f)) - navAnim[i]) * 0.25f;
-            float k = navAnim[i];
-            if (k > 0.02f) {
-                blit(g, GLOW, sx + 2, ty - 6, sw - 4, NAV_H + 12, a(0x30FFFFFF, ease * Math.max(0f, k - 0.3f) / 0.7f));
+    private void renderSidebar(GuiGraphics g, double mx, double my, float vis) {
+        int x = px + SB_X, y = py + 6, w = SB_W, h = PH - 12;
+        kit.glass(g, x, y, w, h, 9, -0.02f, vis, false);
+        kit.halo(g, x + 2, y + 2, 36, 36, Kit.a(kit.glow, vis * 0.3f));
+        g.blit(RenderPipelines.GUI_TEXTURED, LOGO, x + 8, y + 8, 0f, 0f, 22, 22, 256, 256, 256, 256, Kit.a(0xFFFFFFFF, vis));
+        kit.text(g, "WinVisuals", x + 34, y + 10, Kit.a(kit.text, vis), 0.95f, true);
+        kit.text(g, "v" + modVersion(), x + 34, y + 21, Kit.a(kit.sub, vis), 0.65f, false);
+        kit.text(g, t("nav.categories"), x + 10, y + 34, Kit.a(kit.sub, vis * 0.8f), 0.62f, false);
+        int total = NAV_TOP.length + NAV_CLIENT.length;
+        for (int i = 0; i < total; i++) {
+            if (i == NAV_TOP.length) kit.text(g, t("nav.client"), x + 10, navY(i) - 11, Kit.a(kit.sub, vis * 0.8f), 0.62f, false);
+            String id = navId(i);
+            int iy = navY(i);
+            boolean hov = Kit.inside(mx, my, x + 4, iy, w - 8, 14);
+            boolean sel = nav.equals(id) && query.trim().isEmpty() || (nav.equals(id) && !isGridNav());
+            float sv = kit.an("n:" + id, sel ? 1f : 0f, 14);
+            float hv = kit.an("nh:" + id, hov ? 1f : 0f, 16);
+            if (sv > 0.01f || hv > 0.01f) {
+                kit.rr(g, x + 4, iy, w - 8, 14, 6, Kit.a(Kit.mix(0xFFFFFFFF, kit.accent, 0.4f), vis * (0.05f + 0.07f * hv + 0.12f * sv)));
             }
-            panel(g, FILL, sx + 5, ty, sw - 10, NAV_H, 8, a(blend(0x66000000, themed(0xB0FFFFFF, accentMix(), 1f), k * 0.55f) & 0xFFFFFF | ((int) (0x66 + 0x44 * k) << 24), ease));
-            panel(g, STROKE, sx + 5, ty, sw - 10, NAV_H, 8, a(blend(0x38FFFFFF, 0xFFFFFFFF, k) & 0xFFFFFF | ((int) (0x38 + 0xA0 * k) << 24), ease));
-            icon(g, tex("icon_" + CATEGORY_ICONS[i]), sx + 11, ty + (NAV_H - 14) / 2, 14, blend(0xFFB4B4BC, 0xFFFFFFFF, k), ease);
-            String label = t("cat." + CATEGORIES[i]);
-            float ls = Math.min(1f, (sw - 38f) / Math.max(1, font.width(label)));
-            text(g, label, sx + 30, ty + (NAV_H - 8) / 2, a(blend(0xFFC4C4CA, TEXT, k), ease), ls, k > 0.5f);
+            if (sv > 0.01f) kit.rr(g, x + 4, iy + 3, 2, 8, 1, Kit.a(kit.select, vis * sv));
+            int col = Kit.mix(kit.sub, kit.select, Math.max(sv, hv * 0.6f));
+            kit.icon(g, navIcon(id), x + 11, iy + 3, 8, Kit.a(col, vis));
+            kit.text(g, kit.fit(navLabel(id), w - 54, 0.85f), x + 24, iy + kit.ty(14, 0.85f), Kit.a(col, vis), 0.85f, false);
+            String badge = null;
+            if (id.equals("favorites")) badge = Integer.toString(cfg.favorites.size());
+            else if (i < NAV_TOP.length) badge = Integer.toString(categoryCount(id));
+            else if (id.equals("configs")) badge = Integer.toString(configs.size());
+            if (badge != null) kit.text(g, badge, x + w - 10 - kit.tw(badge, 0.7f), iy + kit.ty(14, 0.7f), Kit.a(kit.sub, vis * 0.9f), 0.7f, false);
         }
-        String ver = "WinVisuals v" + modVersion();
-        float vs = Math.min(0.8f, (sw - 8f) / Math.max(1, font.width(ver)));
-        text(g, ver, sx + (sw - (int) (font.width(ver) * vs)) / 2, py + PH - 20, a(TEXT_DIM, ease), vs, false);
-    }
-
-    private void renderHeader(GuiGraphics g, double mx, double my, float ease) {
-        int cx = mainX();
-        icon(g, tex("icon_" + CATEGORY_ICONS[category]), cx, py + 9, 20, 0xFFFFFFFF, ease);
-        String title = view == View.TAB ? t("cat." + CATEGORIES[category]) : t("view." + low(view));
-        String sub = view == View.TAB ? t("catdesc." + CATEGORIES[category])
-            : view == View.SEARCH ? "> " + query + (System.currentTimeMillis() / 400 % 2 == 0 ? "_" : "") : t("view.favhint");
-        text(g, title, cx + 27, py + 8, a(TEXT, ease), 1.5f, true);
-        float ss = Math.min(0.8f, (closeX() - 66f - (cx + 27)) / Math.max(1, font.width(sub)));
-        text(g, sub, cx + 27, py + 22, a(TEXT_DIM, ease), ss, false);
-        circleButton(g, closeX() - 60, py + 8, view == View.SEARCH || inside(mx, my, closeX() - 60, py + 8, 16, 16), ease, "ring");
-        circleButton(g, closeX() - 40, py + 8, view == View.FAVORITES || inside(mx, my, closeX() - 40, py + 8, 16, 16), ease, "star");
-        windowButtons(g, mx, my, ease);
-    }
-
-    private void windowButtons(GuiGraphics g, double mx, double my, float ease) {
-        int cx = closeX();
-        int by = py + 8;
-        circleButton(g, cx - 20, by, inside(mx, my, cx - 20, by, 16, 16), ease, "minus");
-        circleButton(g, cx, by, inside(mx, my, cx, by, 16, 16), ease, "close");
-    }
-
-    private int closeX() {
-        return px + PW - PAD - 16;
-    }
-
-    private void circleButton(GuiGraphics g, int x, int y, boolean hov, float ease, String icon) {
-        panel(g, FILL, x, y, 16, 16, 8, a(hov ? 0x55FFFFFF : 0x99000000, ease));
-        panel(g, STROKE, x, y, 16, 16, 8, a(hov ? 0xCCFFFFFF : 0x66FFFFFF, ease));
-        icon(g, tex("icon_" + icon), x + 4, y + 4, 8, 0xFFFFFFFF, ease);
-    }
-
-    // ---- tabs
-
-    private int[] tabLayout() {
-        String[] names = CONTENTS[category];
-        int n = names.length;
-        int[] w = new int[n];
-        int total = 0;
-        for (int i = 0; i < n; i++) {
-            w[i] = font.width(t("tab." + names[i])) + 20;
-            total += w[i];
+        String who = mc().getUser() == null ? "" : mc().getUser().getName();
+        if (!who.isEmpty()) {
+            int by = y + h - 18;
+            kit.rr(g, x + 6, by, 14, 14, 7, Kit.a(0xFFFFFFFF, vis * 0.12f));
+            kit.textC(g, who.substring(0, 1).toUpperCase(Locale.ROOT), x + 13, by + 3, Kit.a(kit.text, vis), 0.9f, false);
+            kit.text(g, kit.fit(who, w - 34, 0.8f), x + 24, by + 3, Kit.a(kit.text, vis), 0.8f, false);
         }
-        int avail = mainW() - 5 * (n - 1);
-        float k = total > avail ? (float) avail / total : 1f;
-        int[] out = new int[n * 2];
-        int x = mainX();
-        for (int i = 0; i < n; i++) {
-            int wi = Math.round(w[i] * k);
-            out[i * 2] = x;
-            out[i * 2 + 1] = wi;
-            x += wi + 5;
+    }
+
+    // ---------------------------------------------------------------- top bar
+
+    private String titleText() {
+        if (!query.trim().isEmpty() && isGridNav()) return t("view.search");
+        return switch (nav) {
+            case "all", "configs", "favorites" -> t("nav." + nav);
+            case "uipage" -> t("nav.interface");
+            default -> t("c8." + nav);
+        };
+    }
+
+    private void renderTopbar(GuiGraphics g, double mx, double my, float vis) {
+        int x = px + MX, y = topY();
+        kit.icon(g, nav.equals("favorites") ? "star" : (nav.equals("uipage") ? "palette" : "grid"), x + 2, y + 5, 10, Kit.a(kit.select, vis));
+        kit.text(g, titleText(), x + 17, y + 5, Kit.a(kit.text, vis), 1.1f, true);
+        if (isGridNav()) {
+            int n = modulesShown().size(), total = Modules.all().size();
+            String cnt = n + "/" + total;
+            kit.text(g, cnt, x + 21 + kit.tw(titleText(), 1.1f), y + 8, Kit.a(kit.sub, vis), 0.7f, false);
         }
+        // search field
+        int sx = searchX(), sy = y + 1, sw = 118, sh = 18;
+        boolean hovS = Kit.inside(mx, my, sx, sy, sw, sh);
+        float fv = kit.an("search", searchFocus ? 1f : (hovS ? 0.5f : 0f), 14);
+        kit.rr(g, sx, sy, sw, sh, 8, Kit.a(0xFF050508, vis * 0.85f));
+        kit.ro(g, sx, sy, sw, sh, 8, Kit.a(Kit.mix(0x55FFFFFF, kit.accent, fv), vis * (0.6f + 0.4f * fv)));
+        kit.icon(g, "search", sx + 6, sy + 5, 8, Kit.a(kit.sub, vis));
+        String shown = query.isEmpty() ? t("view.searchhint") : query;
+        int tc = query.isEmpty() ? Kit.a(kit.sub, vis * 0.8f) : Kit.a(kit.text, vis);
+        String cut = shown;
+        while (cut.length() > 1 && kit.tw(cut, 0.85f) > sw - 28) cut = query.isEmpty() ? cut.substring(0, cut.length() - 1) : cut.substring(1);
+        kit.text(g, cut, sx + 18, sy + kit.ty(sh, 0.85f), tc, 0.85f, false);
+        if (searchFocus && (kit.now / 450) % 2 == 0) {
+            int cx = sx + 18 + kit.tw(query.isEmpty() ? "" : cut, 0.85f);
+            g.fill(cx, sy + 4, cx + 1, sy + sh - 4, Kit.a(kit.text, vis));
+        }
+        // buttons: favourites, interface, close
+        topButton(g, closeX() - 40, y + 1, "star", nav.equals("favorites"), mx, my, vis, 0xFFFFD54A);
+        topButton(g, closeX() - 20, y + 1, "palette", nav.equals("uipage"), mx, my, vis, kit.select);
+        topButton(g, closeX(), y + 1, "close", false, mx, my, vis, 0xFFFF7B7B);
+    }
+
+    private void topButton(GuiGraphics g, int x, int y, String icon, boolean active, double mx, double my, float vis, int tint) {
+        boolean hov = Kit.inside(mx, my, x, y, 18, 18);
+        float hv = kit.an("tb:" + icon, hov ? 1f : 0f, 16);
+        kit.rr(g, x, y, 18, 18, 8, Kit.a(0xFFFFFFFF, vis * (0.05f + 0.1f * hv + (active ? 0.12f : 0f))));
+        if (active) kit.ro(g, x, y, 18, 18, 8, Kit.a(tint, vis * 0.7f));
+        kit.icon(g, icon, x + 4, y + 4, 10, Kit.a(active || hov ? tint : kit.sub, vis));
+    }
+
+    // ---------------------------------------------------------------- card grid
+
+    private void renderGrid(GuiGraphics g, double mx, double my, float vis) {
+        int vx = viewX(), vy = viewY();
+        int maxScroll = maxGridScroll();
+        gridScroll = Math.max(0, Math.min(maxScroll, gridScroll));
+        List<Cell> cells = cells();
+        boolean inView = Kit.inside(mx, my, vx, vy, gridW(), VIEW_H);
+        boolean sheetCovers = sheet != null && mx >= sheetX();
+        long since = System.currentTimeMillis() - navChangedAt;
+
+        g.enableScissor(vx - 4, vy - 1, vx + MW, vy + VIEW_H + 1);
+        int index = 0;
+        for (Cell c : cells) {
+            int cy = vy + c.y - gridScroll;
+            if (cy + c.h < vy - 2 || cy > vy + VIEW_H + 2) {
+                index++;
+                continue;
+            }
+            float appear = cfg.uiAnimations ? Math.max(0f, Math.min(1f, (since - index * 14L) / 200f)) : 1f;
+            appear = 1f - (1f - appear) * (1f - appear);
+            float al = vis * appear;
+            int off = Math.round((1f - appear) * 7f);
+            if (c.heading != null) {
+                String name = t("c8." + c.heading);
+                kit.icon(g, Modules.CATEGORY_ICONS[java.util.Arrays.asList(Modules.CATEGORIES).indexOf(c.heading)], vx + 2, cy + off + 3, 8, Kit.a(kit.sub, al));
+                kit.text(g, name.toUpperCase(Locale.ROOT), vx + 14, cy + off + 4, Kit.a(kit.sub, al), 0.7f, false);
+                g.fill(vx + 18 + kit.tw(name.toUpperCase(Locale.ROOT), 0.7f), cy + off + 7, vx + gridW(), cy + off + 8, Kit.a(0xFFFFFFFF, al * 0.08f));
+            } else {
+                boolean hover = inView && !sheetCovers && Kit.inside(mx, my, vx + c.x, cy, c.w, c.h) && sheet == null;
+                renderCard(g, c.m, vx + c.x, cy + off, c.w, c.h, hover, al);
+            }
+            index++;
+        }
+        g.disableScissor();
+
+        if (modulesShown().isEmpty()) {
+            String msg = nav.equals("favorites") && query.trim().isEmpty() ? t("view.favhint") : t("view.empty");
+            kit.textC(g, msg, vx + gridW() / 2, vy + VIEW_H / 2 - 4, Kit.a(kit.sub, vis), 0.9f, false);
+        }
+        if (maxScroll > 0) {
+            int th = Math.max(14, VIEW_H * VIEW_H / (gridHeight));
+            int ty = vy + (int) ((VIEW_H - th) * (gridScroll / (float) maxScroll));
+            kit.rr(g, vx + gridW() + 1, ty, 2, th, 1, Kit.a(0xFFFFFFFF, vis * 0.35f));
+        }
+    }
+
+    private void renderCard(GuiGraphics g, Module m, int x, int y, int w, int h, boolean hover, float al) {
+        boolean isOn = on(m);
+        float hv = kit.an("h:" + m.id, hover ? 1f : 0f, 16);
+        float ov = kit.an("o:" + m.id, isOn ? 1f : 0f, 12);
+        float sv = kit.an("s:" + m.id, sheet == m ? 1f : 0f, 14);
+        if (ov > 0.02f) kit.halo(g, x - 6, y - 6, w + 12, h + 12, Kit.a(kit.glow, al * 0.11f * ov));
+        kit.rr(g, x, y, w, h, 7, kit.body(0.03f + 0.05f * hv + 0.03f * ov, al * (0.7f + 0.2f * hv)));
+        kit.ro(g, x, y, w, h, 7, Kit.a(Kit.mix(0x33FFFFFF, kit.accent, Math.max(ov * 0.6f, sv)), al * (0.6f + 0.3f * hv + 0.4f * ov)));
+        if (ov > 0.02f) kit.rr(g, x + 1, y + 8, 2, h - 16, 1, Kit.a(kit.select, al * ov));
+
+        int iconCol = Kit.mix(kit.sub, kit.select, 0.35f + 0.65f * ov);
+        kit.icon(g, m.icon, x + 9, y + 7, 10, Kit.a(iconCol, al));
+        int right = 32;
+        String key = null;
+        if (m.bind != null) {
+            key = m.bind.getTranslatedKeyMessage().getString();
+            key = kit.fit(key, 36, 0.62f);
+        }
+        int nameW = w - 24 - right - (key != null ? kit.tw(key, 0.62f) + 8 : 0);
+        kit.text(g, kit.fit(m.name(), nameW, 0.92f), x + 24, y + 8, Kit.a(Kit.mix(kit.text, kit.select, ov), al), 0.92f, false);
+        if (!cfg.compactUi) {
+            kit.text(g, kit.fit(m.desc(), w - 24 - 8, 0.68f), x + 9, y + 21, Kit.a(kit.sub, al * 0.9f), 0.68f, false);
+        }
+        if (m.hasSwitch()) {
+            kit.switchPill(g, x + w - 26, y + 6, ov, al, hover);
+            if (key != null) {
+                int kw = kit.tw(key, 0.62f) + 6;
+                int kx = x + w - 26 - 4 - kw;
+                kit.rr(g, kx, y + 7, kw, 9, 4, Kit.a(0xFFFFFFFF, al * 0.1f));
+                kit.textC(g, key, kx + kw / 2, y + 8, Kit.a(kit.sub, al), 0.62f, false);
+            }
+        } else {
+            kit.icon(g, "gear", x + w - 20, y + 6, 10, Kit.a(kit.sub, al * (0.5f + 0.5f * hv)));
+        }
+        // star and settings chevron
+        boolean fav = cfg.favorites.contains(m.favId());
+        if (!cfg.compactUi || hover) {
+            int sy = y + h - 12;
+            if (fav || hv > 0.05f) kit.icon(g, "star", x + w - 26, sy, 7, Kit.a(fav ? 0xFFFFD54A : kit.sub, al * (fav ? 1f : 0.7f * hv)));
+        }
+        if (!m.settings.isEmpty() && m.hasSwitch()) {
+            kit.chevron(g, x + w - 13, y + h - 10, Kit.a(Kit.mix(kit.sub, kit.select, Math.max(hv, sv)), al), sheet != m);
+        }
+    }
+
+    // ---------------------------------------------------------------- settings sheet
+
+    private int sheetX() {
+        float t = kit.peek("sheet", sheet != null ? 1f : 0f);
+        return px + MX + MW - SHEET_W + Math.round((1f - t) * (SHEET_W + 14));
+    }
+
+    private int sheetY() {
+        return py + 34;
+    }
+
+    private int sheetH() {
+        return PH - 34 - 6;
+    }
+
+    private List<String> wrap(String s, int maxPx, float sc, int maxLines) {
+        List<String> lines = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        for (String word : s.split(" ")) {
+            String tryLine = cur.length() == 0 ? word : cur + " " + word;
+            if (kit.tw(tryLine, sc) <= maxPx || cur.length() == 0) {
+                cur = new StringBuilder(tryLine);
+            } else {
+                lines.add(cur.toString());
+                cur = new StringBuilder(word);
+                if (lines.size() == maxLines) break;
+            }
+        }
+        if (cur.length() > 0 && lines.size() < maxLines) lines.add(cur.toString());
+        return lines;
+    }
+
+    private int sheetBodyTop(Module m) {
+        int lines = wrap(m.desc(), SHEET_W - 24, 0.72f, 2).size();
+        return sheetY() + 34 + lines * 9 + 6;
+    }
+
+    private void renderSheet(GuiGraphics g, double mx, double my, float vis) {
+        float st = kit.an("sheet", sheet != null ? 1f : 0f, 14);
+        if (sheet != null) sheetLast = sheet;
+        if (st < 0.01f || sheetLast == null) return;
+        Module m = sheetLast;
+        // dim the card grid behind the panel
+        g.fill(px + MX - 6, py + TOP - 2, px + MX + MW + 4, py + PH - 6, Kit.a(0xFF000000, vis * 0.38f * st));
+        int x = sheetX(), y = sheetY(), w = SHEET_W, h = sheetH();
+        kit.halo(g, x - 12, y - 12, w + 24, h + 24, Kit.a(kit.glow, vis * 0.14f * st));
+        kit.glass(g, x, y, w, h, 10, 0.02f, vis, true);
+        boolean isOn = on(m);
+        kit.icon(g, m.icon, x + 10, y + 9, 12, Kit.a(kit.select, vis));
+        kit.text(g, kit.fit(m.name(), w - 90, 1f), x + 28, y + 8, Kit.a(kit.text, vis), 1f, true);
+        kit.text(g, t("c8." + m.category), x + 28, y + 19, Kit.a(kit.sub, vis), 0.62f, false);
+        int cx = x + w - 20;
+        boolean hovClose = Kit.inside(mx, my, cx, y + 7, 14, 14);
+        kit.icon(g, "close", cx + 2, y + 9, 10, Kit.a(hovClose ? 0xFFFF7B7B : kit.sub, vis));
+        if (m.hasSwitch()) {
+            float ov = kit.an("sw:" + m.id, isOn ? 1f : 0f, 14);
+            kit.switchPill(g, cx - 30, y + 10, ov, vis, Kit.inside(mx, my, cx - 32, y + 8, 26, 14));
+        }
+        boolean fav = cfg.favorites.contains(m.favId());
+        kit.icon(g, "star", cx - (m.hasSwitch() ? 46 : 18), y + 10, 9, Kit.a(fav ? 0xFFFFD54A : kit.sub, vis * (fav ? 1f : 0.7f)));
+        List<String> desc = wrap(m.desc(), w - 24, 0.72f, 2);
+        for (int i = 0; i < desc.size(); i++) kit.text(g, desc.get(i), x + 12, y + 31 + i * 9, Kit.a(kit.sub, vis), 0.72f, false);
+        int top = sheetBodyTop(m);
+        g.fill(x + 10, top - 3, x + w - 10, top - 2, Kit.a(0xFFFFFFFF, vis * 0.08f));
+        int bottom = y + h - 6;
+        List<Setting> rows = visible(m.settings);
+        int total = rowsHeight(rows);
+        sheetScroll = Math.max(0, Math.min(Math.max(0, total - (bottom - top)), sheetScroll));
+        g.enableScissor(x + 2, top - 1, x + w - 2, bottom);
+        renderRows(g, rows, x + 12, top - sheetScroll, w - 24, top, bottom, mx, my, vis);
+        g.disableScissor();
+        if (total > bottom - top) {
+            int th = Math.max(10, (bottom - top) * (bottom - top) / total);
+            int ty = top + (int) ((bottom - top - th) * (sheetScroll / (float) (total - (bottom - top))));
+            kit.rr(g, x + w - 5, ty, 2, th, 1, Kit.a(0xFFFFFFFF, vis * 0.35f));
+        }
+        if (rows.isEmpty()) kit.textC(g, t("view.nosettings"), x + w / 2, top + 20, Kit.a(kit.sub, vis), 0.85f, false);
+    }
+
+    // ---------------------------------------------------------------- setting rows
+
+    private static List<Setting> visible(List<Setting> all) {
+        List<Setting> out = new ArrayList<>(all.size());
+        for (Setting s : all) if (s.visible.getAsBoolean()) out.add(s);
         return out;
     }
 
-    private void renderTabs(GuiGraphics g, double mx, double my, float ease) {
-        String[] names = CONTENTS[category];
-        int[] lay = tabLayout();
-        int y = tabsY();
-        for (int i = 0; i < names.length; i++) {
-            int x = lay[i * 2], w = lay[i * 2 + 1];
-            int idx = java.util.Arrays.asList(SECTIONS).indexOf(names[i]);
-            boolean sel = names[i].equals(openSection[category]);
-            boolean hov = inside(mx, my, x, y, w, TAB_H);
-            tabAnim[idx] += ((sel ? 1f : (hov ? 0.3f : 0f)) - tabAnim[idx]) * 0.25f;
-            float k = tabAnim[idx];
-            if (k > 0.5f) blit(g, GLOW, x - 4, y - 5, w + 8, TAB_H + 10, a(0x26FFFFFF, ease * (k - 0.5f) * 2f));
-            panel(g, FILL, x, y, w, TAB_H, 8, a((int) (0x60 + 0x40 * k) << 24 | (blend(0xFF050508, themed(0xFFFFFFFF, accentMix(), 1f), k * 0.45f) & 0xFFFFFF), ease));
-            panel(g, STROKE, x, y, w, TAB_H, 8, a((int) (0x40 + 0xB0 * k) << 24 | 0xFFFFFF, ease));
-            String label = t("tab." + names[i]);
-            float ls = Math.min(1f, (w - 10f) / Math.max(1, font.width(label)));
-            int tw = (int) (font.width(label) * ls);
-            text(g, label, x + (w - tw) / 2, y + (TAB_H - (int) (8 * ls)) / 2, a(blend(0xFFC4C4CA, TEXT, k), ease), ls, false);
+    private static int rowH(Setting s) {
+        return switch (s.kind) {
+            case SLIDER -> 27;
+            case HEADER -> 20;
+            case INFO -> 16;
+            case TOGGLE -> 19;
+            default -> 21;
+        };
+    }
+
+    private static int rowsHeight(List<Setting> rows) {
+        int h = 0;
+        for (Setting s : rows) h += rowH(s);
+        return h;
+    }
+
+    private String labelOf(Setting s) {
+        if (s.label != null) return s.label;
+        return t("opt." + s.key);
+    }
+
+    private static String valueText(Setting s, float v) {
+        return switch (s.fmt) {
+            case PERCENT -> Math.round(v * 100f) + "%";
+            case TIMES -> String.format(Locale.ROOT, "%.1fx", v);
+            case INT -> Integer.toString(Math.round(v));
+        };
+    }
+
+    private void renderRows(GuiGraphics g, List<Setting> rows, int x, int top, int w, int clipTop, int clipBottom,
+                            double mx, double my, float vis) {
+        int y = top;
+        for (Setting s : rows) {
+            int h = rowH(s);
+            if (y + h >= clipTop && y <= clipBottom) {
+                boolean hov = my >= Math.max(y, clipTop) && my < Math.min(y + h, clipBottom) && mx >= x - 6 && mx < x + w + 6;
+                renderRow(g, s, x, y, w, h, hov, mx, my, vis);
+            }
+            y += h;
         }
     }
 
-    // ---- list
+    private int choiceW(int w) {
+        return Math.max(76, Math.min(104, w * 46 / 100));
+    }
 
-    private void renderContent(GuiGraphics g, double mx, double my, float ease) {
-        int cx = contentX();
-        int cw = contentW();
-        int top = rowsTop();
-        int bottom = listBottom();
-        long now = System.currentTimeMillis();
-        float slide = 1f;
-        if (cfg.uiAnimations && tabChangedAt > 0) {
-            slide = Math.min(1f, (now - tabChangedAt) / 180f);
-            slide = 1f - (1f - slide) * (1f - slide);
-        }
-        if (hasPreview()) {
-            drawPreview(g, previewX(), top, PREVIEW_W, bottom - top, ease * (0.3f + 0.7f * slide));
-        }
-        clampScroll();
-        boolean over = my >= top && my < bottom;
-        g.enableScissor(cx - 3, top - 1, cx + cw + 6, bottom + 1);
-        int y = top - scroll;
-        int idx = 0;
-        for (Row r : rows) {
-            if (y + r.h() > top && y < bottom) {
-                float ra = ease;
-                int off = 0;
-                if (cfg.uiAnimations && tabChangedAt > 0) {
-                    float rk = Math.max(0f, Math.min(1f, (now - tabChangedAt - idx * 22L) / 170f));
-                    rk = 1f - (1f - rk) * (1f - rk);
-                    ra = ease * rk;
-                    off = (int) ((1f - rk) * 8 * tabDir);
-                }
-                r.render(g, cx + off, y, cw, over ? mx : -1000, over ? my : -1000, ra);
+    private int actionW(Setting s, int w) {
+        String label = s.button.isEmpty() ? s.info.get() : s.button;
+        return Math.max(46, Math.min(w / 2, kit.tw(label, 0.85f) + 16));
+    }
+
+    private void renderRow(GuiGraphics g, Setting s, int x, int y, int w, int h, boolean hov, double mx, double my, float vis) {
+        String label = s.kind == Kind.HEADER ? t("ui.sec." + s.key) : labelOf(s);
+        switch (s.kind) {
+            case HEADER -> {
+                kit.text(g, label.toUpperCase(Locale.ROOT), x, y + 9, Kit.a(kit.sub, vis), 0.68f, false);
+                g.fill(x + kit.tw(label.toUpperCase(Locale.ROOT), 0.68f) + 5, y + 12, x + w, y + 13, Kit.a(0xFFFFFFFF, vis * 0.08f));
             }
-            y += r.h() + rowGap();
-            idx++;
+            case TOGGLE -> {
+                float ov = kit.an("t:" + s.key + y, s.getBool.getAsBoolean() ? 1f : 0f, 14);
+                if (hov) kit.rr(g, x - 4, y, w + 8, h - 1, 5, Kit.a(0xFFFFFFFF, vis * 0.05f));
+                kit.text(g, kit.fit(label, w - 30, 0.88f), x, y + kit.ty(h - 1, 0.88f), Kit.a(kit.text, vis), 0.88f, false);
+                kit.switchPill(g, x + w - 22, y + (h - 10) / 2, ov, vis, hov);
+            }
+            case SLIDER -> {
+                float v = s.getFloat.get();
+                float f = (v - s.min) / (s.max - s.min);
+                f = Math.max(0f, Math.min(1f, f));
+                float fv = kit.an("sl:" + s.key + y, f, 22);
+                if (dragSlider == s) fv = f;
+                if (hov) kit.rr(g, x - 4, y, w + 8, h - 1, 5, Kit.a(0xFFFFFFFF, vis * 0.05f));
+                kit.text(g, kit.fit(label, w - 40, 0.88f), x, y + 3, Kit.a(kit.text, vis), 0.88f, false);
+                String val = valueText(s, v);
+                kit.text(g, val, x + w - kit.tw(val, 0.82f), y + 3, Kit.a(kit.select, vis), 0.82f, false);
+                int tx = x + 2, tw = w - 4, ty = y + 18;
+                kit.rr(g, tx, ty, tw, 3, 1, Kit.a(0xFFFFFFFF, vis * 0.14f));
+                int fw = Math.max(2, Math.round(tw * fv));
+                kit.rr(g, tx, ty, fw, 3, 1, Kit.a(kit.toggle, vis));
+                if (hov || dragSlider == s) kit.halo(g, tx + fw - 8, ty - 7, 16, 16, Kit.a(kit.glow, vis * 0.25f));
+                kit.circle(g, tx + fw, ty + 1, 4, Kit.a(0xFF050508, vis));
+                kit.circle(g, tx + fw, ty + 1, 3, Kit.a(kit.select, vis));
+            }
+            case CHOICE -> {
+                int bw = choiceW(w);
+                int bx = x + w - bw, by = y + 3;
+                if (hov) kit.rr(g, x - 4, y, w + 8, h - 1, 5, Kit.a(0xFFFFFFFF, vis * 0.05f));
+                kit.text(g, kit.fit(label, w - bw - 6, 0.88f), x, y + kit.ty(h - 1, 0.88f), Kit.a(kit.text, vis), 0.88f, false);
+                boolean hb = Kit.inside(mx, my, bx, by, bw, 14);
+                kit.rr(g, bx, by, bw, 14, 6, Kit.a(0xFF050508, vis * 0.85f));
+                kit.ro(g, bx, by, bw, 14, 6, Kit.a(hb ? kit.accent : 0x66FFFFFF, vis));
+                String cur = t(s.labels[Math.max(0, Math.min(s.labels.length - 1, s.getIndex.getAsInt()))]);
+                kit.text(g, kit.fit(cur, bw - 20, 0.85f), bx + 6, by + kit.ty(14, 0.85f), Kit.a(kit.text, vis), 0.85f, false);
+                kit.chevron(g, bx + bw - 11, by + 5, Kit.a(kit.sub, vis), true);
+            }
+            case COLOR -> {
+                String hex = s.getHex.get();
+                int argb = VisualsConfig.argb(hex, 0xFFFFFFFF);
+                int bx = x + w - 36, by = y + 3;
+                if (hov) kit.rr(g, x - 4, y, w + 8, h - 1, 5, Kit.a(0xFFFFFFFF, vis * 0.05f));
+                kit.text(g, kit.fit(label, w - 90, 0.88f), x, y + kit.ty(h - 1, 0.88f), Kit.a(kit.text, vis), 0.88f, false);
+                String shownHex = "#" + hex.replace("#", "").toUpperCase(Locale.ROOT);
+                kit.text(g, kit.fit(shownHex, 52, 0.7f), bx - 4 - Math.min(52, kit.tw(shownHex, 0.7f)), y + kit.ty(h - 1, 0.7f), Kit.a(kit.sub, vis), 0.7f, false);
+                kit.rr(g, bx, by, 36, 14, 6, Kit.a(0xFF2A2A30, vis));
+                kit.rr(g, bx, by, 36, 14, 6, Kit.a(argb, vis));
+                kit.ro(g, bx, by, 36, 14, 6, Kit.a(Kit.inside(mx, my, bx, by, 36, 14) ? 0xFFFFFFFF : 0x88FFFFFF, vis));
+            }
+            case ACTION -> {
+                int bw = actionW(s, w);
+                int bx = x + w - bw, by = y + 2;
+                if (hov) kit.rr(g, x - 4, y, w + 8, h - 1, 5, Kit.a(0xFFFFFFFF, vis * 0.05f));
+                kit.text(g, kit.fit(label, w - bw - 6, 0.88f), x, y + kit.ty(h - 1, 0.88f), Kit.a(kit.text, vis), 0.88f, false);
+                String btn = s.button.isEmpty() ? s.info.get() : s.button;
+                kit.button(g, bx, by, bw, 16, btn, Kit.inside(mx, my, bx, by, bw, 16), true, vis);
+            }
+            case INFO -> {
+                kit.text(g, kit.fit(label, w - 60, 0.88f), x, y + kit.ty(h, 0.88f), Kit.a(kit.sub, vis), 0.88f, false);
+                String val = s.info.get();
+                kit.text(g, kit.fit(val, w - 70, 0.85f), x + w - kit.tw(kit.fit(val, w - 70, 0.85f), 0.85f), y + kit.ty(h, 0.85f), Kit.a(kit.text, vis), 0.85f, false);
+            }
+            case ITEM -> {
+                if (hov) kit.rr(g, x - 4, y, w + 8, h - 1, 5, Kit.a(0xFFFFFFFF, vis * 0.05f));
+                kit.text(g, kit.fit(label, w - 80, 0.9f), x, y + kit.ty(h - 1, 0.9f), Kit.a(kit.text, vis), 0.9f, false);
+                int bw = 50;
+                int bx = x + w - bw - 22, by = y + 2;
+                kit.button(g, bx, by, bw, 16, s.button, Kit.inside(mx, my, bx, by, bw, 16), true, vis);
+                boolean hd = Kit.inside(mx, my, x + w - 18, by, 18, 16);
+                kit.rr(g, x + w - 18, by, 18, 16, 7, Kit.a(hd ? 0xFF5A2428 : 0xFF16161C, vis * 0.9f));
+                kit.ro(g, x + w - 18, by, 18, 16, 7, Kit.a(hd ? 0xFFFF7B7B : 0x66FFFFFF, vis));
+                kit.icon(g, "trash", x + w - 14, by + 4, 8, Kit.a(hd ? 0xFFFF9B9B : kit.sub, vis));
+            }
+        }
+    }
+
+    /** Handles a tap on a row. Returns true when the row used it. */
+    private boolean tapRow(Setting s, int x, int y, int w, int h, double mx, double my) {
+        switch (s.kind) {
+            case TOGGLE -> {
+                s.setBool.accept(!s.getBool.getAsBoolean());
+                cfg.save();
+                touch();
+                return true;
+            }
+            case CHOICE -> {
+                int bw = choiceW(w);
+                int bx = x + w - bw, by = y + 3;
+                if (!Kit.inside(mx, my, bx - 4, y, bw + 8, h)) return false;
+                popup = new Popups.Dropdown(kit, bx, by, bw, 14, s.labels, s.getIndex.getAsInt(), this.height, i -> {
+                    s.setIndex.accept(i);
+                    cfg.save();
+                    pageRows = null;
+                });
+                return true;
+            }
+            case COLOR -> {
+                popup = new Popups.ColorPopup(kit, labelOf(s), s.getHex.get(), s.alpha, s.setHex);
+                return true;
+            }
+            case ACTION -> {
+                int bw = actionW(s, w);
+                if (!Kit.inside(mx, my, x + w - bw - 4, y, bw + 8, h)) return false;
+                s.run.run();
+                cfg.save();
+                return true;
+            }
+            case ITEM -> {
+                int bw = 50;
+                int bx = x + w - bw - 22;
+                if (Kit.inside(mx, my, bx, y + 2, bw, 16)) {
+                    s.run.run();
+                    return true;
+                }
+                if (Kit.inside(mx, my, x + w - 18, y + 2, 18, 16)) {
+                    s.run2.run();
+                    return true;
+                }
+                return false;
+            }
+            default -> {
+                return false;
+            }
+        }
+    }
+
+    /** Finds the row at the pointer; fills the row's top y into out[0]. */
+    private Setting rowAt(List<Setting> rows, int top, double my, int[] out) {
+        int y = top;
+        for (Setting s : rows) {
+            int h = rowH(s);
+            if (my >= y && my < y + h) {
+                out[0] = y;
+                return s;
+            }
+            y += h;
+        }
+        return null;
+    }
+
+    private void setSliderFromX(Setting s, double mx) {
+        double f = (mx - (sliderX + 2)) / Math.max(1.0, sliderW - 4.0);
+        f = Math.max(0.0, Math.min(1.0, f));
+        float v = s.min + (float) f * (s.max - s.min);
+        v = Math.round((v - s.min) / s.step) * s.step + s.min;
+        v = Math.max(s.min, Math.min(s.max, v));
+        s.setFloat.accept(v);
+    }
+
+    // ---------------------------------------------------------------- interface page
+
+    private void invalidatePage() {
+        pageRows = null;
+        savedThemes = null;
+    }
+
+    private List<Setting> pageRows() {
+        if (pageRows != null) return pageRows;
+        List<Setting> r = new ArrayList<>();
+        r.add(Modules.header("colors"));
+        UiColors.Slot[] slots = UiColors.Slot.values();
+        String[] keys = {"ui_main", "ui_accent", "ui_toggle", "ui_select", "ui_text", "ui_subtext", "ui_glow"};
+        for (int i = 0; i < slots.length; i++) {
+            UiColors.Slot slot = slots[i];
+            Setting s = Modules.color(keys[i], () -> UiColors.get(slot), v -> UiColors.set(slot, v));
+            s.alpha = true;
+            r.add(s);
+        }
+        r.add(Modules.choice("theme", VisualsConfig.Theme.values(), () -> cfg.theme, v -> {
+            cfg.theme = v;
+            UiColors.applyLook(UiColors.LOOKS[v.ordinal()]);
+        }, "theme"));
+        r.add(Modules.header("look"));
+        r.add(Modules.toggle("ui_glowon", () -> cfg.uiGlowOn, v -> cfg.uiGlowOn = v));
+        r.add(Modules.slider("menuopacity", 0.4f, 1f, 0.05f, () -> cfg.menuOpacity, v -> cfg.menuOpacity = v, Modules.Fmt.PERCENT));
+        r.add(Modules.slider("dim", 0.2f, 0.9f, 0.05f, () -> cfg.backgroundDim, v -> cfg.backgroundDim = v, Modules.Fmt.PERCENT));
+        r.add(Modules.slider("scale", 0.75f, 1.5f, 0.05f, () -> cfg.uiScale, v -> cfg.uiScale = v, Modules.Fmt.PERCENT));
+        r.add(Modules.toggle("animations", () -> cfg.uiAnimations, v -> cfg.uiAnimations = v));
+        r.add(Modules.toggle("compact", () -> cfg.compactUi, v -> cfg.compactUi = v));
+        r.add(Modules.header("themes"));
+        r.add(Modules.action("ui_savetheme", t("do.save"), () -> openThemePrompt()));
+        if (savedThemes == null) savedThemes = UiColors.themes();
+        for (UiColors.Theme th : savedThemes) {
+            r.add(Modules.item(th.name(), t("do.apply"), () -> {
+                UiColors.apply(th.name());
+                invalidatePage();
+                toast(String.format(t("ui.applied"), th.name()), false);
+            }, () -> {
+                popup = new Popups.Confirm(kit, String.format(t("ui.deletetheme"), th.name()), () -> {
+                    UiColors.delete(th.name());
+                    invalidatePage();
+                });
+            }));
+        }
+        r.add(Modules.action("ui_resetcolors", t("do.reset"), () -> {
+            VisualsConfig d = new VisualsConfig();
+            cfg.uiMain = d.uiMain;
+            cfg.uiAccent = d.uiAccent;
+            cfg.uiToggle = d.uiToggle;
+            cfg.uiSelect = d.uiSelect;
+            cfg.uiText = d.uiText;
+            cfg.uiSubtext = d.uiSubtext;
+            cfg.uiGlow = d.uiGlow;
+            cfg.uiGlowOn = d.uiGlowOn;
+            cfg.theme = d.theme;
+            cfg.save();
+        }));
+        pageRows = r;
+        return r;
+    }
+
+    private void openThemePrompt() {
+        popup = new Popups.Prompt(kit, t("ui.themename"), "", 24, false, null, name -> {
+            String saved = UiColors.saveCurrent(name);
+            if (saved == null) return "noname";
+            invalidatePage();
+            toast(String.format(t("ui.saved"), saved), false);
+            return null;
+        });
+    }
+
+    private void renderPage(GuiGraphics g, double mx, double my, float vis) {
+        int x = viewX(), y = viewY(), w = MW;
+        kit.glass(g, x - 2, y - 2, w + 2, VIEW_H + 4, 9, 0.0f, vis * 0.9f, false);
+        List<Setting> rows = visible(pageRows());
+        int total = rowsHeight(rows);
+        pageScroll = Math.max(0, Math.min(Math.max(0, total - (VIEW_H - 8)), pageScroll));
+        int top = y + 4;
+        boolean inView = Kit.inside(mx, my, x, y, w, VIEW_H) && !(sheet != null);
+        g.enableScissor(x, y, x + w - 2, y + VIEW_H);
+        renderRows(g, rows, x + 14, top - pageScroll, w - 34, y, y + VIEW_H, inView ? mx : -9999, inView ? my : -9999, vis);
+        g.disableScissor();
+        if (total > VIEW_H - 8) {
+            int th = Math.max(12, (VIEW_H - 8) * (VIEW_H - 8) / total);
+            int ty = top + (int) ((VIEW_H - 8 - th) * (pageScroll / (float) (total - (VIEW_H - 8))));
+            kit.rr(g, x + w - 8, ty, 2, th, 1, Kit.a(0xFFFFFFFF, vis * 0.35f));
+        }
+    }
+
+    // ---------------------------------------------------------------- configurations page
+
+    private static final int CFG_LIST_W = 198;
+
+    private int cfgBtnY(int i) {
+        return viewY() + 62 + i * 19;
+    }
+
+    private String[] cfgButtons() {
+        return new String[] {"new", "load", "update", "rename", "duplicate", "delete", "export", "import"};
+    }
+
+    private boolean cfgButtonEnabled(String id) {
+        return switch (id) {
+            case "new", "import" -> true;
+            default -> !selectedConfig.isEmpty();
+        };
+    }
+
+    private void renderConfigs(GuiGraphics g, double mx, double my, float vis) {
+        int x = viewX(), y = viewY();
+        // list
+        kit.glass(g, x - 2, y - 2, CFG_LIST_W, VIEW_H + 4, 9, 0.0f, vis * 0.9f, false);
+        kit.text(g, t("cfg.saved") + " (" + configs.size() + ")", x + 8, y + 5, Kit.a(kit.sub, vis), 0.72f, false);
+        int listTop = y + 18, listBottom = y + VIEW_H - 2;
+        int rowH = 25;
+        int total = configs.size() * rowH;
+        cfgScroll = Math.max(0, Math.min(Math.max(0, total - (listBottom - listTop)), cfgScroll));
+        String active = ConfigStore.active();
+        SimpleDateFormat fmt = new SimpleDateFormat("dd.MM.yyyy HH:mm");
+        g.enableScissor(x, listTop, x + CFG_LIST_W - 4, listBottom);
+        for (int i = 0; i < configs.size(); i++) {
+            ConfigStore.Entry e = configs.get(i);
+            int ry = listTop + i * rowH - cfgScroll;
+            if (ry + rowH < listTop || ry > listBottom) continue;
+            boolean sel = e.name().equals(selectedConfig);
+            boolean hov = Kit.inside(mx, my, x + 4, ry, CFG_LIST_W - 14, rowH - 3) && my >= listTop && my < listBottom;
+            float sv = kit.an("cf:" + e.name(), sel ? 1f : 0f, 14);
+            kit.rr(g, x + 4, ry, CFG_LIST_W - 14, rowH - 3, 7, kit.body(0.03f + 0.06f * sv + (hov ? 0.04f : 0f), vis * 0.8f));
+            kit.ro(g, x + 4, ry, CFG_LIST_W - 14, rowH - 3, 7, Kit.a(Kit.mix(0x33FFFFFF, kit.accent, sv), vis * (0.6f + 0.4f * sv)));
+            boolean act = e.name().equals(active);
+            kit.circle(g, x + 13, ry + (rowH - 3) / 2, 3, Kit.a(act ? 0xFF5CF2A0 : 0x44FFFFFF, vis));
+            kit.text(g, kit.fit(e.name(), CFG_LIST_W - 70, 0.92f), x + 22, ry + 4, Kit.a(Kit.mix(kit.text, kit.select, sv), vis), 0.92f, false);
+            kit.text(g, fmt.format(new Date(e.modified())), x + 22, ry + 14, Kit.a(kit.sub, vis), 0.62f, false);
+            if (act) kit.text(g, t("cfg.active"), x + CFG_LIST_W - 14 - kit.tw(t("cfg.active"), 0.66f), ry + 5, Kit.a(0xFF5CF2A0, vis), 0.66f, false);
         }
         g.disableScissor();
-
-        int max = maxScroll();
-        if (max > 0) {
-            int view = bottom - top;
-            int bar = Math.max(14, view * view / (view + max));
-            int by = top + (view - bar) * scroll / max;
-            panel(g, FILL, cx + cw + 1, top, 3, bottom - top, 1, a(0x22FFFFFF, ease));
-            panel(g, FILL, cx + cw + 1, by, 3, bar, 1, a(0xAAFFFFFF, ease));
+        if (configs.isEmpty()) {
+            kit.textC(g, t("cfg.empty"), x + CFG_LIST_W / 2 - 2, y + VIEW_H / 2 - 8, Kit.a(kit.sub, vis), 0.85f, false);
+        }
+        // actions
+        int ax = x + CFG_LIST_W + 6, aw = MW - CFG_LIST_W - 6;
+        kit.glass(g, ax - 2, y - 2, aw + 2, VIEW_H + 4, 9, 0.0f, vis * 0.9f, false);
+        kit.text(g, t("cfg.current"), ax + 8, y + 6, Kit.a(kit.sub, vis), 0.68f, false);
+        kit.text(g, kit.fit(active.isEmpty() ? t("cfg.none") : active, aw - 18, 1f), ax + 8, y + 16, Kit.a(kit.select, vis), 1f, true);
+        boolean autoOn = ConfigStore.autoSave();
+        float av = kit.an("cfgauto", autoOn ? 1f : 0f, 14);
+        boolean hovA = Kit.inside(mx, my, ax + 4, y + 32, aw - 8, 20);
+        if (hovA) kit.rr(g, ax + 4, y + 32, aw - 8, 20, 5, Kit.a(0xFFFFFFFF, vis * 0.05f));
+        kit.text(g, kit.fit(t("cfg.auto"), aw - 46, 0.82f), ax + 8, y + 32 + kit.ty(20, 0.82f), Kit.a(kit.text, vis), 0.82f, false);
+        kit.switchPill(g, ax + aw - 30, y + 37, av, vis, hovA);
+        String[] ids = cfgButtons();
+        for (int i = 0; i < ids.length; i++) {
+            int by = cfgBtnY(i);
+            boolean en = cfgButtonEnabled(ids[i]);
+            kit.button(g, ax + 6, by, aw - 12, 16, t("cfg." + ids[i]), en && Kit.inside(mx, my, ax + 6, by, aw - 12, 16), en, vis);
         }
     }
 
-    private int maxScroll() {
-        int total = 0;
-        for (Row r : rows) total += r.h() + rowGap();
-        return Math.max(0, total - rowGap() - (listBottom() - rowsTop()));
-    }
-
-    private void clampScroll() {
-        scroll = Math.max(0, Math.min(scroll, maxScroll()));
-    }
-
-    private void renderButtons(GuiGraphics g, double mx, double my, float ease) {
-        int cx = mainX();
-        int cw = mainW();
-        int by = buttonsY();
-        int rw = Math.min(160, cw / 2 - 4);
-        int aw = 100;
-        button(g, cx + (hasPreview() ? 0 : 0), by, rw, 20, "refresh", t("reset"), inside(mx, my, cx, by, rw, 20), false, ease);
-        boolean flash = System.currentTimeMillis() < flashUntil;
-        button(g, cx + cw - aw, by, aw, 20, "check", t("apply"),
-            inside(mx, my, cx + cw - aw, by, aw, 20), flash, ease);
-    }
-
-    private void button(GuiGraphics g, int x, int y, int w, int h, String icon, String label, boolean hov,
-                        boolean flash, float ease) {
-        if (hov || flash) blit(g, GLOW, x - 4, y - 5, w + 8, h + 10, a(0x26FFFFFF, ease));
-        panel(g, FILL, x, y, w, h, 9, a(flash ? 0x66FFFFFF : (hov ? 0x40FFFFFF : 0xA0000000), ease));
-        panel(g, STROKE, x, y, w, h, 9, a(hov || flash ? 0xEEFFFFFF : 0x77FFFFFF, ease));
-        float ls = Math.min(1f, (w - 34f) / Math.max(1, font.width(label)));
-        int tw = (int) (font.width(label) * ls);
-        int total = 12 + 5 + tw;
-        int bx = x + (w - total) / 2;
-        icon(g, tex("icon_" + icon), bx, y + (h - 12) / 2, 12, 0xFFFFFFFF, ease);
-        text(g, label, bx + 17, y + (h - (int) (8 * ls)) / 2, a(TEXT, ease), ls, false);
-    }
-
-    // ---------------------------------------------------------------- preview card
-
-    private static Identifier skyTex(VisualsConfig.SkyPreset p) {
-        return Identifier.fromNamespaceAndPath("winvisuals", "textures/gui/sky/" + low(p) + ".png");
-    }
-
-    /** Draws the middle of a texture so that it covers the box. */
-    private void cover(GuiGraphics g, Identifier id, int tw, int th, int x, int y, int w, int h, int color) {
-        if ((color >>> 24) < 3 || w <= 0 || h <= 0) return;
-        float ba = (float) w / h, ta = (float) tw / th;
-        int rw, rh;
-        float u, v;
-        if (ba > ta) {
-            rw = tw;
-            rh = Math.max(1, Math.round(tw / ba));
-            u = 0f;
-            v = (th - rh) / 2f;
-        } else {
-            rh = th;
-            rw = Math.max(1, Math.round(th * ba));
-            v = 0f;
-            u = (tw - rw) / 2f;
-        }
-        g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, rw, rh, tw, th, color);
-    }
-
-    private void drawPreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
-        glass(g, x, y, w, h, 8, 0x80000000, 0x55FFFFFF, alpha);
-        int ix = x + 3, iy = y + 3, iw = w - 6, ih = h - 6;
-        g.enableScissor(ix, iy, ix + iw, iy + ih);
-        switch (category) {
-            case 0 -> drawSkyPreview(g, ix, iy, iw, ih, alpha);
-            case 1 -> drawCombatPreview(g, ix, iy, iw, ih, alpha);
-            case 2 -> drawStylePreview(g, ix, iy, iw, ih, alpha);
-            case 3 -> drawScreenPreview(g, ix, iy, iw, ih, alpha);
-            default -> drawSystemPreview(g, ix, iy, iw, ih, alpha);
-        }
-        g.disableScissor();
-        panel(g, STROKE, x, y, w, h, 8, a(0x66FFFFFF, alpha));
-    }
-
-    private void drawSkyPreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
-        float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
-        cover(g, skyTex(cfg.skyPreset), 192, 108, x, y, w, h, a(0xFFFFFFFF, alpha));
-        if (cfg.skyPreset != VisualsConfig.SkyPreset.VANILLA && cfg.skyStars) {
-            Random rnd = new Random(1207);
-            for (int i = 0; i < 26; i++) {
-                int sx = x + rnd.nextInt(w), sy = y + rnd.nextInt(Math.max(1, h * 3 / 4));
-                float tw = 0.4f + 0.6f * (float) Math.abs(Math.sin(t * (0.8f + rnd.nextFloat() * 2f) + rnd.nextFloat() * 20f));
-                g.fill(sx, sy, sx + 1, sy + 1, a(argb((int) (230 * tw), 0xFFFFFF), alpha));
-            }
-        }
-        // Dark ground so the picture reads as a landscape.
-        for (int i = 0; i < w; i++) {
-            float tri = Math.abs((i % 9) / 4.5f - 1f);
-            float env = 0.5f + 0.5f * (float) Math.sin(i * 0.06f + 2f);
-            int th = (int) (h * 0.05f + (1f - tri) * h * 0.04f * env + env * h * 0.03f);
-            g.fill(x + i, y + h - th, x + i + 1, y + h, a(0xFF020204, alpha));
-        }
-        g.fillGradient(x, y + h - 26, x + w, y + h, a(0x00000000, alpha), a(0xC0000000, alpha));
-        String name = t("sky." + low(cfg.skyPreset));
-        float ls = Math.min(1f, (w - 8f) / Math.max(1, font.width(name)));
-        text(g, name, x + (w - (int) (font.width(name) * ls)) / 2, y + h - 12, a(TEXT, alpha), ls, true);
-    }
-
-    private void drawCombatPreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
-        float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
-        g.fillGradient(x, y, x + w, y + h, a(0xFF05060C, alpha), a(0xFF181432, alpha));
-        int cx = x + w / 2, cy = y + h / 2 - 6;
-        blit(g, GLOW, cx - 46, cy - 50, 92, 100, a(0x40905CFF, alpha));
-        int accent = themeColor(0xB48CFF);
-        boolean fx = cfg.killEffects || cfg.hitEffects;
-        drawPlayer(g, cx, y + h - 22, 3, alpha, false, t);
-        if (fx) {
-            float k = Math.max(0.3f, cfg.effectIntensity);
-            int n = (int) (10 * Math.min(1.5f, k)) + 4;
-            for (int i = 0; i < n; i++) {
-                float ph = (t * 0.5f + i / (float) n) % 1f;
-                double ang = i * 2.4 + t * 0.7;
-                float rad = 14 + 30 * ph;
-                int sx = cx + (int) (Math.cos(ang) * rad);
-                int sy = cy + 10 - (int) (ph * 46) + (int) (Math.sin(ang) * 6);
-                float fade = (float) Math.sin(ph * Math.PI);
-                blit(g, GLOW, sx - 4, sy - 4, 8, 8, a(argb((int) (200 * fade), i % 3 == 0 ? 0xFFFFFF : accent), alpha));
-                g.fill(sx, sy, sx + 1, sy + 1, a(argb((int) (255 * fade), 0xFFFFFF), alpha));
-            }
-        }
-        if (cfg.hitEffects) {
-            float ph = (t % 1.8f) / 1.8f;
-            if (ph < 0.5f) {
-                float r = 6 + ph * 44;
-                for (int i = 0; i < 10; i++) {
-                    double ang = i * Math.PI / 5;
-                    int sx = cx + (int) (Math.cos(ang) * r), sy = cy + (int) (Math.sin(ang) * r);
-                    g.fill(sx, sy, sx + 2, sy + 2, a(argb((int) (255 * (1f - ph * 2f)), 0xFFFFFF), alpha));
-                }
-            }
-        }
-        String name = t("tab." + openSection[category]);
-        float ls = Math.min(1f, (w - 8f) / Math.max(1, font.width(name)));
-        text(g, name, x + (w - (int) (font.width(name) * ls)) / 2, y + h - 11, a(TEXT_DIM, alpha), ls, false);
-    }
-
-    private void drawStylePreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
-        float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
-        g.fillGradient(x, y, x + w, y + h, a(0xFF07070C, alpha), a(0xFF15151E, alpha));
-        int cx = x + w / 2;
-        blit(g, GLOW, cx - 48, y + h / 2 - 54, 96, 108, a(0x30FFFFFF, alpha));
-        // Pedestal ring.
-        for (int i = 0; i < 28; i++) {
-            double ang = t * 0.5 + i * Math.PI / 14;
-            int sx = cx + (int) (Math.cos(ang) * 30), sy = y + h - 17 + (int) (Math.sin(ang) * 6);
-            g.fill(sx, sy, sx + 1, sy + 1, a(argb(i % 2 == 0 ? 150 : 70, 0xFFFFFF), alpha));
-        }
-        drawPlayer(g, cx, y + h - 20, 3, alpha, true, t);
-    }
-
-    /** A blocky player seen from the front. With {@code cosmetics} the enabled decorations are drawn on it. */
-    private void drawPlayer(GuiGraphics g, int cx, int base, int u, float alpha, boolean cosmetics, float t) {
-        int head = base - 32 * u, body = base - 24 * u, legs = base - 12 * u;
-        boolean glow = cosmetics && cfg.cosmeticGlow;
-        if (glow) blit(g, GLOW, cx - 40, head - 6, 80, 32 * u + 12, a(0x40FFFFFF, alpha));
-        if (cosmetics && cfg.cosmeticAura) aura(g, cx, base, u, alpha, t, false);
-        if (cosmetics && cfg.cosmeticWings) {
-            float flap = 0.85f + 0.15f * (float) Math.sin(t * 2.2f);
-            for (int j = 0; j < 12; j++) {
-                int wid = (int) ((6 + (j < 6 ? j * 3 : (12 - j) * 3)) * flap);
-                int yy = body - 8 + j * 2;
-                g.fill(cx - 4 * u - wid, yy, cx - 4 * u, yy + 2, a(0x88E8EAF4, alpha));
-                g.fill(cx + 4 * u, yy, cx + 4 * u + wid, yy + 2, a(0x88E8EAF4, alpha));
-            }
-        }
-        if (cosmetics && cfg.cosmeticCape) {
-            int cc = cfg.capeDesign == VisualsConfig.CapeDesign.WINVISUALS ? 0xFFC9CCD8 : 0xFF7C8CFF;
-            g.fill(cx - 5 * u, body, cx + 5 * u, base - 4 * u, a(cc, alpha));
-            g.fill(cx - 5 * u, body, cx - 5 * u + 1, base - 4 * u, a(0xFFFFFFFF, alpha));
-            g.fill(cx + 5 * u - 1, body, cx + 5 * u, base - 4 * u, a(0xFFFFFFFF, alpha));
-        }
-        // legs, body, arms
-        g.fill(cx - 4 * u, legs, cx + 4 * u, base, a(0xFF0E0E13, alpha));
-        g.fill(cx - 4 * u, base - 2 * u, cx + 4 * u, base, a(0xFFEDEDF2, alpha));
-        g.fill(cx, legs, cx + 1, base - 2 * u, a(0xFF2A2A32, alpha));
-        g.fill(cx - 4 * u, body, cx + 4 * u, legs, a(0xFF14141A, alpha));
-        g.fill(cx - 4 * u, body, cx + 4 * u, body + u, a(0xFFEDEDF2, alpha));
-        g.fill(cx - 1, body + u, cx + 1, legs, a(0xFFEDEDF2, alpha));
-        g.fill(cx - 8 * u, body, cx - 4 * u, legs, a(0xFF101015, alpha));
-        g.fill(cx + 4 * u, body, cx + 8 * u, legs, a(0xFF101015, alpha));
-        g.fill(cx - 8 * u, legs - 2 * u, cx - 4 * u, legs, a(0xFFEDEDF2, alpha));
-        g.fill(cx + 4 * u, legs - 2 * u, cx + 8 * u, legs, a(0xFFEDEDF2, alpha));
-        // head
-        g.fill(cx - 4 * u, head, cx + 4 * u, body, a(0xFFD8D8E0, alpha));
-        g.fill(cx - 4 * u, head, cx + 4 * u, head + 2 * u, a(0xFFF1F1F6, alpha));
-        g.fill(cx - 4 * u, head + 2 * u, cx - 3 * u, head + 4 * u, a(0xFFF1F1F6, alpha));
-        g.fill(cx + 3 * u, head + 2 * u, cx + 4 * u, head + 4 * u, a(0xFFF1F1F6, alpha));
-        g.fill(cx - 3 * u, head + 4 * u, cx - u, head + 5 * u, a(0xFF202028, alpha));
-        g.fill(cx + u, head + 4 * u, cx + 3 * u, head + 5 * u, a(0xFF202028, alpha));
-        if (!cosmetics) return;
-        if (cfg.cosmeticMask) {
-            g.fill(cx - 4 * u, head + 5 * u, cx + 4 * u, body, a(0xFF0B0B10, alpha));
-            g.fill(cx - 4 * u, head + 5 * u, cx + 4 * u, head + 5 * u + 1, a(0xAAFFFFFF, alpha));
-        }
-        if (cfg.glasses != VisualsConfig.GlassesStyle.OFF) {
-            int gc = cfg.glasses == VisualsConfig.GlassesStyle.HEART ? 0xFFFF5C8A
-                : (cfg.glasses == VisualsConfig.GlassesStyle.ROUND ? 0xFF3A3A55 : 0xFF000000);
-            g.fill(cx - 4 * u, head + 4 * u - 1, cx + 4 * u, head + 4 * u, a(gc, alpha));
-            g.fill(cx - 3 * u - 1, head + 3 * u, cx - u + 1, head + 5 * u + 1, a(gc, alpha));
-            g.fill(cx + u - 1, head + 3 * u, cx + 3 * u + 1, head + 5 * u + 1, a(gc, alpha));
-            g.fill(cx - 3 * u, head + 3 * u + 1, cx - u, head + 5 * u, a(0x66AFC8FF, alpha));
-            g.fill(cx + u, head + 3 * u + 1, cx + 3 * u, head + 5 * u, a(0x66AFC8FF, alpha));
-        }
-        if (cfg.cosmeticHat) {
-            switch (cfg.hatStyle) {
-                case CONE -> {
-                    for (int i = 0; i < 6; i++) {
-                        int half = (int) ((4 * u) * (1f - i / 6.4f));
-                        g.fill(cx - half, head - (i + 1) * 4, cx + half, head - i * 4, a(0xFFB48CFF, alpha));
-                    }
-                }
-                case SANTA -> {
-                    g.fill(cx - 4 * u, head - 3 * u, cx + 4 * u, head, a(0xFFE23B3B, alpha));
-                    g.fill(cx - 5 * u, head - u, cx + 5 * u, head, a(0xFFF4F4F7, alpha));
-                    g.fill(cx - u, head - 4 * u, cx + 2 * u, head - 3 * u, a(0xFFF4F4F7, alpha));
-                }
-                case PROPELLER -> {
-                    g.fill(cx - 4 * u, head - 2 * u, cx + 4 * u, head, a(0xFF4A8CFF, alpha));
-                    int sw = (int) (Math.abs(Math.cos(t * 9f)) * 8 * u) + 2;
-                    g.fill(cx - sw, head - 2 * u - 2, cx + sw, head - 2 * u, a(0xFFF0F0F4, alpha));
-                    g.fill(cx - 1, head - 3 * u, cx + 1, head - 2 * u, a(0xFFF0F0F4, alpha));
-                }
-                default -> {
-                    g.fill(cx - 5 * u, head - u, cx + 5 * u, head, a(0xFF0B0B10, alpha));
-                    g.fill(cx - 3 * u, head - 5 * u, cx + 3 * u, head - u, a(0xFF14141A, alpha));
-                    g.fill(cx - 3 * u, head - 2 * u, cx + 3 * u, head - u, a(0xFFB48CFF, alpha));
-                }
-            }
-        }
-        if (cfg.cosmeticHalo) {
-            for (int i = 0; i < 20; i++) {
-                double ang = t * 1.4 + i * Math.PI / 10;
-                int sx = cx + (int) (Math.cos(ang) * 5 * u), sy = head - 6 - (cfg.cosmeticHat ? 12 : 0) + (int) (Math.sin(ang) * 2);
-                blit(g, GLOW, sx - 3, sy - 3, 6, 6, a(0x66FFE9A0, alpha));
-                g.fill(sx, sy, sx + 1, sy + 1, a(0xFFFFF4C8, alpha));
-            }
-        }
-        if (cfg.cosmeticAura) aura(g, cx, base, u, alpha, t, true);
-    }
-
-    private void aura(GuiGraphics g, int cx, int base, int u, float alpha, float t, boolean front) {
-        int mid = base - 16 * u;
-        for (int i = 0; i < 22; i++) {
-            double ang = t * 1.3 + i * Math.PI * 2 / 22;
-            boolean isFront = Math.sin(ang) >= 0;
-            if (isFront != front) continue;
-            int sx, sy;
-            switch (cfg.auraStyle) {
-                case HELIX -> {
-                    sx = cx + (int) (Math.cos(ang * 2) * 7 * u);
-                    sy = base - (int) (((i / 22.0 + t * 0.15) % 1.0) * 32 * u);
-                }
-                case ORBIT -> {
-                    sx = cx + (int) (Math.cos(ang) * 8 * u);
-                    sy = mid + (int) (Math.sin(ang) * 6 * u * 0.5 + Math.cos(ang) * 2 * u);
-                }
-                default -> {
-                    int ringN = i % 2;
-                    sx = cx + (int) (Math.cos(ang) * 7 * u);
-                    sy = mid + (ringN == 0 ? -7 * u : 7 * u) + (int) (Math.sin(ang) * 2 * u);
-                }
-            }
-            blit(g, GLOW, sx - 4, sy - 4, 8, 8, a(0x66C8D0FF, alpha));
-            g.fill(sx, sy, sx + 2, sy + 1, a(0xFFFFFFFF, alpha));
-        }
-    }
-
-    private void drawScreenPreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
-        float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
-        String sec = openSection[category];
-        // Scene: dark dusk with pines on the horizon.
-        g.fillGradient(x, y, x + w, y + h, a(0xFF0B0D18, alpha), a(0xFF3A3A48, alpha));
-        Random srnd = new Random(900);
-        for (int i = 0; i < 24; i++) {
-            int sx = x + srnd.nextInt(w), sy = y + srnd.nextInt(Math.max(1, h / 2));
-            g.fill(sx, sy, sx + 1, sy + 1, a(argb(60 + srnd.nextInt(150), 0xDCE6FF), alpha));
-        }
-        int horizon = y + h * 62 / 100;
-        for (int i = 0; i < w; i++) {
-            float tri = Math.abs((i % 11) / 5.5f - 1f);
-            float env = 0.5f + 0.5f * (float) Math.sin(i * 0.07f + 1f);
-            int th = (int) (h * 0.05f + (1f - tri) * h * 0.07f * env + env * h * 0.03f);
-            g.fill(x + i, horizon - th, x + i + 1, horizon, a(0xFF050508, alpha));
-        }
-        g.fillGradient(x, horizon, x + w, y + h, a(0xFF18181F, alpha), a(0xFF0A0A0E, alpha));
-        float hudA = cfg.showHud ? alpha : alpha * 0.25f;
-        // Hearts and hotbar.
-        int hbY = y + h - 20, slot = Math.max(6, (w - 8) / 9);
-        int hbX = x + (w - slot * 9) / 2;
-        for (int i = 0; i < 9; i++) {
-            g.fill(hbX + i * slot, hbY, hbX + (i + 1) * slot - 1, hbY + slot - 1, a(0x88101015, hudA));
-            g.fill(hbX + i * slot, hbY, hbX + (i + 1) * slot - 1, hbY + 1, a(0x66FFFFFF, hudA));
-        }
-        g.fill(hbX, hbY, hbX + slot - 1, hbY + slot - 1, a(0x66FFFFFF, hudA));
-        for (int i = 0; i < 10; i++) {
-            int hx = hbX + (i * (slot * 9)) / 10;
-            g.fill(hx, hbY - 8, hx + 4, hbY - 4, a(i < 8 ? 0xFFE0384A : 0xFF4A1A22, hudA));
-        }
-        // Crosshair.
-        int cx = x + w / 2, cy = y + h * 40 / 100;
-        if ("crosshair".equals(sec) && cfg.crosshair) {
-            int s = Math.max(2, cfg.crosshairSize / 2), gap = cfg.crosshairGap / 2 + 1;
-            int col = a(0xFF000000 | VisualsConfig.hex(cfg.crosshairColor, 0xFFFFFF), alpha);
-            switch (cfg.crosshairStyle) {
-                case DOT -> g.fill(cx - 1, cy - 1, cx + 1, cy + 1, col);
-                case CIRCLE -> {
-                    for (int i = 0; i < 16; i++) {
-                        double ang = i * Math.PI / 8;
-                        g.fill(cx + (int) (Math.cos(ang) * (s + gap)), cy + (int) (Math.sin(ang) * (s + gap)),
-                            cx + (int) (Math.cos(ang) * (s + gap)) + 1, cy + (int) (Math.sin(ang) * (s + gap)) + 1, col);
-                    }
-                }
-                case SQUARE -> {
-                    g.fill(cx - s - gap, cy - s - gap, cx + s + gap, cy - s - gap + 1, col);
-                    g.fill(cx - s - gap, cy + s + gap - 1, cx + s + gap, cy + s + gap, col);
-                    g.fill(cx - s - gap, cy - s - gap, cx - s - gap + 1, cy + s + gap, col);
-                    g.fill(cx + s + gap - 1, cy - s - gap, cx + s + gap, cy + s + gap, col);
-                }
-                default -> {
-                    g.fill(cx - gap - s, cy, cx - gap, cy + 1, col);
-                    g.fill(cx + gap, cy, cx + gap + s, cy + 1, col);
-                    if (cfg.crosshairStyle != VisualsConfig.CrosshairStyle.T_SHAPE) g.fill(cx, cy - gap - s, cx + 1, cy - gap, col);
-                    g.fill(cx, cy + gap, cx + 1, cy + gap + s, col);
-                }
-            }
-        } else {
-            g.fill(cx - 3, cy, cx + 4, cy + 1, a(0xAAFFFFFF, alpha));
-            g.fill(cx, cy - 3, cx + 1, cy + 4, a(0xAAFFFFFF, alpha));
-        }
-        if ("stretch".equals(sec) && cfg.stretch != VisualsConfig.Stretch.OFF) {
-            String r = t("stretch." + low(cfg.stretch));
-            text(g, r, x + (w - font.width(r)) / 2, y + 6, a(TEXT, alpha), 1f, true);
-        }
-        String name = t("tab." + sec);
-        float ls = Math.min(1f, (w - 8f) / Math.max(1, font.width(name)));
-        text(g, name, x + (w - (int) (font.width(name) * ls)) / 2, y + h - 10, a(TEXT_DIM, alpha), ls, false);
-    }
-
-    private void drawSystemPreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
-        float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
-        g.fillGradient(x, y, x + w, y + h, a(0xFF05050A, alpha), a(0xFF12121C, alpha));
-        int cx = x + w / 2, cy = y + h / 2 - 4;
-        blit(g, GLOW, cx - 50, cy - 50, 100, 100, a(0x40FFFFFF, alpha));
-        for (int ring = 0; ring < 2; ring++) {
-            for (int i = 0; i < 36; i++) {
-                double ang = t * (ring == 0 ? 0.7 : -0.5) + i * Math.PI / 18;
-                int sx = cx + (int) (Math.cos(ang) * (ring == 0 ? 40 : 30));
-                int sy = cy + (int) (Math.sin(ang) * (ring == 0 ? 14 : 10)) + (ring == 0 ? 6 : -4);
-                float k = (float) (0.5 + 0.5 * Math.sin(ang * 2 + t));
-                g.fill(sx, sy, sx + 1, sy + 1, a(argb((int) (60 + 190 * k), 0xFFFFFF), alpha));
-            }
-        }
-        icon(g, LOGO, cx - 24, cy - 26, 48, 0xFFFFFFFF, alpha);
-        String name = "WinVisuals";
-        text(g, name, x + (w - font.width(name)) / 2, y + h - 22, a(TEXT, alpha), 1f, true);
-        String ver = "v" + modVersion();
-        text(g, ver, x + (w - font.width(ver)) / 2, y + h - 11, a(TEXT_DIM, alpha), 1f, false);
-    }
-
-    // ---------------------------------------------------------------- drop-down list
-
-    /** The open list of a choice row, drawn above everything else. */
-    private final class Dropdown {
-        static final int ITEM = 13;
-        final Row owner;
-        final int x, w;
-        final String[] labels;
-        final int selected;
-        final IntConsumer pick;
-        int y;
-        int scroll;
-
-        Dropdown(Row owner, int x, int y, int w, String[] labels, int selected, IntConsumer pick) {
-            this.owner = owner;
-            this.x = x;
-            this.w = w;
-            this.labels = labels;
-            this.selected = selected;
-            this.pick = pick;
-            this.y = y;
-            int visible = Math.min(labels.length, 7);
-            int boxH = visible * ITEM + 4;
-            if (y + boxH > py + PH - 4) this.y = Math.max(py + 2, y - boxH - 18);
-            this.scroll = Math.max(0, Math.min(maxScroll(), selected * ITEM - ITEM * 2));
-        }
-
-        int visible() {
-            return Math.min(labels.length, 7);
-        }
-
-        int boxH() {
-            return visible() * ITEM + 4;
-        }
-
-        int maxScroll() {
-            return Math.max(0, labels.length * ITEM - visible() * ITEM);
-        }
-
-        boolean contains(double mx, double my) {
-            return inside(mx, my, x, y, w, boxH());
-        }
-
-        int indexAt(double mx, double my) {
-            if (!contains(mx, my)) return -1;
-            int i = (int) ((my - (y + 2) + scroll) / ITEM);
-            return i >= 0 && i < labels.length ? i : -1;
-        }
-
-        void render(GuiGraphics g, double mx, double my, float alpha) {
-            glass(g, x, y, w, boxH(), 6, 0xF2090A10, 0xCCFFFFFF, alpha);
-            g.enableScissor(x + 1, y + 2, x + w - 1, y + boxH() - 2);
-            int hover = indexAt(mx, my);
-            for (int i = 0; i < labels.length; i++) {
-                int iy = y + 2 + i * ITEM - scroll;
-                if (iy + ITEM < y || iy > y + boxH()) continue;
-                boolean sel = i == selected;
-                if (i == hover || sel) panel(g, FILL, x + 2, iy, w - 4 - (maxScroll() > 0 ? 3 : 0), ITEM - 1, 5, a(sel ? 0x55FFFFFF : 0x30FFFFFF, alpha));
-                String label = labels[i];
-                float ls = Math.min(1f, (w - 16f) / Math.max(1, font.width(label)));
-                text(g, label, x + 7, iy + (ITEM - (int) (8 * ls)) / 2 - 1, a(sel ? TEXT : 0xFFC8C8D0, alpha), ls, false);
-            }
-            g.disableScissor();
-            if (maxScroll() > 0) {
-                int bar = Math.max(8, boxH() * visible() * ITEM / (labels.length * ITEM));
-                int by = y + 2 + (boxH() - 4 - bar) * scroll / maxScroll();
-                g.fill(x + w - 4, by, x + w - 2, by + bar, a(0xAAFFFFFF, alpha));
-            }
-        }
-    }
-
-    private void openDropdown(Row owner, int x, int y, int w, String[] labels, int selected, IntConsumer pick) {
-        if (dropdown != null && dropdown.owner == owner) {
-            dropdown = null;
+    private void tapConfigs(double mx, double my) {
+        int x = viewX(), y = viewY();
+        int ax = x + CFG_LIST_W + 6, aw = MW - CFG_LIST_W - 6;
+        if (Kit.inside(mx, my, ax + 4, y + 32, aw - 8, 20)) {
+            ConfigStore.setAutoSave(!ConfigStore.autoSave());
             return;
         }
-        dropdown = new Dropdown(owner, x, y + 16, Math.max(w, 96), labels, selected, pick);
+        String[] ids = cfgButtons();
+        for (int i = 0; i < ids.length; i++) {
+            if (Kit.inside(mx, my, ax + 6, cfgBtnY(i), aw - 12, 16) && cfgButtonEnabled(ids[i])) {
+                runConfigAction(ids[i]);
+                return;
+            }
+        }
     }
 
-    // ---------------------------------------------------------------- input
+    private void tapConfigList(double mx, double my) {
+        int listTop = viewY() + 18;
+        int i = (int) ((my - listTop + cfgScroll) / 25);
+        if (i >= 0 && i < configs.size() && Kit.inside(mx, my, viewX() + 4, listTop, CFG_LIST_W - 10, VIEW_H - 20)) {
+            selectedConfig = configs.get(i).name();
+        }
+    }
+
+    private String errText(ConfigStore.StoreException e) {
+        return t("cfg.err." + e.key);
+    }
+
+    private void runConfigAction(String id) {
+        String sel = selectedConfig;
+        switch (id) {
+            case "new" -> popup = new Popups.Prompt(kit, t("cfg.newtitle"), ConfigStore.uniqueName("Config"), 32, false, null, name -> {
+                try {
+                    String n = ConfigStore.create(name);
+                    refreshConfigs();
+                    selectedConfig = n;
+                    toast(String.format(t("cfg.ok.saved"), n), false);
+                    return null;
+                } catch (ConfigStore.StoreException e) {
+                    return e.key;
+                }
+            });
+            case "load" -> {
+                try {
+                    ConfigStore.load(sel);
+                    touch();
+                    invalidatePage();
+                    toast(String.format(t("cfg.ok.loaded"), sel), false);
+                } catch (ConfigStore.StoreException e) {
+                    toast(errText(e), true);
+                }
+            }
+            case "update" -> {
+                try {
+                    ConfigStore.update(sel);
+                    refreshConfigs();
+                    toast(String.format(t("cfg.ok.updated"), sel), false);
+                } catch (ConfigStore.StoreException e) {
+                    toast(errText(e), true);
+                }
+            }
+            case "rename" -> popup = new Popups.Prompt(kit, t("cfg.renametitle"), sel, 32, false, null, name -> {
+                try {
+                    String n = ConfigStore.rename(sel, name);
+                    refreshConfigs();
+                    selectedConfig = n;
+                    toast(String.format(t("cfg.ok.renamed"), n), false);
+                    return null;
+                } catch (ConfigStore.StoreException e) {
+                    return e.key;
+                }
+            });
+            case "duplicate" -> {
+                try {
+                    String n = ConfigStore.duplicate(sel);
+                    refreshConfigs();
+                    selectedConfig = n;
+                    toast(String.format(t("cfg.ok.duplicated"), n), false);
+                } catch (ConfigStore.StoreException e) {
+                    toast(errText(e), true);
+                }
+            }
+            case "delete" -> popup = new Popups.Confirm(kit, String.format(t("cfg.confirmdelete"), sel), () -> {
+                try {
+                    ConfigStore.delete(sel);
+                    refreshConfigs();
+                    selectedConfig = "";
+                    toast(String.format(t("cfg.ok.deleted"), sel), false);
+                } catch (ConfigStore.StoreException e) {
+                    toast(errText(e), true);
+                }
+            });
+            case "export" -> {
+                try {
+                    Path p = ConfigStore.exportFile(sel);
+                    String code = ConfigStore.exportCode(sel);
+                    mc().keyboardHandler.setClipboard(code);
+                    String rel;
+                    try {
+                        rel = FabricLoader.getInstance().getGameDir().relativize(p).toString().replace('\\', '/');
+                    } catch (RuntimeException ex) {
+                        rel = p.toString();
+                    }
+                    toast(String.format(t("cfg.ok.exported"), rel), false);
+                } catch (ConfigStore.StoreException e) {
+                    toast(errText(e), true);
+                }
+            }
+            case "import" -> popup = new Popups.Prompt(kit, t("cfg.importtitle"), "", 4000, true, ConfigStore.importable(), src -> {
+                try {
+                    String n = ConfigStore.importFrom(src);
+                    refreshConfigs();
+                    selectedConfig = n;
+                    toast(String.format(t("cfg.ok.imported"), n), false);
+                    return null;
+                } catch (ConfigStore.StoreException e) {
+                    return e.key;
+                }
+            });
+            default -> { }
+        }
+    }
+
+    // ---------------------------------------------------------------- toast
+
+    private void renderToast(GuiGraphics g, float vis) {
+        long left = toastUntil - System.currentTimeMillis();
+        if (left <= 0 || toast.isEmpty()) return;
+        float al = Math.min(1f, left / 400f) * vis;
+        String s = kit.fit(toast, PW - 60, 0.9f);
+        int w = kit.tw(s, 0.9f) + 22;
+        int x = px + (PW - w) / 2, y = py + PH - 26;
+        kit.glass(g, x, y, w, 16, 8, 0.04f, al, false);
+        kit.circle(g, x + 8, y + 8, 2, Kit.a(toastErr ? 0xFFFF6B6B : 0xFF5CF2A0, al));
+        kit.text(g, s, x + 14, y + kit.ty(16, 0.9f), Kit.a(kit.text, al), 0.9f, false);
+    }
+
+    // ================================================================= input
+
+    private Area areaAt(double mx, double my) {
+        if (sheet != null && Kit.inside(mx, my, sheetX(), sheetY(), SHEET_W, sheetH())) return Area.SHEET;
+        if (sheet != null) return Area.NONE;
+        if (nav.equals("configs")) {
+            if (Kit.inside(mx, my, viewX(), viewY() + 18, CFG_LIST_W - 4, VIEW_H - 20)) return Area.CFGLIST;
+            return Area.NONE;
+        }
+        if (nav.equals("uipage")) return Kit.inside(mx, my, viewX(), viewY(), MW, VIEW_H) ? Area.PAGE : Area.NONE;
+        return Kit.inside(mx, my, viewX(), viewY(), gridW() + 4, VIEW_H) ? Area.GRID : Area.NONE;
+    }
+
+    private int scrollOf(Area a) {
+        return switch (a) {
+            case GRID -> gridScroll;
+            case SHEET -> sheetScroll;
+            case PAGE -> pageScroll;
+            case CFGLIST -> cfgScroll;
+            default -> 0;
+        };
+    }
+
+    private void setScroll(Area a, int v) {
+        switch (a) {
+            case GRID -> gridScroll = Math.max(0, Math.min(maxGridScroll(), v));
+            case SHEET -> sheetScroll = Math.max(0, v);
+            case PAGE -> pageScroll = Math.max(0, v);
+            case CFGLIST -> cfgScroll = Math.max(0, v);
+            default -> { }
+        }
+    }
+
+    private void leaveSearch() {
+        searchFocus = false;
+    }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
         if (closing) return true;
-        double mx = toX(event.x());
-        double my = toY(event.y());
-
-        if (dropdown != null && !collapsed) {
-            if (dropdown.contains(mx, my)) {
-                dropPress = true;
-                dropMoved = false;
-                dropPressY = my;
-                dropPressScroll = dropdown.scroll;
-            } else {
-                dropdown = null;
-            }
+        double mx = toX(event.x()), my = toY(event.y());
+        if (popup != null) {
+            popup.click(mx, my);
+            if (popup.closed) popup = null;
             return true;
         }
+        pressArea = Area.NONE;
+        moved = false;
+        pressX = mx;
+        pressY = my;
 
-        int cx = closeX();
-        int by = py + 8;
-        if (inside(mx, my, cx, by, 16, 16)) {
+        int ty = topY();
+        if (Kit.inside(mx, my, closeX(), ty + 1, 18, 18)) {
             onClose();
             return true;
         }
-        if (inside(mx, my, cx - 20, by, 16, 16)) {
-            collapsed = !collapsed;
-            active = null;
-            pressed = false;
+        if (Kit.inside(mx, my, closeX() - 20, ty + 1, 18, 18)) {
+            selectNav(nav.equals("uipage") ? "all" : "uipage");
             return true;
         }
-        if (collapsed) return true;
-        if (inside(mx, my, cx - 60, by, 16, 16)) {
-            setView(view == View.SEARCH ? View.TAB : View.SEARCH);
+        if (Kit.inside(mx, my, closeX() - 40, ty + 1, 18, 18)) {
+            selectNav(nav.equals("favorites") ? "all" : "favorites");
             return true;
         }
-        if (inside(mx, my, cx - 40, by, 16, 16)) {
-            setView(view == View.FAVORITES ? View.TAB : View.FAVORITES);
+        if (Kit.inside(mx, my, searchX(), ty + 1, 118, 18)) {
+            searchFocus = true;
+            if (!isGridNav()) selectNav("all");
             return true;
         }
-
-        for (int i = 0; i < CATEGORIES.length; i++) {
-            if (inside(mx, my, px + 11, navY(i), SW - 14, NAV_H)) {
-                selectCategory(i);
+        searchFocus = false;
+        int total = NAV_TOP.length + NAV_CLIENT.length;
+        for (int i = 0; i < total; i++) {
+            if (Kit.inside(mx, my, px + SB_X + 4, navY(i), SB_W - 8, 14)) {
+                query = "";
+                selectNav(navId(i));
                 return true;
             }
         }
-        if (view == View.TAB) {
-            String[] names = CONTENTS[category];
-            int[] lay = tabLayout();
-            for (int i = 0; i < names.length; i++) {
-                if (inside(mx, my, lay[i * 2], tabsY(), lay[i * 2 + 1], TAB_H)) {
-                    selectSection(names[i]);
+
+        // the settings panel
+        if (sheet != null) {
+            int x = sheetX(), y = sheetY();
+            if (!Kit.inside(mx, my, x, y, SHEET_W, sheetH())) {
+                sheet = null;
+                return true;
+            }
+            int cx = x + SHEET_W - 20;
+            if (Kit.inside(mx, my, cx, y + 7, 14, 14)) {
+                sheet = null;
+                return true;
+            }
+            if (sheet.hasSwitch() && Kit.inside(mx, my, cx - 32, y + 8, 26, 14)) {
+                toggleModule(sheet);
+                return true;
+            }
+            int sx = cx - (sheet.hasSwitch() ? 46 : 18);
+            if (Kit.inside(mx, my, sx - 2, y + 8, 13, 13)) {
+                toggleFav(sheet);
+                return true;
+            }
+            int top = sheetBodyTop(sheet);
+            if (my >= top) {
+                List<Setting> rows = visible(sheet.settings);
+                int[] ry = new int[1];
+                Setting s = rowAt(rows, top - sheetScroll, my, ry);
+                if (s != null && s.kind == Kind.SLIDER && my >= ry[0] + 12) {
+                    dragSlider = s;
+                    sliderX = x + 12;
+                    sliderW = SHEET_W - 24;
+                    setSliderFromX(s, mx);
                     return true;
                 }
             }
-        }
-
-        int bx = mainX();
-        int bw = mainW();
-        int rw = Math.min(160, bw / 2 - 4);
-        if (inside(mx, my, bx, buttonsY(), rw, 20)) {
-            resetAll();
-            return true;
-        }
-        if (inside(mx, my, bx + bw - 100, buttonsY(), 100, 20)) {
-            cfg.save();
-            flashUntil = System.currentTimeMillis() + 350;
-            onClose();
+            pressArea = Area.SHEET;
+            pressScroll = sheetScroll;
             return true;
         }
 
-        if (inside(mx, my, contentX() - 2, rowsTop(), contentW() + 10, listBottom() - rowsTop())) {
-            pressed = true;
-            scrolling = false;
-            pressX = mx;
-            pressY = my;
-            pressScroll = scroll;
-            pressedRow = null;
-            int y = rowsTop() - scroll;
-            for (Row r : rows) {
-                if (my >= y && my < y + r.h()) {
-                    pressedRow = r;
-                    pressedY = y;
-                    break;
-                }
-                y += r.h() + rowGap();
+        if (nav.equals("configs")) {
+            tapConfigs(mx, my);
+            Area a = areaAt(mx, my);
+            if (a == Area.CFGLIST) {
+                pressArea = a;
+                pressScroll = cfgScroll;
             }
             return true;
         }
-        return super.mouseClicked(event, doubleClick);
+        if (nav.equals("uipage")) {
+            List<Setting> rows = visible(pageRows());
+            int[] ry = new int[1];
+            Setting s = rowAt(rows, viewY() + 4 - pageScroll, my, ry);
+            if (s != null && s.kind == Kind.SLIDER && Kit.inside(mx, my, viewX(), viewY(), MW, VIEW_H) && my >= ry[0] + 12) {
+                dragSlider = s;
+                sliderX = viewX() + 14;
+                sliderW = MW - 34;
+                setSliderFromX(s, mx);
+                return true;
+            }
+            pressArea = areaAt(mx, my);
+            pressScroll = pageScroll;
+            return true;
+        }
+        pressArea = areaAt(mx, my);
+        pressScroll = gridScroll;
+        return true;
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        double mx = toX(event.x());
-        double my = toY(event.y());
-        if (dropPress && dropdown != null) {
-            double moved = my - dropPressY;
-            if (Math.abs(moved) > DRAG_SLOP) dropMoved = true;
-            if (dropMoved) dropdown.scroll = Math.max(0, Math.min(dropdown.maxScroll(), dropPressScroll - (int) Math.round(moved)));
+        double mx = toX(event.x()), my = toY(event.y());
+        if (popup != null) {
+            popup.drag(mx, my);
             return true;
         }
-        if (active != null) {
-            active.drag(contentX(), contentW(), mx);
+        if (dragSlider != null) {
+            setSliderFromX(dragSlider, mx);
             return true;
         }
-        if (pressed) {
-            double movedX = mx - pressX, movedY = my - pressY;
-            if (!scrolling) {
-                if (Math.abs(movedY) > DRAG_SLOP && Math.abs(movedY) >= Math.abs(movedX)) {
-                    scrolling = true;
-                } else if (Math.abs(movedX) > DRAG_SLOP && pressedRow != null
-                        && pressedRow.draggable(contentX(), contentW(), pressX)) {
-                    active = pressedRow;
-                    pressed = false;
-                    active.drag(contentX(), contentW(), mx);
-                }
-            }
-            if (scrolling) {
-                scroll = pressScroll - (int) Math.round(movedY);
-                clampScroll();
-            }
+        if (pressArea != Area.NONE) {
+            if (!moved && Math.abs(my - pressY) > SLOP) moved = true;
+            if (moved) setScroll(pressArea, pressScroll - (int) (my - pressY));
             return true;
         }
         return super.mouseDragged(event, dx, dy);
@@ -1044,138 +1340,158 @@ public class WinVisualsScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        double mx = toX(event.x());
-        double my = toY(event.y());
-        if (dropPress) {
-            dropPress = false;
-            if (!dropMoved && dropdown != null) {
-                int i = dropdown.indexAt(mx, my);
-                if (i >= 0) {
-                    IntConsumer pick = dropdown.pick;
-                    dropdown = null;
-                    pick.accept(i);
-                }
-            }
+        double mx = toX(event.x()), my = toY(event.y());
+        if (popup != null) {
+            popup.release(mx, my);
+            if (popup.closed) popup = null;
             return true;
         }
-        if (active != null) {
-            active = null;
+        if (dragSlider != null) {
+            dragSlider = null;
             cfg.save();
             return true;
         }
-        if (pressed) {
-            pressed = false;
-            // A tap: the press never turned into a drag, so it is a click on the row.
-            if (!scrolling && pressedRow != null && rows.contains(pressedRow)) {
-                if (pressX < contentX() + 22 && pressedRow.favoritable()) toggleFavorite(pressedRow.id);
-                else if (pressedRow.click(contentX(), pressedY, contentW(), pressX, pressY)) cfg.save();
-            }
+        if (pressArea != Area.NONE) {
+            Area a = pressArea;
+            pressArea = Area.NONE;
+            if (!moved) tap(a, pressX, pressY);
             return true;
         }
         return super.mouseReleased(event);
     }
 
+    /** A press that did not become a scroll: act on the card or row under it. */
+    private void tap(Area a, double mx, double my) {
+        switch (a) {
+            case GRID -> tapGrid(mx, my);
+            case SHEET -> {
+                if (sheet == null) return;
+                int top = sheetBodyTop(sheet);
+                if (my < top) return;
+                List<Setting> rows = visible(sheet.settings);
+                int[] ry = new int[1];
+                Setting s = rowAt(rows, top - sheetScroll, my, ry);
+                if (s != null) tapRow(s, sheetX() + 12, ry[0], SHEET_W - 24, rowH(s), mx, my);
+            }
+            case PAGE -> {
+                List<Setting> rows = visible(pageRows());
+                int[] ry = new int[1];
+                Setting s = rowAt(rows, viewY() + 4 - pageScroll, my, ry);
+                if (s != null) tapRow(s, viewX() + 14, ry[0], MW - 34, rowH(s), mx, my);
+            }
+            case CFGLIST -> tapConfigList(mx, my);
+            default -> { }
+        }
+    }
+
+    private void tapGrid(double mx, double my) {
+        int vx = viewX(), vy = viewY();
+        for (Cell c : cells()) {
+            if (c.m == null) continue;
+            int x = vx + c.x, y = vy + c.y - gridScroll;
+            if (!Kit.inside(mx, my, x, y, c.w, c.h)) continue;
+            Module m = c.m;
+            boolean top = my < y + c.h / 2.0 + 2;
+            if (m.hasSwitch() && Kit.inside(mx, my, x + c.w - 32, y, 32, c.h / 2 + 2)) {
+                toggleModule(m);
+            } else if (Kit.inside(mx, my, x + c.w - 32, y + c.h - 16, 16, 16)) {
+                toggleFav(m);
+            } else if (!m.settings.isEmpty() && Kit.inside(mx, my, x + c.w - 16, y + c.h - 16, 16, 16)) {
+                openSheet(m);
+            } else if (m.hasSwitch()) {
+                toggleModule(m);
+            } else {
+                openSheet(m);
+            }
+            return;
+        }
+    }
+
+    private void openSheet(Module m) {
+        sheet = m;
+        sheetLast = m;
+        sheetScroll = 0;
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         double mx = toX(mouseX), my = toY(mouseY);
-        if (dropdown != null && dropdown.contains(mx, my)) {
-            dropdown.scroll = Math.max(0, Math.min(dropdown.maxScroll(), dropdown.scroll - (int) Math.round(scrollY * 13)));
+        if (popup != null) {
+            popup.scroll(mx, my, scrollY);
             return true;
         }
-        scroll -= (int) Math.round(scrollY * 18);
-        clampScroll();
+        Area a = areaAt(mx, my);
+        if (a == Area.NONE && sheet == null && nav.equals("configs")) a = Area.CFGLIST;
+        if (a == Area.NONE && sheet == null) a = nav.equals("uipage") ? Area.PAGE : (isGridNav() ? Area.GRID : Area.NONE);
+        if (a != Area.NONE) setScroll(a, scrollOf(a) - (int) Math.round(scrollY * 18));
         return true;
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (popup != null) {
+            popup.key(event);
+            if (popup.closed) popup = null;
+            return true;
+        }
         if (WinVisuals.openKey().matches(event)) {
             onClose();
             return true;
         }
-        if (dropdown != null && event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
-            dropdown = null;
+        if (event.isEscape()) {
+            if (searchFocus || !query.isEmpty()) {
+                query = "";
+                searchFocus = false;
+                touch();
+                return true;
+            }
+            if (sheet != null) {
+                sheet = null;
+                return true;
+            }
+            onClose();
             return true;
         }
-        if (view == View.SEARCH && event.key() == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE) {
-            if (!query.isEmpty()) setQuery(query.substring(0, query.length() - 1));
-            return true;
+        if (searchFocus) {
+            if (event.key() == GLFW.GLFW_KEY_BACKSPACE) {
+                if (!query.isEmpty()) setQuery(query.substring(0, query.length() - 1));
+                return true;
+            }
+            if (event.key() == GLFW.GLFW_KEY_V && event.hasControlDown()) {
+                String clip = mc().keyboardHandler.getClipboard();
+                if (clip != null) setQuery((query + clip.replace('\n', ' ')).substring(0, Math.min(40, query.length() + clip.length())));
+                return true;
+            }
+            if (event.isConfirmation()) {
+                searchFocus = false;
+                return true;
+            }
         }
         return super.keyPressed(event);
     }
 
     @Override
     public boolean charTyped(CharacterEvent event) {
-        if (view != View.SEARCH) return super.charTyped(event);
-        if (query.length() < 24) setQuery(query + event.codepointAsString());
-        return true;
-    }
-
-    private void setView(View next) {
-        view = next;
-        query = "";
-        scroll = 0;
-        pressed = false;
-        tabChangedAt = System.currentTimeMillis();
-        buildTab();
-    }
-
-    /** Fills the search box (also used by the game test). */
-    public void setQuery(String text) {
-        view = View.SEARCH;
-        query = text;
-        scroll = 0;
-        buildTab();
-    }
-
-    /** Opens the favourites list (used by the game test). */
-    public void showFavorites() {
-        setView(View.FAVORITES);
-    }
-
-    public int rowCount() {
-        return rows.size();
-    }
-
-    public void toggleFavorite(String id) {
-        if (!cfg.favorites.remove(id)) cfg.favorites.add(id);
-        cfg.save();
-        if (view == View.FAVORITES) buildTab();
-    }
-
-    /** Rebuilds the rows after a value was changed by another screen. */
-    /** Opens the menu on the given tab (for example "waypoints"). */
-    public WinVisualsScreen openTab(String tab) {
-        for (int c = 0; c < CONTENTS.length; c++) {
-            for (String name : CONTENTS[c]) {
-                if (name.equals(tab)) {
-                    category = c;
-                    openSection[c] = tab;
-                    for (int i = 0; i < navAnim.length; i++) navAnim[i] = i == c ? 1f : 0f;
-                    buildTab();
-                    return this;
-                }
-            }
+        if (popup != null) {
+            popup.typed(event.codepointAsString());
+            return true;
         }
-        return this;
-    }
-
-    public void refresh() {
-        buildTab();
-    }
-
-    @Override
-    public void tick() {
-        super.tick();
-        if (closing && System.currentTimeMillis() - closeAt >= 150) {
-            closing = false;
-            super.onClose();
+        if (searchFocus && query.length() < 40) {
+            setQuery(query + event.codepointAsString());
+            return true;
         }
+        return super.charTyped(event);
     }
 
-    /** Fades the window out and then closes it (at once when the animations are off). */
     @Override
     public void onClose() {
+        if (ConfigStore.autoSave() && !ConfigStore.active().isEmpty()) {
+            try {
+                ConfigStore.update(ConfigStore.active());
+            } catch (ConfigStore.StoreException e) {
+                WinVisuals.LOGGER.warn("Could not update the active configuration: {}", e.key);
+            }
+        }
         cfg.save();
         if (closing) return;
         if (!cfg.uiAnimations || minecraft == null || minecraft.screen != this) {
@@ -1186,946 +1502,132 @@ public class WinVisualsScreen extends Screen {
         closeAt = System.currentTimeMillis();
     }
 
-    /** Closes the menu and plays the enabled hit styles a few blocks in front of the player. */
-    private void previewHit() {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.player != null && mc.level != null) {
-            net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
-            HitEffects.preview(mc.level, mc.player.getX() + look.x * 3.0, mc.player.getY(), mc.player.getZ() + look.z * 3.0);
+    @Override
+    public void tick() {
+        if (closing && System.currentTimeMillis() - closeAt > 170) {
+            closing = false;
+            super.onClose();
         }
-        onClose();
     }
 
-    /** Closes the menu and plays the selected kill effect a few blocks in front of the player. */
-    private void previewKill() {
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.player != null && mc.level != null) {
-            net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
-            KillEffects.start(mc.level, mc.player.getX() + look.x * 4.0, mc.player.getY(), mc.player.getZ() + look.z * 4.0,
-                1.8, cfg.killEdit);
+    // ================================================================= public API (also used by the game test)
+
+    private void selectNav(String id) {
+        nav = id;
+        gridScroll = 0;
+        pageScroll = 0;
+        cfgScroll = 0;
+        sheet = null;
+        navChangedAt = System.currentTimeMillis();
+        if (isGridNav()) query = query.trim().isEmpty() ? "" : query;
+        if (id.equals("configs")) refreshConfigs();
+        if (id.equals("uipage")) invalidatePage();
+        touch();
+    }
+
+    public void setQuery(String text) {
+        query = text == null ? "" : text;
+        gridScroll = 0;
+        sheet = null;
+        if (!isGridNav()) nav = "all";
+        navChangedAt = System.currentTimeMillis();
+        touch();
+    }
+
+    public WinVisualsScreen openTab(String tab) {
+        Module m = Modules.find(tab);
+        if (m != null) {
+            nav = m.category;
+            openSheet(m);
+            touch();
         }
-        onClose();
-    }
-
-    private void resetAll() {
-        cfg.resetToDefaults();
-        cfg.save();
-        flashUntil = System.currentTimeMillis() + 350;
-        buildTab();
-    }
-
-    // ---------------------------------------------------------------- tabs
-
-    /** Number of setting sections (used by the in-CI game test). */
-    public static int tabCount() {
-        return SECTIONS.length;
+        return this;
     }
 
     public static int categoryCount() {
-        return CATEGORIES.length;
+        return Modules.CATEGORIES.length;
     }
 
-    /** Scroll position of the list (used by the in-CI game test). */
-    public int scrollOffset() {
-        return scroll;
+    public static int moduleCount() {
+        return Modules.all().size();
     }
 
-    /** Window position of a point in the middle of the list, in GUI units (used by the in-CI game test). */
-    public double[] listCentre() {
-        double x = contentX() + 40, y = (rowsTop() + listBottom()) / 2.0;
-        return new double[] {(x - width / 2.0) * scale + width / 2.0, (y - height / 2.0) * scale + height / 2.0};
-    }
-
-    /** Scrolls the list of the current tab to its end (used by the in-CI game test). */
-    public void scrollToEnd() {
-        scroll = Integer.MAX_VALUE / 2;
-    }
-
-    /** Shows the category of a section with that section's tab open (used by the in-CI game test). */
-    public void selectTab(int index) {
-        if (index < 0 || index >= SECTIONS.length) return;
-        for (int c = 0; c < CONTENTS.length; c++) {
-            if (java.util.Arrays.asList(CONTENTS[c]).contains(SECTIONS[index])) {
-                openSection[c] = SECTIONS[index];
-                selectCategory(c);
-            }
-        }
-    }
-
+    /** Opens a category (by number) of the sidebar. */
     public void selectCategory(int index) {
-        view = View.TAB;
-        tabDir = index >= category ? 1 : -1;
-        category = index;
-        scroll = 0;
-        pressed = false;
-        tabChangedAt = System.currentTimeMillis();
-        buildTab();
+        selectNav(Modules.CATEGORIES[Math.max(0, Math.min(Modules.CATEGORIES.length - 1, index))]);
     }
 
-    /** Opens a tab of the shown section. */
-    private void selectSection(String name) {
-        if (name.equals(openSection[category])) return;
-        String[] names = CONTENTS[category];
-        tabDir = java.util.Arrays.asList(names).indexOf(name) >= java.util.Arrays.asList(names).indexOf(openSection[category]) ? 1 : -1;
-        openSection[category] = name;
-        scroll = 0;
-        pressed = false;
-        tabChangedAt = System.currentTimeMillis();
-        buildTab();
+    public void showNav(String id) {
+        selectNav(id);
     }
 
-    /** The tab shown in the current section. */
-    public String openedSection() {
-        return openSection[category];
+    public void showFavorites() {
+        selectNav("favorites");
     }
 
-    /** Window position of the centre of the n-th tab of the shown section, in GUI units (used by the in-CI game test). */
-    public double[] tabCentre(int n) {
-        int[] lay = tabLayout();
-        if (n < 0 || n * 2 + 1 >= lay.length) return new double[] {0, 0};
-        double x = lay[n * 2] + lay[n * 2 + 1] / 2.0, cy = tabsY() + TAB_H / 2.0;
-        return new double[] {(x - width / 2.0) * scale + width / 2.0, (cy - height / 2.0) * scale + height / 2.0};
+    public String openedNav() {
+        return nav;
     }
 
-    /** Window position of the n-th sky card, in GUI units (used by the in-CI game test). */
-    public double[] skyCardCentre(int n) {
-        int cw = (contentW() - 3 * 4) / SKY_COLS;
-        double x = contentX() + (n % SKY_COLS) * (cw + 4) + cw / 2.0;
-        double y = rowsTop() - scroll + 2 + (n / SKY_COLS) * (SKY_CARD_H + 4) + SKY_CARD_H / 2.0;
-        return new double[] {(x - width / 2.0) * scale + width / 2.0, (y - height / 2.0) * scale + height / 2.0};
+    public void toggleFavorite(String moduleId) {
+        Module m = Modules.find(moduleId);
+        if (m != null) toggleFav(m);
     }
 
-    private void buildTab() {
-        rows.clear();
-        active = null;
-        dropdown = null;
-        dropPress = false;
-        if (view == View.TAB) {
-            building = openSection[category];
-            addRows(building);
-        } else {
-            List<Row> found = new ArrayList<>();
-            java.util.Set<String> seen = new java.util.HashSet<>();
-            String q = query.trim().toLowerCase(Locale.ROOT);
-            for (String name : SECTIONS) {
-                rows.clear();
-                addRows(name);
-                for (Row r : rows) {
-                    if (!r.favoritable()) continue;
-                    boolean match = view == View.FAVORITES ? cfg.favorites.contains(r.id)
-                        : !q.isEmpty() && (t("opt." + r.key) + " " + t("desc." + r.key) + " " + t("tab." + name))
-                            .toLowerCase(Locale.ROOT).contains(q);
-                    if (match && seen.add(r.key)) found.add(r);
-                }
-            }
-            rows.clear();
-            rows.addAll(found);
-        }
-        clampScroll();
+    public void openModule(String id) {
+        Module m = Modules.find(id);
+        if (m != null) openSheet(m);
     }
 
-    private void addRows(String name) {
-        building = name;
-        switch (name) {
-            case "sky" -> {
-                rows.add(skyGrid());
-                rows.add(toggle("aurora", "aurora", () -> cfg.auroraSky, v -> cfg.auroraSky = v));
-                rows.add(slider("sun", "intensity", 0.1f, 2f, 0.05f, () -> cfg.skyIntensity, v -> cfg.skyIntensity = v, Fmt.PERCENT));
-                rows.add(toggle("star", "stars", () -> cfg.skyStars, v -> cfg.skyStars = v));
-                rows.add(toggle("spiral", "nebula", () -> cfg.skyNebula, v -> cfg.skyNebula = v));
-                rows.add(toggle("cloud", "fog", () -> cfg.skyFog, v -> cfg.skyFog = v));
-            }
-            case "visuals" -> {
-                rows.add(toggle("sun", "nightvision", () -> cfg.nightVision, v -> cfg.nightVision = v));
-                rows.add(toggle("expand", "freelook", () -> cfg.freeLook, v -> cfg.freeLook = v));
-                rows.add(choice("expand", "freelookmode", VisualsConfig.FreeLookMode.values(), () -> cfg.freeLookMode, v -> cfg.freeLookMode = v, "freelookmode"));
-                rows.add(toggle("users", "freelookthird", () -> cfg.freeLookThird, v -> cfg.freeLookThird = v));
-                rows.add(toggle("arrow_up", "jump", () -> cfg.jumpEffects, v -> cfg.jumpEffects = v));
-                rows.add(toggle("ring", "landing", () -> cfg.landingEffects, v -> cfg.landingEffects = v));
-                rows.add(toggle("users", "others", () -> cfg.showOthers, v -> cfg.showOthers = v));
-                rows.add(toggle("cube", "blockoutline", () -> cfg.blockOutline, v -> cfg.blockOutline = v));
-                rows.add(choice("cube", "outlinestyle", VisualsConfig.OutlineStyle.values(), () -> cfg.outlineStyle, v -> cfg.outlineStyle = v, "outline"));
-                rows.add(slider("minus", "outlinewidth", 0.4f, 4f, 0.1f, () -> cfg.outlineWidth, v -> cfg.outlineWidth = v, Fmt.TIMES));
-                rows.add(choice("palette", "outlinecolorsource", ColorSource.values(), () -> cfg.outlineColorSource, v -> cfg.outlineColorSource = v, "source"));
-                if (cfg.outlineColorSource == ColorSource.CUSTOM) {
-                    rows.add(swatches("outlinecolor", () -> cfg.outlineColor, v -> cfg.outlineColor = v));
-                }
-            }
-            case "hits" -> {
-                rows.add(toggle("burst", "hits", () -> cfg.hitEffects, v -> cfg.hitEffects = v));
-                rows.add(action("check", "hittest", t("do.test"), this::previewHit));
-                rows.add(choice("bolt", "hitsound", VisualsConfig.HitSound.values(), () -> cfg.hitSound, v -> cfg.hitSound = v, "hitsound"));
-                rows.add(slider("expand", "hitvolume", 0.1f, 1f, 0.05f, () -> cfg.hitVolume, v -> cfg.hitVolume = v, Fmt.PERCENT));
-                rows.add(action("check", "soundtest", t("do.test"), () -> {
-                    if (client().level != null && client().player != null) HitSounds.play(client().level, client().player);
-                }));
-                for (HitStyle h : HitStyle.values()) {
-                    rows.add(toggle("sparkle", "hit_" + low(h), () -> cfg.hitOn(h), v -> cfg.hitStyles.put(h.name(), v)));
-                }
-                rows.add(slider("particles", "hitamount", 2, 60, 1, () -> (float) cfg.hitParticles, v -> cfg.hitParticles = Math.round(v), Fmt.INT));
-                rows.add(slider("ring", "hitsize", 0.4f, 3f, 0.1f, () -> cfg.hitSize, v -> cfg.hitSize = v, Fmt.TIMES));
-                rows.add(slider("bolt", "hitduration", 0.4f, 3f, 0.1f, () -> cfg.hitDuration, v -> cfg.hitDuration = v, Fmt.TIMES));
-                rows.add(choice("palette", "colorsource", ColorSource.values(), () -> cfg.hitColorSource, v -> cfg.hitColorSource = v, "source"));
-                if (cfg.hitColorSource == ColorSource.CUSTOM) {
-                    rows.add(swatches("owncolor", () -> cfg.hitColor, v -> cfg.hitColor = v));
-                }
-            }
-            case "totem" -> {
-                rows.add(toggle("burst", "totem", () -> cfg.totemEffects, v -> cfg.totemEffects = v));
-                rows.add(choice("sparkle", "totemstyle", VisualsConfig.TotemStyle.values(), () -> cfg.totemStyle, v -> cfg.totemStyle = v, "totem"));
-                rows.add(action("check", "totemtest", t("do.test"), this::previewTotem));
-                rows.add(choice("palette", "totemcolorsource", ColorSource.values(), () -> cfg.totemColorSource, v -> cfg.totemColorSource = v, "source"));
-                if (cfg.totemColorSource == ColorSource.CUSTOM) {
-                    rows.add(swatches("totemcolor", () -> cfg.totemColor, v -> cfg.totemColor = v));
-                }
-                rows.add(slider("ring", "totemsize", 0.4f, 2.5f, 0.1f, () -> cfg.totemSize, v -> cfg.totemSize = v, Fmt.TIMES));
-                rows.add(slider("particles", "totemcount", 0.2f, 2.5f, 0.1f, () -> cfg.totemCount, v -> cfg.totemCount = v, Fmt.TIMES));
-                rows.add(slider("bolt", "totemduration", 0.4f, 2.5f, 0.1f, () -> cfg.totemDuration, v -> cfg.totemDuration = v, Fmt.TIMES));
-                rows.add(toggle("bolt", "totemsound", () -> cfg.totemSound, v -> cfg.totemSound = v));
-                rows.add(toggle("users", "totemothers", () -> cfg.totemOthers, v -> cfg.totemOthers = v));
-            }
-            case "trails" -> {
-                rows.add(toggle("particles", "trails", () -> cfg.trails, v -> cfg.trails = v));
-                for (TrailType type : TrailType.values()) {
-                    rows.add(toggle("spiral", "trail_" + low(type), () -> cfg.trailOn(type), v -> cfg.trailTypes.put(type.name(), v)));
-                }
-                rows.add(slider("particles", "density", 1, 10, 1, () -> (float) cfg.trailDensity, v -> cfg.trailDensity = Math.round(v), Fmt.INT));
-                rows.add(slider("expand", "traillength", 0.3f, 3f, 0.1f, () -> cfg.trailLength, v -> cfg.trailLength = v, Fmt.TIMES));
-                rows.add(slider("moon", "trailfade", 0.4f, 3f, 0.1f, () -> cfg.trailFade, v -> cfg.trailFade = v, Fmt.TIMES));
-                rows.add(slider("ring", "trailsize", 0.3f, 3f, 0.1f, () -> cfg.trailSize, v -> cfg.trailSize = v, Fmt.TIMES));
-                rows.add(choice("palette", "colorsource", ColorSource.values(), () -> cfg.trailColorSource, v -> cfg.trailColorSource = v, "source"));
-                if (cfg.trailColorSource == ColorSource.CUSTOM) {
-                    rows.add(swatches("owncolor", () -> cfg.trailColor, v -> cfg.trailColor = v));
-                }
-                rows.add(toggle("bolt", "sprint", () -> cfg.trailOnlySprint, v -> cfg.trailOnlySprint = v));
-                rows.add(toggle("sparkle", "elytra", () -> cfg.trailElytra, v -> cfg.trailElytra = v));
-            }
-            case "kill" -> {
-                KillSettings ks = cfg.kill(cfg.killEdit);
-                rows.add(toggle("burst", "killeffect", () -> cfg.killEffects, v -> cfg.killEffects = v));
-                rows.add(choice("sparkle", "killmode", KillMode.values(), () -> cfg.killEdit, v -> cfg.killEdit = v, "kill"));
-                rows.add(toggle("refresh", "killrandom", () -> cfg.killRandom, v -> {
-                    cfg.killRandom = v;
-                    buildTab();
-                }));
-                if (cfg.killRandom) {
-                    rows.add(toggle("check", "killon", () -> ks.enabled, v -> ks.enabled = v));
-                }
-                rows.add(action("star", "killtest", t("do.test"), this::previewKill));
-                rows.add(choice("palette", "colorsource", ColorSource.values(), () -> ks.source, v -> ks.source = v, "source"));
-                if (ks.source == ColorSource.CUSTOM) {
-                    rows.add(swatches("owncolor", () -> ks.color, v -> ks.color = v));
-                }
-                rows.add(slider("ring", "killsize", 0.3f, 3f, 0.1f, () -> ks.size, v -> ks.size = v, Fmt.TIMES));
-                rows.add(slider("particles", "killcount", 0.2f, 3f, 0.1f, () -> ks.count, v -> ks.count = v, Fmt.TIMES));
-                rows.add(slider("bolt", "killduration", 0.4f, 3f, 0.1f, () -> ks.duration, v -> ks.duration = v, Fmt.TIMES));
-                if (cfg.killEdit == KillMode.CUSTOM) {
-                    DecorShape[] shapes = DecorShape.values();
-                    rows.add(choice("cube", "killshape", shapes, () -> parseShape(ks.shape), v -> ks.shape = v.name(), "shape"));
-                    rows.add(action("spiral", "killpattern", t("pattern." + ks.pattern.toLowerCase(Locale.ROOT)), () -> {
-                        int i = java.util.Arrays.asList(PATTERNS).indexOf(ks.pattern);
-                        ks.pattern = PATTERNS[(i + 1) % PATTERNS.length];
-                        cfg.save();
-                        buildTab();
-                    }));
-                }
-                rows.add(toggle("bolt", "killsound", () -> cfg.killSound, v -> cfg.killSound = v));
-                rows.add(toggle("users", "killplayers", () -> cfg.killOnlyPlayers, v -> cfg.killOnlyPlayers = v));
-            }
-            case "target" -> {
-                rows.add(toggle("users", "targetesp", () -> cfg.targetEsp, v -> cfg.targetEsp = v));
-                rows.add(choice("ring", "espstyle", EspStyle.values(), () -> cfg.espStyle, v -> cfg.espStyle = v, "esp"));
-                rows.add(choice("palette", "colorsource", ColorSource.values(), () -> cfg.espColorSource, v -> cfg.espColorSource = v, "source"));
-                if (cfg.espColorSource == ColorSource.CUSTOM) {
-                    rows.add(swatches("owncolor", () -> cfg.espColor, v -> cfg.espColor = v));
-                }
-                rows.add(slider("minus", "espthickness", 0.4f, 4f, 0.1f, () -> cfg.espThickness, v -> cfg.espThickness = v, Fmt.TIMES));
-                rows.add(slider("moon", "espalpha", 0.15f, 1f, 0.05f, () -> cfg.espAlpha, v -> cfg.espAlpha = v, Fmt.PERCENT));
-                rows.add(slider("expand", "espsize", 0.8f, 1.6f, 0.05f, () -> cfg.espSize, v -> cfg.espSize = v, Fmt.PERCENT));
-                rows.add(toggle("monitor", "targethud", () -> cfg.targetHud, v -> cfg.targetHud = v));
-            }
-            case "hud" -> {
-                rows.add(action("expand", "hudedit", t("do.open"), () -> client().setScreen(new HudEditorScreen(this))));
-                rows.add(toggle("cube", "armorhud", () -> cfg.armorHud, v -> cfg.armorHud = v));
-                rows.add(toggle("monitor", "targethud", () -> cfg.targetHud, v -> cfg.targetHud = v));
-                rows.add(toggle("grid", "keystrokes", () -> cfg.keystrokes, v -> cfg.keystrokes = v));
-                rows.add(toggle("sparkle", "potionhud", () -> cfg.potionHud, v -> cfg.potionHud = v));
-                rows.add(toggle("burst", "combathud", () -> cfg.combatHud, v -> cfg.combatHud = v));
-                rows.add(toggle("star", "itemhud", () -> cfg.itemHud, v -> cfg.itemHud = v));
-                rows.add(toggle("ring", "damageind", () -> cfg.damageIndicator, v -> cfg.damageIndicator = v));
-            }
-            case "crosshair" -> {
-                rows.add(toggle("ring", "crosshair", () -> cfg.crosshair, v -> cfg.crosshair = v));
-                rows.add(choice("ring", "crossstyle", VisualsConfig.CrosshairStyle.values(), () -> cfg.crosshairStyle, v -> cfg.crosshairStyle = v, "cross"));
-                rows.add(slider("expand", "crosssize", 1, 15, 1, () -> (float) cfg.crosshairSize, v -> cfg.crosshairSize = Math.round(v), Fmt.INT));
-                rows.add(slider("minus", "crossgap", 0, 10, 1, () -> (float) cfg.crosshairGap, v -> cfg.crosshairGap = Math.round(v), Fmt.INT));
-                rows.add(slider("bolt", "crossthick", 1, 4, 1, () -> (float) cfg.crosshairThickness, v -> cfg.crosshairThickness = Math.round(v), Fmt.INT));
-                rows.add(choice("palette", "crosscolorsource", ColorSource.values(), () -> cfg.crosshairColorSource, v -> cfg.crosshairColorSource = v, "source"));
-                if (cfg.crosshairColorSource == ColorSource.CUSTOM) {
-                    rows.add(swatches("crosscolor", () -> cfg.crosshairColor, v -> cfg.crosshairColor = v));
-                }
-            }
-            case "quick" -> {
-                for (ru.winlaunch.visuals.QuickCommands.Entry e : ru.winlaunch.visuals.QuickCommands.ENTRIES) {
-                    rows.add(action(e.icon(), "qc_" + e.id(), t("do.run"), () -> ru.winlaunch.visuals.QuickCommands.run(e)));
-                }
-            }
-            case "waypoints" -> {
-                rows.add(action("pin", "wplist", t("do.open"), () -> client().setScreen(new WaypointScreen())));
-                rows.add(toggle("pin", "wpshow", () -> cfg.waypoints, v -> cfg.waypoints = v));
-                rows.add(toggle("users", "wpdistance", () -> cfg.wpDistance, v -> cfg.wpDistance = v));
-                rows.add(toggle("bolt", "wpbeam", () -> cfg.wpBeam, v -> cfg.wpBeam = v));
-                rows.add(toggle("monitor", "wpshot", () -> cfg.wpScreenshot, v -> cfg.wpScreenshot = v));
-                rows.add(slider("expand", "wpsize", 0.6f, 2f, 0.1f, () -> cfg.wpSize, v -> cfg.wpSize = v, Fmt.TIMES));
-                rows.add(slider("arrow_up", "wpmaxdist", 0, 5000, 100, () -> (float) cfg.wpMaxDist, v -> cfg.wpMaxDist = Math.round(v), Fmt.INT));
-            }
-            case "stretch" -> rows.add(choice("expand", "stretchratio", VisualsConfig.Stretch.values(), () -> cfg.stretch, v -> cfg.stretch = v, "stretch"));
-            case "particles" -> {
-                rows.add(choice("palette", "mode", ColorMode.values(), () -> cfg.colorMode, v -> cfg.colorMode = v, "mode"));
-                rows.add(swatches("color", () -> cfg.color, v -> {
-                    cfg.color = v;
-                    if (cfg.colorMode == ColorMode.RAINBOW || cfg.colorMode == ColorMode.PRESET) cfg.colorMode = ColorMode.SOLID;
-                }));
-                if (cfg.colorMode == ColorMode.GRADIENT) {
-                    rows.add(swatches("color2", () -> cfg.color2, v -> cfg.color2 = v));
-                }
-                if (cfg.colorMode == ColorMode.PRESET) {
-                    rows.add(choice("aurora", "preset", Preset.values(), () -> cfg.preset, v -> cfg.preset = v, "preset"));
-                }
-                rows.add(choice("star", "shape", DecorShape.values(), () -> cfg.decorShape, v -> cfg.decorShape = v, "shape"));
-                rows.add(slider("bolt", "speed", 0.1f, 5f, 0.1f, () -> cfg.colorSpeed, v -> cfg.colorSpeed = v, Fmt.TIMES));
-                rows.add(slider("ring", "size", 0.3f, 3f, 0.1f, () -> cfg.particleSize, v -> cfg.particleSize = v, Fmt.TIMES));
-                rows.add(slider("arrow_up", "pspeed", 0.3f, 3f, 0.1f, () -> cfg.particleSpeed, v -> cfg.particleSpeed = v, Fmt.TIMES));
-                rows.add(slider("refresh", "plife", 0.4f, 3f, 0.1f, () -> cfg.particleLifetime, v -> cfg.particleLifetime = v, Fmt.TIMES));
-                rows.add(slider("particles", "pdensity", 0.25f, 3f, 0.05f, () -> cfg.particleDensity, v -> cfg.particleDensity = v, Fmt.PERCENT));
-            }
-            case "cosmetics" -> {
-                rows.add(toggle("ring", "halo", () -> cfg.cosmeticHalo, v -> cfg.cosmeticHalo = v));
-                rows.add(toggle("burst", "hat", () -> cfg.cosmeticHat, v -> cfg.cosmeticHat = v));
-                rows.add(choice("burst", "hatstyle", VisualsConfig.HatStyle.values(), () -> cfg.hatStyle, v -> cfg.hatStyle = v, "hatstyle"));
-                rows.add(choice("users", "glasses", VisualsConfig.GlassesStyle.values(), () -> cfg.glasses, v -> cfg.glasses = v, "glasses"));
-                rows.add(toggle("sparkle", "wings", () -> cfg.cosmeticWings, v -> cfg.cosmeticWings = v));
-                rows.add(toggle("cloud", "cape", () -> cfg.cosmeticCape, v -> cfg.cosmeticCape = v));
-                rows.add(choice("cloud", "capedesign", VisualsConfig.CapeDesign.values(), () -> cfg.capeDesign, v -> cfg.capeDesign = v, "capedesign"));
-                rows.add(toggle("users", "mask", () -> cfg.cosmeticMask, v -> cfg.cosmeticMask = v));
-                rows.add(toggle("spiral", "aura", () -> cfg.cosmeticAura, v -> cfg.cosmeticAura = v));
-                rows.add(choice("spiral", "aurastyle", VisualsConfig.AuraStyle.values(), () -> cfg.auraStyle, v -> cfg.auraStyle = v, "aurastyle"));
-                rows.add(toggle("sun", "glow", () -> cfg.cosmeticGlow, v -> cfg.cosmeticGlow = v));
-            }
-            case "interface" -> {
-                rows.add(choice("palette", "theme", VisualsConfig.Theme.values(), () -> cfg.theme, v -> cfg.theme = v, "theme"));
-                rows.add(slider("moon", "menuopacity", 0.4f, 1f, 0.05f, () -> cfg.menuOpacity, v -> cfg.menuOpacity = v, Fmt.PERCENT));
-                rows.add(toggle("sparkle", "island", () -> cfg.showIsland, v -> cfg.showIsland = v));
-                rows.add(toggle("monitor", "hud", () -> cfg.showHud, v -> cfg.showHud = v));
-                rows.add(toggle("sparkle", "animations", () -> cfg.uiAnimations, v -> cfg.uiAnimations = v));
-                rows.add(toggle("grid", "compact", () -> cfg.compactUi, v -> cfg.compactUi = v));
-                rows.add(toggle("moon", "titlewall", () -> cfg.titleWallpaper, v -> cfg.titleWallpaper = v));
-                rows.add(slider("expand", "scale", 0.75f, 1.5f, 0.05f, () -> cfg.uiScale, v -> cfg.uiScale = v, Fmt.PERCENT));
-                rows.add(slider("moon", "dim", 0.2f, 0.9f, 0.05f, () -> cfg.backgroundDim, v -> cfg.backgroundDim = v, Fmt.PERCENT));
-            }
-            case "performance" -> {
-                for (Profiles.Builtin profile : Profiles.Builtin.values()) {
-                    rows.add(action("bolt", "profile_" + low(profile), t("do.apply"), () -> {
-                        Profiles.apply(profile);
-                        flash();
-                        buildTab();
-                    }));
-                }
-                for (int i = 1; i <= 3; i++) {
-                    int slot = i;
-                    rows.add(action("check", "slot" + slot + "save", t("do.save"), () -> {
-                        if (Profiles.save(slot)) flash();
-                        buildTab();
-                    }));
-                    if (Profiles.exists(slot)) {
-                        rows.add(action("refresh", "slot" + slot + "load", t("do.apply"), () -> {
-                            if (Profiles.load(slot)) flash();
-                            buildTab();
-                        }));
-                    }
-                }
-                rows.add(action("bolt", "perfmode", t("perf." + cfg.perfMode.name().toLowerCase()), () -> {
-                    VisualsConfig.PerfMode[] all = VisualsConfig.PerfMode.values();
-                    cfg.perfMode = all[(cfg.perfMode.ordinal() + 1) % all.length];
-                    cfg.perfProfileApplied = 0;
-                    cfg.save();
-                    buildTab();
-                }));
-                rows.add(slider("monitor", "targetfps", 30, 144, 5, () -> (float) cfg.targetFps, v -> cfg.targetFps = Math.round(v), Fmt.INT));
-                rows.add(toggle("gear", "tune", () -> cfg.tuneGameSettings, v -> cfg.tuneGameSettings = v));
-                rows.add(action("refresh", "applynow", t("do.apply"), () -> {
-                    net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-                    GameTuner.apply(mc, cfg);
-                    flashUntil = System.currentTimeMillis() + 500;
-                }));
-                rows.add(slider("sparkle", "intensityfx", 0.2f, 2f, 0.05f, () -> cfg.effectIntensity, v -> cfg.effectIntensity = v, Fmt.PERCENT));
-                rows.add(slider("particles", "maxparticles", 40, 1000, 20, () -> (float) cfg.maxParticles, v -> cfg.maxParticles = Math.round(v), Fmt.INT));
-                rows.add(slider("expand", "distance", 16, 96, 4, () -> (float) cfg.effectDistance, v -> cfg.effectDistance = Math.round(v), Fmt.INT));
-                rows.add(toggle("minus", "reduced", () -> cfg.reducedParticles, v -> cfg.reducedParticles = v));
-                rows.add(toggle("users", "showfps", () -> cfg.showFps, v -> cfg.showFps = v));
-                rows.add(info("cube", "stats", Math.round(PerfGovernor.fps()) + " FPS, Q" + (PerfGovernor.MAX_LEVEL - PerfGovernor.level())));
-            }
-            case "settings" -> {
-                rows.add(toggle("gear", "enabled", () -> cfg.enabled, v -> cfg.enabled = v));
-                rows.add(toggle("sparkle", "animations", () -> cfg.uiAnimations, v -> cfg.uiAnimations = v));
-                rows.add(toggle("bolt", "reduced", () -> cfg.reducedParticles, v -> cfg.reducedParticles = v));
-                rows.add(choice("palette", "theme", VisualsConfig.Theme.values(), () -> cfg.theme, v -> cfg.theme = v, "theme"));
-                rows.add(slider("moon", "menuopacity", 0.4f, 1f, 0.05f, () -> cfg.menuOpacity, v -> cfg.menuOpacity = v, Fmt.PERCENT));
-                rows.add(action("check", "save", t("do.save"), () -> {
-                    cfg.save();
-                    flashUntil = System.currentTimeMillis() + 500;
-                }));
-                rows.add(action("refresh", "reset", t("do.reset"), this::resetAll));
-                rows.add(info("cube", "config", configPath()));
-            }
-            default -> { }
-        }
+    public String openedModule() {
+        return sheet == null ? "" : sheet.id;
     }
 
-    private net.minecraft.client.Minecraft client() {
-        return net.minecraft.client.Minecraft.getInstance();
+    public int shownCount() {
+        return modulesShown().size();
     }
 
-    private void previewTotem() {
-        net.minecraft.client.Minecraft mc = client();
-        if (mc.player != null && mc.level != null) {
-            net.minecraft.world.phys.Vec3 look = mc.player.getLookAngle();
-            TotemEffects.preview(mc.level, mc.player.getX() + look.x * 3.5, mc.player.getY(), mc.player.getZ() + look.z * 3.5,
-                mc.player.getYRot() + 180f, cfg.totemStyle);
-        }
-        onClose();
+    public int scrollOffset() {
+        return gridScroll;
     }
 
-    private void flash() {
-        flashUntil = System.currentTimeMillis() + 500;
+    public boolean popupOpen() {
+        return popup != null;
     }
 
-    private static String low(Enum<?> e) {
-        return e.name().toLowerCase(Locale.ROOT);
+    /** Opens the colour palette for one of the interface colours (game test). */
+    public void openPalette(int slot) {
+        nav = "uipage";
+        invalidatePage();
+        UiColors.Slot s = UiColors.Slot.values()[Math.max(0, Math.min(UiColors.Slot.values().length - 1, slot))];
+        popup = new Popups.ColorPopup(kit, "Test", UiColors.get(s), true, v -> UiColors.set(s, v));
     }
 
-    private static DecorShape parseShape(String name) {
-        try {
-            return DecorShape.valueOf(name);
-        } catch (IllegalArgumentException e) {
-            return DecorShape.STAR;
-        }
+    public void closePopup() {
+        popup = null;
     }
 
-    // ---------------------------------------------------------------- rows
-
-    private enum Fmt { PERCENT, TIMES, INT }
-
-    private abstract class Row {
-        final String icon;
-        final String key;
-        /** Stable name used by the favourites. */
-        final String id;
-        float hoverAnim;
-
-        Row(String icon, String key) {
-            this.id = building + ":" + key;
-            this.icon = icon;
-            this.key = key;
-        }
-
-        int h() {
-            return cfg.compactUi ? 17 : 24;
-        }
-
-        /** Space taken by the control on the right of the row. */
-        int controlW(int w) {
-            return 40;
-        }
-
-        boolean favoritable() {
-            return true;
-        }
-
-        abstract void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha);
-
-        abstract boolean click(int x, int y, int w, double mx, double my);
-
-        void drag(int x, int w, double mx) { }
-
-        /** True when a horizontal drag starting at {@code mx} moves a control in this row. */
-        boolean draggable(int x, int w, double mx) {
-            return false;
-        }
-
-        /** Glass background, icon and the two text lines. */
-        void base(GuiGraphics g, int x, int y, int w, boolean hov, float alpha) {
-            hoverAnim += ((hov ? 1f : 0f) - hoverAnim) * 0.25f;
-            int fill = ((int) (0x96 + 0x34 * hoverAnim) << 24) | 0x12131A;
-            panel(g, FILL, x, y, w, h(), 7, a(themed(fill, 0.12f, 1f), alpha));
-            panel(g, FILL, x + 1, y + 1, w - 2, Math.max(2, h() / 2 - 1), 6, a(0x0BFFFFFF, alpha));
-            int stroke = ((int) (0x40 + 0x6A * hoverAnim) << 24) | 0xFFFFFF;
-            panel(g, STROKE, x, y, w, h(), 7, a(hoverAnim > 0.02f ? themed(stroke, accentMix(), 1f) : stroke, alpha));
-            if (icon != null) {
-                icon(g, tex("icon_" + icon), x + 7, y + (h() - 12) / 2, 12, blend(0xFFC8C8D0, 0xFFFFFFFF, hoverAnim), alpha);
-            }
-            if (cfg.favorites.contains(id)) {
-                icon(g, tex("icon_star"), x + 2, y + 2, 7, 0xFFFFD54A, alpha);
-            }
-            int avail = w - 25 - controlW(w) - 6;
-            String label = t("opt." + key);
-            float ls = Math.min(1f, avail / (float) Math.max(1, font.width(label)));
-            if (cfg.compactUi) {
-                text(g, label, x + 25, y + (h() - (int) (8 * ls)) / 2, a(TEXT, alpha), ls, false);
-            } else {
-                text(g, label, x + 25, y + 4, a(TEXT, alpha), ls, false);
-                String desc = t("desc." + key);
-                float ds = Math.min(0.72f, avail / (float) Math.max(1, font.width(desc)));
-                text(g, desc, x + 25, y + 14, a(TEXT_DIM, alpha), ds, false);
+    /** Window position of a card's centre in screen pixels (game test). */
+    public double[] cardCentre(String id) {
+        px = (this.width - PW) / 2;
+        py = (this.height - PH) / 2;
+        for (Cell c : cells()) {
+            if (c.m != null && c.m.id.equals(id)) {
+                double x = viewX() + c.x + c.w * 0.4;
+                double y = viewY() + c.y - gridScroll + c.h * 0.7;
+                return new double[] {(x - width / 2.0) * scale + width / 2.0, (y - height / 2.0) * scale + height / 2.0};
             }
         }
+        return null;
     }
 
-    /** The sky presets as a grid of cards with a preview picture each. */
-    private Row skyGrid() {
-        return new Row("moon", "skygrid") {
-            @Override
-            int h() {
-                return 3 * SKY_CARD_H + 2 * 4 + 4;
-            }
-
-            @Override
-            boolean favoritable() {
-                return false;
-            }
-
-            private int cardW(int w) {
-                return (w - (SKY_COLS - 1) * 4) / SKY_COLS;
-            }
-
-            @Override
-            void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
-                int cw = cardW(w);
-                for (int i = 0; i < SKIES.length; i++) {
-                    int cx = x + (i % SKY_COLS) * (cw + 4);
-                    int cy = y + 2 + (i / SKY_COLS) * (SKY_CARD_H + 4);
-                    boolean sel = cfg.skyPreset == SKIES[i];
-                    boolean hov = inside(mx, my, cx, cy, cw, SKY_CARD_H);
-                    skyAnim[i] += ((sel ? 1f : 0f) - skyAnim[i]) * 0.22f;
-                    skyHover[i] += ((hov ? 1f : 0f) - skyHover[i]) * 0.25f;
-                    float s = skyAnim[i], hv = skyHover[i];
-                    if (s > 0.03f) blit(g, GLOW, cx - 5, cy - 5, cw + 10, SKY_CARD_H + 10, a(themed(0x66FFFFFF, accentMix(), 1f), alpha * s));
-                    panel(g, FILL, cx, cy, cw, SKY_CARD_H, 6, a(0xB0090A10, alpha));
-                    int inset = s > 0.5f ? 1 : 2;
-                    cover(g, skyTex(SKIES[i]), 192, 108, cx + inset + 1, cy + inset + 1, cw - 2 * inset - 2, SKY_CARD_H - 13 - inset, a(0xFFFFFFFF, alpha * (0.78f + 0.22f * Math.max(s, hv))));
-                    int stroke = ((int) (0x48 + 0xB6 * Math.max(s, hv * 0.7f)) << 24) | 0xFFFFFF;
-                    panel(g, STROKE, cx, cy, cw, SKY_CARD_H, 6, a(s > 0.03f ? themed(stroke, accentMix(), 1f) : stroke, alpha));
-                    String name = t("sky." + low(SKIES[i]));
-                    float ls = Math.min(0.72f, (cw - 6f) / Math.max(1, font.width(name)));
-                    text(g, name, cx + (cw - (int) (font.width(name) * ls)) / 2, cy + SKY_CARD_H - 9, a(blend(0xFFB0B0BA, TEXT, Math.max(s, hv)), alpha), ls, false);
-                    if (s > 0.3f) {
-                        int dx = cx + cw - 11, dy = cy + 4;
-                        panel(g, FILL, dx, dy, 8, 8, 4, a(0xFFF4F4F7, alpha * s));
-                        icon(g, tex("icon_check"), dx + 1, dy + 1, 6, 0xFF101014, alpha * s);
-                    }
-                }
-            }
-
-            @Override
-            boolean click(int x, int y, int w, double mx, double my) {
-                int cw = cardW(w);
-                for (int i = 0; i < SKIES.length; i++) {
-                    int cx = x + (i % SKY_COLS) * (cw + 4);
-                    int cy = y + 2 + (i / SKY_COLS) * (SKY_CARD_H + 4);
-                    if (inside(mx, my, cx, cy, cw, SKY_CARD_H)) {
-                        cfg.skyPreset = SKIES[i];
-                        if (SKIES[i] == VisualsConfig.SkyPreset.AURORA) cfg.auroraSky = true;
-                        if (SKIES[i] == VisualsConfig.SkyPreset.GALAXY || SKIES[i] == VisualsConfig.SkyPreset.METEOR) cfg.skyStars = true;
-                        return true;
-                    }
-                }
-                return false;
-            }
-        };
+    public void refresh() {
+        touch();
+        invalidatePage();
     }
 
-    private Row toggle(String icon, String key, BooleanSupplier get, Consumer<Boolean> set) {
-        return new Row(icon, key) {
-            float anim = get.getAsBoolean() ? 1f : 0f;
-
-            @Override
-            int controlW(int w) {
-                return 36;
-            }
-
-            @Override
-            void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
-                boolean hov = inside(mx, my, x, y, w, h());
-                base(g, x, y, w, hov, alpha);
-                anim += ((get.getAsBoolean() ? 1f : 0f) - anim) * 0.3f;
-                int sw = 28, sh = 13;
-                int sx = x + w - sw - 8, sy = y + (h() - sh) / 2;
-                if (anim > 0.05f) blit(g, GLOW, sx - 5, sy - 5, sw + 10, sh + 10, a(0x30FFFFFF, alpha * anim));
-                panel(g, FILL, sx, sy, sw, sh, 6, a(blend(0xFF23232A, 0xFF000000 | themeColor(0xD6D9E4), anim), alpha));
-                panel(g, STROKE, sx, sy, sw, sh, 6, a(0x66FFFFFF, alpha));
-                int kx = sx + 1 + (int) ((sw - sh) * anim);
-                panel(g, FILL, kx, sy + 1, sh - 2, sh - 2, 5, a(blend(0xFFB9BAC4, 0xFFFFFFFF, anim), alpha));
-            }
-
-            @Override
-            boolean click(int x, int y, int w, double mx, double my) {
-                if (!inside(mx, my, x, y, w, h())) return false;
-                set.accept(!get.getAsBoolean());
-                cfg.save();
-                return true;
-            }
-        };
-    }
-
-    private Row slider(String icon, String key, float min, float max, float step, Supplier<Float> get,
-                       Consumer<Float> set, Fmt fmt) {
-        return new Row(icon, key) {
-            @Override
-            int controlW(int w) {
-                return (int) (w * 0.5f);
-            }
-
-            int trackX(int x, int w) {
-                return x + (int) (w * 0.5f);
-            }
-
-            int trackW(int x, int w) {
-                return x + w - 38 - trackX(x, w);
-            }
-
-            @Override
-            void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
-                boolean hov = inside(mx, my, x, y, w, h());
-                base(g, x, y, w, hov, alpha);
-                float v = get.get();
-                String s = switch (fmt) {
-                    case PERCENT -> Math.round(v * 100f) + "%";
-                    case TIMES -> String.format("%.1fx", v);
-                    case INT -> String.valueOf(Math.round(v));
-                };
-                text(g, s, x + w - 8 - font.width(s), y + (h() - 8) / 2, a(TEXT, alpha), 1f, false);
-                int tx = trackX(x, w);
-                int tw = trackW(x, w);
-                int ty = y + h() / 2 - 2;
-                panel(g, FILL, tx, ty, tw, 4, 2, a(0xFF26262D, alpha));
-                float p = Math.max(0f, Math.min(1f, (v - min) / (max - min)));
-                int fw = Math.max(4, (int) (tw * p));
-                for (int i = 0; i < fw; i++) {
-                    float k = (float) i / Math.max(1, tw);
-                    int c = blend(0xFFEDEDF2, gradient(k), 0.30f);
-                    g.fill(tx + i, ty + 1, tx + i + 1, ty + 3, a(c, alpha));
-                }
-                blit(g, GLOW, tx + fw - 8, ty - 6, 16, 16, a(0x40FFFFFF, alpha * (0.5f + 0.5f * hoverAnim)));
-                panel(g, FILL, tx + fw - 4, ty - 2, 8, 8, 4, a(0xFFFFFFFF, alpha));
-            }
-
-            @Override
-            boolean click(int x, int y, int w, double mx, double my) {
-                if (!inside(mx, my, trackX(x, w) - 6, y, trackW(x, w) + 12, h())) return false;
-                drag(x, w, mx);
-                return true;
-            }
-
-            @Override
-            boolean draggable(int x, int w, double mx) {
-                return mx >= trackX(x, w) - 6 && mx <= trackX(x, w) + trackW(x, w) + 6;
-            }
-
-            @Override
-            void drag(int x, int w, double mx) {
-                int tx = trackX(x, w);
-                float p = (float) ((mx - tx) / trackW(x, w));
-                p = Math.max(0f, Math.min(1f, p));
-                float v = min + p * (max - min);
-                v = Math.round(v / step) * step;
-                set.accept(Math.max(min, Math.min(max, v)));
-            }
-        };
-    }
-
-    private Row action(String icon, String key, String label, Runnable run) {
-        return new Row(icon, key) {
-            @Override
-            int controlW(int w) {
-                return font.width(label) + 22;
-            }
-
-            @Override
-            void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
-                boolean hov = inside(mx, my, x, y, w, h());
-                base(g, x, y, w, hov, alpha);
-                int bw = font.width(label) + 16;
-                int bx = x + w - bw - 6;
-                int by = y + (h() - 14) / 2;
-                boolean hovB = inside(mx, my, bx, by, bw, 14);
-                panel(g, FILL, bx, by, bw, 14, 7, a(hovB ? 0x50FFFFFF : 0x88000000, alpha));
-                panel(g, STROKE, bx, by, bw, 14, 7, a(hovB ? 0xEEFFFFFF : 0x77FFFFFF, alpha));
-                text(g, label, bx + 8, by + 3, a(TEXT, alpha), 1f, false);
-            }
-
-            @Override
-            boolean click(int x, int y, int w, double mx, double my) {
-                int bw = font.width(label) + 16;
-                if (!inside(mx, my, x + w - bw - 6, y + (h() - 14) / 2, bw, 14)) return false;
-                run.run();
-                return true;
-            }
-        };
-    }
-
-    private Row info(String icon, String key, String value) {
-        return new Row(icon, key) {
-            @Override
-            int controlW(int w) {
-                return (int) (font.width(value) * 0.75f) + 10;
-            }
-
-            @Override
-            void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
-                base(g, x, y, w, false, alpha);
-                text(g, value, x + w - 8 - (int) (font.width(value) * 0.75f), y + (h() - 6) / 2,
-                    a(TEXT_DIM, alpha), 0.75f, false);
-            }
-
-            @Override
-            boolean click(int x, int y, int w, double mx, double my) {
-                return false;
-            }
-        };
-    }
-
-    /** A value picked from a drop-down list. */
-    private <E extends Enum<E>> Row choice(String icon, String key, E[] all, Supplier<E> get, Consumer<E> set, String prefix) {
-        return new Row(icon, key) {
-            @Override
-            int controlW(int w) {
-                return boxW(w) + 6;
-            }
-
-            private int boxW(int w) {
-                return Math.max(74, Math.min(108, w * 42 / 100));
-            }
-
-            @Override
-            void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
-                boolean hov = inside(mx, my, x, y, w, h());
-                base(g, x, y, w, hov, alpha);
-                int cw = boxW(w);
-                int bx = x + w - cw - 6;
-                int by = y + (h() - 14) / 2;
-                boolean open = dropdown != null && dropdown.owner == this;
-                boolean hovB = inside(mx, my, bx, by, cw, 14);
-                panel(g, FILL, bx, by, cw, 14, 7, a(open || hovB ? 0x50FFFFFF : 0x99000000, alpha));
-                panel(g, STROKE, bx, by, cw, 14, 7, a(open || hovB ? 0xEEFFFFFF : 0x77FFFFFF, alpha));
-                String label = t(prefix + "." + low(get.get()));
-                float ls = Math.min(1f, (cw - 22f) / Math.max(1, font.width(label)));
-                text(g, label, bx + 7, by + 7 - (int) (4 * ls), a(TEXT, alpha), ls, false);
-                int ax = bx + cw - 12, ay = by + 5;
-                int tc = a(TEXT, alpha);
-                g.fill(ax, ay, ax + 7, ay + 1, tc);
-                g.fill(ax + 1, ay + 1, ax + 6, ay + 2, tc);
-                g.fill(ax + 2, ay + 2, ax + 5, ay + 3, tc);
-                g.fill(ax + 3, ay + 3, ax + 4, ay + 4, tc);
-            }
-
-            @Override
-            boolean click(int x, int y, int w, double mx, double my) {
-                int cw = boxW(w);
-                int bx = x + w - cw - 6;
-                if (!inside(mx, my, bx - 2, y, cw + 4, h())) return false;
-                String[] labels = new String[all.length];
-                for (int i = 0; i < all.length; i++) labels[i] = t(prefix + "." + low(all[i]));
-                openDropdown(this, bx, y + (h() - 14) / 2, cw, labels, get.get().ordinal(), i -> {
-                    set.accept(all[i]);
-                    cfg.save();
-                    buildTab();
-                });
-                return true;
-            }
-        };
-    }
-
-    private Row swatches(String key, Supplier<String> get, Consumer<String> set) {
-        return new Row("palette", key) {
-            private static final int SIZE = 11;
-
-            private int startX(int x) {
-                return x + 76;
-            }
-
-            private int gap(int w) {
-                return Math.max(1, (w - 76 - 8 - 36 - PRESETS.length * SIZE) / (PRESETS.length - 1));
-            }
-
-            @Override
-            void render(GuiGraphics g, int x, int y, int w, double mx, double my, float alpha) {
-                hoverAnim += ((inside(mx, my, x, y, w, h()) ? 1f : 0f) - hoverAnim) * 0.25f;
-                panel(g, FILL, x, y, w, h(), 7, a(themed(((int) (0x96 + 0x34 * hoverAnim) << 24) | 0x12131A, 0.12f, 1f), alpha));
-                panel(g, STROKE, x, y, w, h(), 7, a(((int) (0x40 + 0x6A * hoverAnim) << 24) | 0xFFFFFF, alpha));
-                icon(g, tex("icon_palette"), x + 7, y + (h() - 12) / 2, 12, 0xFFE6E6EA, alpha);
-                if (cfg.favorites.contains(id)) icon(g, tex("icon_star"), x + 2, y + 2, 7, 0xFFFFD54A, alpha);
-                String label = t("opt." + key);
-                float ls = Math.min(1f, 46f / Math.max(1, font.width(label)));
-                text(g, label, x + 25, y + (h() - (int) (8 * ls)) / 2, a(TEXT, alpha), ls, false);
-                int current = VisualsConfig.hex(get.get(), -1);
-                for (int i = 0; i < PRESETS.length; i++) {
-                    int sx = startX(x) + i * (SIZE + gap(w)), sy = y + (h() - SIZE) / 2;
-                    if (current == PRESETS[i]) panel(g, STROKE, sx - 2, sy - 2, SIZE + 4, SIZE + 4, 7, a(0xFFFFFFFF, alpha));
-                    panel(g, FILL, sx, sy, SIZE, SIZE, 5, a(0xFF000000 | PRESETS[i], alpha));
-                }
-                int bx = x + w - 36, by = y + (h() - 14) / 2;
-                panel(g, FILL, bx, by, 30, 14, 7, a(0xFF000000 | Math.max(0, current), alpha));
-                panel(g, STROKE, bx, by, 30, 14, 7, a(0xFFFFFFFF, alpha));
-                text(g, "...", bx + 11, by + 1, a(current > 0x909090 ? 0xFF101014 : TEXT, alpha), 1f, false);
-            }
-
-            @Override
-            boolean click(int x, int y, int w, double mx, double my) {
-                if (inside(mx, my, x + w - 38, y, 36, h())) {
-                    client().setScreen(new ColorPickerScreen(WinVisualsScreen.this, get, set));
-                    return true;
-                }
-                int step = SIZE + gap(w);
-                for (int i = 0; i < PRESETS.length; i++) {
-                    if (inside(mx, my, startX(x) + i * step - 1, y, Math.max(SIZE + 2, step), h())) {
-                        set.accept(String.format("%06X", PRESETS[i]));
-                        cfg.save();
-                        buildTab();
-                        return true;
-                    }
-                }
-                return false;
-            }
-        };
-    }
-
-    private static final int SKY_CARD_H = 44;
-
-    private static String modVersion() {
-        return FabricLoader.getInstance().getModContainer("winvisuals")
-            .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("1.0");
-    }
-
-    // ---------------------------------------------------------------- drawing helpers
-
-    private static Identifier tex(String name) {
-        return Identifier.fromNamespaceAndPath("winvisuals", "textures/gui/" + name + ".png");
-    }
-
-    private static String t(String key) {
-        return I18n.get("winvisuals.gui." + key);
-    }
-
-    private static String mcVersion() {
-        return FabricLoader.getInstance().getModContainer("minecraft")
-            .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("1.21.11");
-    }
-
-    private static String configPath() {
-        return ".minecraft/config/winvisuals.json";
-    }
-
-    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
-        return mx >= x && mx < x + w && my >= y && my < y + h;
-    }
-
-    private static int a(int argb, float alpha) {
-        int base = argb >>> 24;
-        int na = Math.max(0, Math.min(255, (int) (base * alpha)));
-        return (na << 24) | (argb & 0xFFFFFF);
-    }
-
-    private int themeColor(int fallback) {
-        return switch (cfg.theme) {
-            case MONO -> fallback;
-            case VIOLET -> 0x9B6BFF;
-            case OCEAN -> 0x2FA8E8;
-            case SAKURA -> 0xF27BAA;
-            case EMERALD -> 0x30C98B;
-            case SUNSET -> 0xF28A3C;
-        };
-    }
-
-    private float accentMix() {
-        return 0.85f;
-    }
-
-    /** Tints a base colour with the theme accent and multiplies its opacity. */
-    private int themed(int argb, float mix, float opacity) {
-        int alpha = Math.min(255, (int) ((argb >>> 24) * opacity / 0.9f));
-        if (opacity == 1f) alpha = argb >>> 24;
-        int rgb = argb & 0xFFFFFF;
-        if (cfg.theme != VisualsConfig.Theme.MONO) rgb = blend(0xFF000000 | rgb, 0xFF000000 | themeColor(rgb), mix) & 0xFFFFFF;
-        return (alpha << 24) | rgb;
-    }
-
-    private static int argb(int alpha, int rgb) {
-        return (Math.max(0, Math.min(255, alpha)) << 24) | (rgb & 0xFFFFFF);
-    }
-
-    private static int blend(int c1, int c2, float t) {
-        int r = (int) (((c1 >> 16) & 0xFF) * (1 - t) + ((c2 >> 16) & 0xFF) * t);
-        int g = (int) (((c1 >> 8) & 0xFF) * (1 - t) + ((c2 >> 8) & 0xFF) * t);
-        int b = (int) ((c1 & 0xFF) * (1 - t) + (c2 & 0xFF) * t);
-        return 0xFF000000 | (r << 16) | (g << 8) | b;
-    }
-
-    /** Aurora gradient (green, cyan, violet) sampled at k in 0..1. */
-    private static int gradient(float k) {
-        k = Math.max(0f, Math.min(1f, k)) * 2f;
-        return k < 1f ? blend(0xFF000000 | AURORA[0], 0xFF000000 | AURORA[1], k)
-            : blend(0xFF000000 | AURORA[1], 0xFF000000 | AURORA[2], k - 1f);
-    }
-
-    private void text(GuiGraphics g, String s, int x, int y, int color, float sc, boolean shadow) {
-        if ((color >>> 24) < 6) return;
-        if (sc == 1f) {
-            g.drawString(font, s, x, y, color, shadow);
-            return;
-        }
-        g.pose().pushMatrix();
-        g.pose().translate(x, y);
-        g.pose().scale(sc, sc);
-        g.drawString(font, s, 0, 0, color, shadow);
-        g.pose().popMatrix();
-    }
-
-    private void icon(GuiGraphics g, Identifier id, int x, int y, int size, int color, float alpha) {
-        int c = a(color, alpha);
-        if ((c >>> 24) < 4) return;
-        int tex = id == LOGO ? 256 : 64;
-        g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0f, 0f, size, size, tex, tex, tex, tex, c);
-    }
-
-    private void blit(GuiGraphics g, Identifier id, int x, int y, int w, int h, int color) {
-        if ((color >>> 24) < 3) return;
-        g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0f, 0f, w, h, 64, 64, 64, 64, color);
-    }
-
-    /** Nine-slice draw of a rounded-rect texture (24 px corners in a 64 px texture), tinted by colour. */
-    private void panel(GuiGraphics g, Identifier tex, int x, int y, int w, int h, int r, int color) {
-        if ((color >>> 24) < 3 || w <= 0 || h <= 0) return;
-        r = Math.min(r, Math.min(w, h) / 2);
-        if (r <= 0) {
-            g.fill(x, y, x + w, y + h, color);
-            return;
-        }
-        final int c = 24, t = 64, m = t - 2 * c;
-        var p = RenderPipelines.GUI_TEXTURED;
-        g.blit(p, tex, x, y, 0f, 0f, r, r, c, c, t, t, color);
-        g.blit(p, tex, x + w - r, y, (float) (t - c), 0f, r, r, c, c, t, t, color);
-        g.blit(p, tex, x, y + h - r, 0f, (float) (t - c), r, r, c, c, t, t, color);
-        g.blit(p, tex, x + w - r, y + h - r, (float) (t - c), (float) (t - c), r, r, c, c, t, t, color);
-        if (w > 2 * r) {
-            g.blit(p, tex, x + r, y, (float) c, 0f, w - 2 * r, r, m, c, t, t, color);
-            g.blit(p, tex, x + r, y + h - r, (float) c, (float) (t - c), w - 2 * r, r, m, c, t, t, color);
-        }
-        if (h > 2 * r) {
-            g.blit(p, tex, x, y + r, 0f, (float) c, r, h - 2 * r, c, m, t, t, color);
-            g.blit(p, tex, x + w - r, y + r, (float) (t - c), (float) c, r, h - 2 * r, c, m, t, t, color);
-        }
-        if (w > 2 * r && h > 2 * r) {
-            g.blit(p, tex, x + r, y + r, (float) c, (float) c, w - 2 * r, h - 2 * r, m, m, t, t, color);
-        }
+    /** Called by the colour pickers of other screens. */
+    public void flash() {
+        touch();
     }
 }
