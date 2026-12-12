@@ -45,3 +45,23 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
+
+
+// Generate the built-in WinVisuals resource packs from deterministic pixel-art sources.
+def generatedBuiltinPacksDir = layout.buildDirectory.dir("generated/builtin-resource-packs")
+
+tasks.register("generateBuiltinResourcePacks", Exec) {
+    inputs.file("tools/generate_render_packs.py")
+    outputs.dir(generatedBuiltinPacksDir)
+    doFirst {
+        delete(generatedBuiltinPacksDir.get().asFile)
+    }
+    commandLine "python3", file("tools/generate_render_packs.py").absolutePath,
+        generatedBuiltinPacksDir.get().asFile.absolutePath
+}
+
+sourceSets.main.resources.srcDir(generatedBuiltinPacksDir)
+
+tasks.named("processResources").configure {
+    dependsOn(tasks.named("generateBuiltinResourcePacks"))
+}

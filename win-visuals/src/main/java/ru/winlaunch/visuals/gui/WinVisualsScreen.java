@@ -53,7 +53,7 @@ public class WinVisualsScreen extends Screen {
     private static final int GAP = 3;
     private static final int PREVIEW_W = 100;
     private static final int NAV_H = 24;
-    private static final int NAV_STEP = 29;
+    private static final int NAV_STEP = 25;
     private static final int TAB_H = 16;
 
     // ---- colours
@@ -68,20 +68,21 @@ public class WinVisualsScreen extends Screen {
     /** Setting groups. They are the tabs inside the five main sections. */
     private static final String[] SECTIONS = {
         "sky", "visuals", "hits", "kill", "totem", "target", "particles", "trails", "cosmetics",
-        "hud", "crosshair", "stretch", "interface", "performance", "settings", "waypoints", "quick"
+        "hud", "crosshair", "stretch", "interface", "resources", "color", "performance", "settings", "waypoints", "quick"
     };
     private static final String[] SECTION_ICONS = {
         "moon", "sparkle", "burst", "star", "burst", "ring", "particles", "spiral", "cube",
-        "grid", "ring", "expand", "monitor", "bolt", "gear", "pin", "bolt"
+        "grid", "ring", "expand", "monitor", "cube", "palette", "bolt", "gear", "pin", "bolt"
     };
-    private static final String[] CATEGORIES = {"world", "combat", "style", "screen", "system"};
-    private static final String[] CATEGORY_ICONS = {"moon", "burst", "sparkle", "monitor", "gear"};
+    private static final String[] CATEGORIES = {"world", "combat", "style", "screen", "render", "system"};
+    private static final String[] CATEGORY_ICONS = {"moon", "burst", "sparkle", "monitor", "cube", "gear"};
     private static final String[][] CONTENTS = {
-        {"sky", "visuals", "waypoints"},
+        {"sky", "waypoints"},
         {"kill", "hits", "totem", "target"},
-        {"cosmetics", "particles", "trails"},
+        {"cosmetics"},
         {"hud", "crosshair", "stretch", "interface"},
-        {"settings", "performance", "quick"}
+        {"visuals", "trails", "particles", "resources", "color", "performance"},
+        {"settings", "quick"}
     };
     private static final String[] PATTERNS = {"BURST", "RING", "SPIRAL", "FOUNTAIN"};
     /** Finger or mouse movement (GUI units) after which a press becomes a drag. */
@@ -542,6 +543,7 @@ public class WinVisualsScreen extends Screen {
             case 1 -> drawCombatPreview(g, ix, iy, iw, ih, alpha);
             case 2 -> drawStylePreview(g, ix, iy, iw, ih, alpha);
             case 3 -> drawScreenPreview(g, ix, iy, iw, ih, alpha);
+            case 4 -> drawRenderPreview(g, ix, iy, iw, ih, alpha);
             default -> drawSystemPreview(g, ix, iy, iw, ih, alpha);
         }
         g.disableScissor();
@@ -810,6 +812,19 @@ public class WinVisualsScreen extends Screen {
         String name = t("tab." + sec);
         float ls = Math.min(1f, (w - 8f) / Math.max(1, font.width(name)));
         text(g, name, x + (w - (int) (font.width(name) * ls)) / 2, y + h - 10, a(TEXT_DIM, alpha), ls, false);
+    }
+
+    private void drawRenderPreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
+        g.fillGradient(x, y, x + w, y + h, a(0xFF080A10, alpha), a(0xFF171B28, alpha));
+        int left = x + 7;
+        text(g, "PLAYER", left, y + 8, a(TEXT_DIM, alpha), 0.75f, false);
+        text(g, "FOCUS 8x8", left, y + 19, a(0xFFB7E5A0, alpha), 0.92f, true);
+        g.fill(left, y + 31, x + w - 7, y + 35, a(0xFF4F8E32, alpha));
+        text(g, "BEAUTY", left, y + 43, a(0xFFFFD49A, alpha), 0.9f, true);
+        g.fill(left, y + 55, x + w - 7, y + 59, a(0xFFB77C42, alpha));
+        String activePack = t("pack." + low(cfg.renderPack));
+        float fit = Math.min(0.82f, (w - 12f) / Math.max(1, font.width(activePack)));
+        text(g, activePack, left, y + h - 12, a(TEXT_DIM, alpha), fit, false);
     }
 
     private void drawSystemPreview(GuiGraphics g, int x, int y, int w, int h, float alpha) {
@@ -1480,6 +1495,21 @@ public class WinVisualsScreen extends Screen {
                 rows.add(slider("arrow_up", "wpmaxdist", 0, 5000, 100, () -> (float) cfg.wpMaxDist, v -> cfg.wpMaxDist = Math.round(v), Fmt.INT));
             }
             case "stretch" -> rows.add(choice("expand", "stretchratio", VisualsConfig.Stretch.values(), () -> cfg.stretch, v -> cfg.stretch = v, "stretch"));
+            case "resources" -> {
+                rows.add(action("cube", "focuspack", t("do.apply"), () -> selectRenderPack(VisualsConfig.RenderPack.PLAYER_FOCUS)));
+                rows.add(action("sparkle", "beautypack", t("do.apply"), () -> selectRenderPack(VisualsConfig.RenderPack.PLAYER_BEAUTY)));
+                rows.add(action("minus", "clearpack", t("do.apply"), () -> selectRenderPack(VisualsConfig.RenderPack.OFF)));
+                rows.add(info("check", "activepack", t("pack." + low(cfg.renderPack))));
+            }
+            case "color" -> {
+                rows.add(action("palette", "colortemp", t("temperature." + low(cfg.colorTemperature)), () -> {
+                    VisualsConfig.ColorTemperature[] modes = VisualsConfig.ColorTemperature.values();
+                    cfg.colorTemperature = modes[(cfg.colorTemperature.ordinal() + 1) % modes.length];
+                    cfg.save();
+                    buildTab();
+                }));
+                rows.add(slider("sparkle", "saturation", 0.5f, 1f, 0.05f, () -> cfg.colorSaturation, v -> cfg.colorSaturation = v, Fmt.PERCENT));
+            }
             case "particles" -> {
                 rows.add(choice("palette", "mode", ColorMode.values(), () -> cfg.colorMode, v -> cfg.colorMode = v, "mode"));
                 rows.add(swatches("color", () -> cfg.color, v -> {
@@ -1564,6 +1594,8 @@ public class WinVisualsScreen extends Screen {
                 rows.add(toggle("minus", "reduced", () -> cfg.reducedParticles, v -> cfg.reducedParticles = v));
                 rows.add(toggle("users", "showfps", () -> cfg.showFps, v -> cfg.showFps = v));
                 rows.add(info("cube", "stats", Math.round(PerfGovernor.fps()) + " FPS, Q" + (PerfGovernor.MAX_LEVEL - PerfGovernor.level())));
+                rows.add(info("monitor", "cpuramstats", cpuRamStats()));
+                rows.add(info("cube", "gpufpsstats", gpuFpsStats()));
             }
             case "settings" -> {
                 rows.add(toggle("gear", "enabled", () -> cfg.enabled, v -> cfg.enabled = v));
@@ -1580,6 +1612,48 @@ public class WinVisualsScreen extends Screen {
             }
             default -> { }
         }
+    }
+
+    private void selectRenderPack(VisualsConfig.RenderPack pack) {
+        if (RenderResources.apply(pack)) {
+            cfg.renderPack = pack;
+            cfg.save();
+            flash();
+        } else {
+            WinVisuals.LOGGER.warn("Could not activate WinVisuals resource pack: {}", pack);
+        }
+        buildTab();
+    }
+
+    private String cpuRamStats() {
+        Runtime runtime = Runtime.getRuntime();
+        long used = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
+        long max = runtime.maxMemory() / (1024L * 1024L);
+        return "CPU " + systemCpuPercent() + " · RAM " + used + "/" + max + " MB";
+    }
+
+    private String gpuFpsStats() {
+        double gpu = client().getGpuUtilization();
+        String gpuText = Double.isFinite(gpu) && gpu >= 0d ? Math.round(gpu) + "%" : "—";
+        return "GPU " + gpuText + " · FPS " + client().getFps();
+    }
+
+    private static String systemCpuPercent() {
+        try {
+            Class<?> factory = Class.forName("java.lang.management.ManagementFactory");
+            Object bean = factory.getMethod("getOperatingSystemMXBean").invoke(null);
+            Class<?> extended = Class.forName("com.sun.management.OperatingSystemMXBean");
+            if (extended.isInstance(bean)) {
+                Object value = extended.getMethod("getCpuLoad").invoke(bean);
+                if (value instanceof Number n && n.doubleValue() >= 0d && Double.isFinite(n.doubleValue())) {
+                    double load = n.doubleValue();
+                    return Math.round(load <= 1d ? load * 100d : load) + "%";
+                }
+            }
+        } catch (Throwable ignored) {
+            // Android Java runtimes may not expose the extended operating-system bean.
+        }
+        return "—";
     }
 
     private net.minecraft.client.Minecraft client() {

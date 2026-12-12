@@ -44,6 +44,12 @@ public class VisualsConfig {
 
     public enum Theme { MONO, VIOLET, OCEAN, SAKURA, EMERALD, SUNSET }
 
+    /** Built-in resource pack profiles exposed in the Render category. */
+    public enum RenderPack { OFF, PLAYER_FOCUS, PLAYER_BEAUTY }
+
+    /** Lightweight world tint. */
+    public enum ColorTemperature { COOL, NEUTRAL, WARM }
+
     /** Look of the night sky. VANILLA leaves the game sky alone; the rest are drawn by the sky shader (index = ordinal). */
     public enum SkyPreset { VANILLA, BLOOD, STORM, FULLMOON, COSMIC, GALAXY, BLACKHOLE, ANCIENT, AURORA, METEOR, ECLIPSE, CRYSTAL }
 
@@ -59,6 +65,11 @@ public class VisualsConfig {
     }
 
     public Stretch stretch = Stretch.OFF;
+
+    public RenderPack renderPack = RenderPack.OFF;
+    public ColorTemperature colorTemperature = ColorTemperature.NEUTRAL;
+    /** 0.5–1.0; 1.0 leaves the world colours unchanged. */
+    public float colorSaturation = 1f;
 
     /** Where one HUD panel was moved to (offset from its normal place) and how it looks. */
     public static class HudLayout {
@@ -148,6 +159,9 @@ public class VisualsConfig {
         if (freeLookMode == null) freeLookMode = FreeLookMode.HOLD;
         if (skyPreset == null) skyPreset = SkyPreset.COSMIC;
         if (stretch == null) stretch = Stretch.OFF;
+        if (renderPack == null) renderPack = RenderPack.OFF;
+        if (colorTemperature == null) colorTemperature = ColorTemperature.NEUTRAL;
+        colorSaturation = Math.max(0.5f, Math.min(colorSaturation, 1f));
         if (capeDesign == null) capeDesign = CapeDesign.WINVISUALS;
         if (hatStyle == null) hatStyle = HatStyle.CONE;
         if (glasses == null) glasses = GlassesStyle.OFF;
