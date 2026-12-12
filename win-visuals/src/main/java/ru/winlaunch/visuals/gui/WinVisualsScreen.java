@@ -36,7 +36,7 @@ import java.util.Random;
  */
 public class WinVisualsScreen extends Screen {
     // ---- layout (menu units, scaled to fit the screen)
-    private static final int PW = 480, PH = 272;
+    private static final int PW = 540, PH = 288;
     private static final int SB_X = 6, SB_W = 100;
     private static final int MX = 114, MW = PW - MX - 8;
     private static final int TOP = 36, VIEW_H = PH - TOP - 8;
@@ -207,11 +207,11 @@ public class WinVisualsScreen extends Screen {
     // ================================================================= geometry
 
     private int cols() {
-        return MW < 330 ? 2 : 3;
+        return MW >= 396 ? 4 : (MW >= 300 ? 3 : 2);
     }
 
     private int cardH() {
-        return cfg.compactUi ? 28 : 36;
+        return 22;
     }
 
     private int gridW() {
@@ -542,44 +542,42 @@ public class WinVisualsScreen extends Screen {
         float hv = kit.an("h:" + m.id, hover ? 1f : 0f, 16);
         float ov = kit.an("o:" + m.id, isOn ? 1f : 0f, 12);
         float sv = kit.an("s:" + m.id, sheet == m ? 1f : 0f, 14);
-        if (ov > 0.02f) kit.halo(g, x - 6, y - 6, w + 12, h + 12, Kit.a(kit.glow, al * 0.11f * ov));
-        kit.rr(g, x, y, w, h, 7, kit.body(0.03f + 0.05f * hv + 0.03f * ov, al * (0.7f + 0.2f * hv)));
-        kit.ro(g, x, y, w, h, 7, Kit.a(Kit.mix(0x33FFFFFF, kit.accent, Math.max(ov * 0.6f, sv)), al * (0.6f + 0.3f * hv + 0.4f * ov)));
-        if (ov > 0.02f) kit.rr(g, x + 1, y + 8, 2, h - 16, 1, Kit.a(kit.select, al * ov));
+        if (ov > 0.02f) kit.halo(g, x - 4, y - 4, w + 8, h + 8, Kit.a(kit.glow, al * 0.07f * ov));
+        kit.rr(g, x, y, w, h, 6, kit.body(0.03f + 0.05f * hv + 0.03f * ov, al * (0.7f + 0.2f * hv)));
+        kit.ro(g, x, y, w, h, 6, Kit.a(Kit.mix(0x2EFFFFFF, kit.accent, Math.max(ov * 0.35f, sv)), al * (0.55f + 0.35f * hv + 0.3f * ov)));
+        // white bar of an enabled card
+        if (ov > 0.02f) kit.rr(g, x, y + 4, 2, h - 8, 1, Kit.a(kit.select, al * ov));
 
-        int iconCol = Kit.mix(kit.sub, kit.select, 0.35f + 0.65f * ov);
-        kit.icon(g, m.icon, x + 9, y + 7, 10, Kit.a(iconCol, al));
-        int right = 32;
-        String key = null;
-        if (m.bind != null) {
-            key = m.bind.getTranslatedKeyMessage().getString();
-            key = kit.fit(key, 36, 0.62f);
-        }
-        int nameW = w - 24 - right - (key != null ? kit.tw(key, 0.62f) + 8 : 0);
-        kit.text(g, kit.fit(m.name(), nameW, 0.92f), x + 24, y + 8, Kit.a(Kit.mix(kit.text, kit.select, ov), al), 0.92f, false);
-        if (!cfg.compactUi) {
-            kit.text(g, kit.fit(m.desc(), w - 24 - 8, 0.68f), x + 9, y + 21, Kit.a(kit.sub, al * 0.9f), 0.68f, false);
-        }
+        int mid = y + (h - 9) / 2;
+        int iconCol = Kit.mix(kit.sub, kit.select, 0.4f + 0.6f * ov);
+        kit.icon(g, m.icon, x + 7, mid, 9, Kit.a(iconCol, al));
+
+        // right cluster, from the right edge: switch, star, chevron, key chip
+        int rx = x + w - 5;
         if (m.hasSwitch()) {
-            kit.switchPill(g, x + w - 26, y + 6, ov, al, hover);
-            if (key != null) {
-                int kw = kit.tw(key, 0.62f) + 6;
-                int kx = x + w - 26 - 4 - kw;
-                kit.rr(g, kx, y + 7, kw, 9, 4, Kit.a(0xFFFFFFFF, al * 0.1f));
-                kit.textC(g, key, kx + kw / 2, y + 8, Kit.a(kit.sub, al), 0.62f, false);
-            }
+            rx -= 20;
+            kit.switchPill(g, rx, y + (h - 10) / 2, ov, al, hover);
         } else {
-            kit.icon(g, "gear", x + w - 20, y + 6, 10, Kit.a(kit.sub, al * (0.5f + 0.5f * hv)));
+            rx -= 10;
+            kit.icon(g, "gear", rx, mid, 9, Kit.a(kit.sub, al * (0.55f + 0.45f * hv)));
         }
-        // star and settings chevron
         boolean fav = cfg.favorites.contains(m.favId());
-        if (!cfg.compactUi || hover) {
-            int sy = y + h - 12;
-            if (fav || hv > 0.05f) kit.icon(g, "star", x + w - 26, sy, 7, Kit.a(fav ? 0xFFFFD54A : kit.sub, al * (fav ? 1f : 0.7f * hv)));
-        }
+        rx -= 11;
+        kit.icon(g, "star", rx, mid + 1, 7, Kit.a(fav ? 0xFFFFD54A : kit.sub, al * (fav ? 1f : 0.35f + 0.4f * hv)));
         if (!m.settings.isEmpty() && m.hasSwitch()) {
-            kit.chevron(g, x + w - 13, y + h - 10, Kit.a(Kit.mix(kit.sub, kit.select, Math.max(hv, sv)), al), sheet != m);
+            rx -= 10;
+            kit.chevron(g, rx, mid + 3, Kit.a(Kit.mix(kit.sub, kit.select, Math.max(hv, sv)), al), sheet != m);
         }
+        String key = null;
+        if (m.bind != null) key = kit.fit(m.bind.getTranslatedKeyMessage().getString(), 30, 0.6f);
+        if (key != null) {
+            int kw = kit.tw(key, 0.6f) + 6;
+            rx -= kw + 3;
+            kit.rr(g, rx, y + (h - 9) / 2, kw, 9, 4, Kit.a(0xFFFFFFFF, al * 0.1f));
+            kit.textC(g, key, rx + kw / 2, y + (h - 9) / 2 + 1, Kit.a(kit.sub, al), 0.6f, false);
+        }
+        int nameW = rx - (x + 20) - 3;
+        kit.text(g, kit.fit(m.name(), nameW, 0.85f), x + 20, y + kit.ty(h, 0.85f), Kit.a(Kit.mix(kit.text, kit.select, ov), al), 0.85f, false);
     }
 
     // ---------------------------------------------------------------- settings sheet
@@ -1391,12 +1389,12 @@ public class WinVisualsScreen extends Screen {
             int x = vx + c.x, y = vy + c.y - gridScroll;
             if (!Kit.inside(mx, my, x, y, c.w, c.h)) continue;
             Module m = c.m;
-            boolean top = my < y + c.h / 2.0 + 2;
-            if (m.hasSwitch() && Kit.inside(mx, my, x + c.w - 32, y, 32, c.h / 2 + 2)) {
+            int sw = m.hasSwitch() ? 25 : 15;
+            if (m.hasSwitch() && Kit.inside(mx, my, x + c.w - sw, y, sw, c.h)) {
                 toggleModule(m);
-            } else if (Kit.inside(mx, my, x + c.w - 32, y + c.h - 16, 16, 16)) {
+            } else if (Kit.inside(mx, my, x + c.w - sw - 11, y, 11, c.h)) {
                 toggleFav(m);
-            } else if (!m.settings.isEmpty() && Kit.inside(mx, my, x + c.w - 16, y + c.h - 16, 16, 16)) {
+            } else if (m.hasSwitch() && !m.settings.isEmpty() && Kit.inside(mx, my, x + c.w - sw - 21, y, 10, c.h)) {
                 openSheet(m);
             } else if (m.hasSwitch()) {
                 toggleModule(m);
