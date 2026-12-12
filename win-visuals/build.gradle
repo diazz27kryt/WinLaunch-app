@@ -65,3 +65,7 @@ sourceSets.main.resources.srcDir(generatedBuiltinPacksDir)
 tasks.named("processResources").configure {
     dependsOn(tasks.named("generateBuiltinResourcePacks"))
 }
+
+tasks.named("sourcesJar").configure {
+    dependsOn(tasks.named("generateBuiltinResourcePacks"))
+}
