@@ -366,7 +366,8 @@ public class WinVisualsScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         kit.refresh();
         float vis = visibility();
-        renderBackground(g, mouseX, mouseY, partialTick);
+        // Screen.renderWithTooltip() already renders the background before render().
+        // Calling it again here runs renderBlurredBackground() twice in one frame on 1.21.11.
 
         scale = Math.max(0.3f, cfg.uiScale * fit()) * (0.96f + 0.04f * vis);
         double mx = toX(mouseX), my = toY(mouseY);
