@@ -132,20 +132,32 @@ final class Kit {
 
     // ---------------------------------------------------------------- text
 
+    /** The WinVisuals text font: Inter drawn from a bitmap atlas, so it looks the same on every device. */
+    private static final net.minecraft.network.chat.Style INTER = net.minecraft.network.chat.Style.EMPTY.withFont(
+        new net.minecraft.network.chat.FontDescription.Resource(net.minecraft.resources.Identifier.fromNamespaceAndPath("winvisuals", "inter")));
+
+    private static net.minecraft.network.chat.Component inter(String s) {
+        return net.minecraft.network.chat.Component.literal(s).setStyle(INTER);
+    }
+
+    private float rw(String s) {
+        return font().width(inter(s));
+    }
+
     int tw(String s, float sc) {
-        return (int) Math.ceil(font().width(s) * sc);
+        return (int) Math.ceil(rw(s) * sc);
     }
 
     void text(GuiGraphics g, String s, int x, int y, int color, float sc, boolean shadow) {
         if (s == null || s.isEmpty() || (color >>> 24) < 6) return;
         if (sc == 1f) {
-            g.drawString(font(), s, x, y, color, shadow);
+            g.drawString(font(), inter(s), x, y, color, shadow);
             return;
         }
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(sc, sc);
-        g.drawString(font(), s, 0, 0, color, shadow);
+        g.drawString(font(), inter(s), 0, 0, color, shadow);
         g.pose().popMatrix();
     }
 
@@ -188,7 +200,7 @@ final class Kit {
         float al = enabled ? alpha : alpha * 0.4f;
         rr(g, x, y, w, h, Math.min(7, h / 2), a(mix(0xFF16161C, 0xFF3A3A48, hot && enabled ? 1f : 0f), al * 0.9f));
         ro(g, x, y, w, h, Math.min(7, h / 2), a(hot && enabled ? accent : 0x66FFFFFF, al));
-        float sc = Math.min(0.9f, (w - 6f) / Math.max(1, font().width(label)));
+        float sc = Math.min(0.9f, (w - 6f) / Math.max(1, rw(label)));
         textC(g, label, x + w / 2, y + ty(h, sc), a(text, al), sc, false);
     }
 }
