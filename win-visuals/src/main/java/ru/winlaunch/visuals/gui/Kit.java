@@ -140,23 +140,22 @@ final class Kit {
         return net.minecraft.network.chat.Component.literal(s).setStyle(INTER);
     }
 
+    /** The atlas is drawn at twice the size, so every text scale is halved. */
+    private static final float FS = 0.5f;
+
     private float rw(String s) {
         return font().width(inter(s));
     }
 
     int tw(String s, float sc) {
-        return (int) Math.ceil(rw(s) * sc);
+        return (int) Math.ceil(rw(s) * sc * FS);
     }
 
     void text(GuiGraphics g, String s, int x, int y, int color, float sc, boolean shadow) {
         if (s == null || s.isEmpty() || (color >>> 24) < 6) return;
-        if (sc == 1f) {
-            g.drawString(font(), inter(s), x, y, color, shadow);
-            return;
-        }
         g.pose().pushMatrix();
         g.pose().translate(x, y);
-        g.pose().scale(sc, sc);
+        g.pose().scale(sc * FS, sc * FS);
         g.drawString(font(), inter(s), 0, 0, color, shadow);
         g.pose().popMatrix();
     }
@@ -200,7 +199,7 @@ final class Kit {
         float al = enabled ? alpha : alpha * 0.4f;
         rr(g, x, y, w, h, Math.min(7, h / 2), a(mix(0xFF16161C, 0xFF3A3A48, hot && enabled ? 1f : 0f), al * 0.9f));
         ro(g, x, y, w, h, Math.min(7, h / 2), a(hot && enabled ? accent : 0x66FFFFFF, al));
-        float sc = Math.min(0.9f, (w - 6f) / Math.max(1, rw(label)));
+        float sc = Math.min(0.9f, (w - 6f) / Math.max(1, rw(label) * FS));
         textC(g, label, x + w / 2, y + ty(h, sc), a(text, al), sc, false);
     }
 }
