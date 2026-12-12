@@ -9,7 +9,7 @@
   {
    "type": "bitmap",
    "file": "winvisuals:font/inter.png",
-   "ascent": 14,
+   "ascent": 7,
    "height": 18,
    "chars": [
     "!\"#$%&'()*+,-./0",
