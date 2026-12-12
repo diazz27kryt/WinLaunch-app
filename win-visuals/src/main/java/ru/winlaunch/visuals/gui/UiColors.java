@@ -130,7 +130,7 @@ public final class UiColors {
                 }
                 if (colors.size() != Slot.values().length) continue;
                 float op = o.has("opacity") ? o.get("opacity").getAsFloat() : 0.9f;
-                boolean glow = !o.has("glow") || o.get("glow").getAsBoolean();
+                boolean glow = !o.has("glowon") || o.get("glowon").getAsBoolean();
                 out.add(new Theme(e.getKey(), colors, Math.max(0.4f, Math.min(op, 1f)), glow));
             }
         } catch (IOException | RuntimeException e) {
@@ -145,7 +145,7 @@ public final class UiColors {
             JsonObject o = new JsonObject();
             t.colors().forEach(o::addProperty);
             o.addProperty("opacity", t.opacity());
-            o.addProperty("glow", t.glow());
+            o.addProperty("glowon", t.glow());
             root.add(t.name(), o);
         }
         try {
