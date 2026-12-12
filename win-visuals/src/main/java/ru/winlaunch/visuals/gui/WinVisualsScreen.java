@@ -36,7 +36,7 @@ import java.util.Random;
  */
 public class WinVisualsScreen extends Screen {
     // ---- layout (menu units, scaled to fit the screen)
-    private static final int PW = 540, PH = 288;
+    private static final int PW = 580, PH = 292;
     private static final int SB_X = 6, SB_W = 100;
     private static final int MX = 114, MW = PW - MX - 8;
     private static final int TOP = 36, VIEW_H = PH - TOP - 8;
@@ -562,8 +562,10 @@ public class WinVisualsScreen extends Screen {
             kit.icon(g, "gear", rx, mid, 9, Kit.a(kit.sub, al * (0.55f + 0.45f * hv)));
         }
         boolean fav = cfg.favorites.contains(m.favId());
-        rx -= 11;
-        kit.icon(g, "star", rx, mid + 1, 7, Kit.a(fav ? 0xFFFFD54A : kit.sub, al * (fav ? 1f : 0.35f + 0.4f * hv)));
+        if (fav || hv > 0.05f) {
+            rx -= 11;
+            kit.icon(g, "star", rx, mid + 1, 7, Kit.a(fav ? 0xFFFFD54A : kit.sub, al * (fav ? 1f : 0.8f * hv)));
+        }
         if (!m.settings.isEmpty() && m.hasSwitch()) {
             rx -= 10;
             kit.chevron(g, rx, mid + 3, Kit.a(Kit.mix(kit.sub, kit.select, Math.max(hv, sv)), al), sheet != m);
@@ -1392,7 +1394,7 @@ public class WinVisualsScreen extends Screen {
             int sw = m.hasSwitch() ? 25 : 15;
             if (m.hasSwitch() && Kit.inside(mx, my, x + c.w - sw, y, sw, c.h)) {
                 toggleModule(m);
-            } else if (Kit.inside(mx, my, x + c.w - sw - 11, y, 11, c.h)) {
+            } else if (Kit.inside(mx, my, x + c.w - sw - 11, y, 11, c.h) && (cfg.favorites.contains(m.favId()) || Kit.inside(mx, my, x, y, c.w, c.h))) {
                 toggleFav(m);
             } else if (m.hasSwitch() && !m.settings.isEmpty() && Kit.inside(mx, my, x + c.w - sw - 21, y, 10, c.h)) {
                 openSheet(m);
