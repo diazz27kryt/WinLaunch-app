@@ -13,6 +13,7 @@ import ru.winlaunch.visuals.GameTuner;
 import ru.winlaunch.visuals.HitEffects;
 import ru.winlaunch.visuals.KillEffects;
 import ru.winlaunch.visuals.PerfGovernor;
+import ru.winlaunch.visuals.RenderResources;
 import ru.winlaunch.visuals.HitSounds;
 import ru.winlaunch.visuals.Profiles;
 import ru.winlaunch.visuals.TotemEffects;
