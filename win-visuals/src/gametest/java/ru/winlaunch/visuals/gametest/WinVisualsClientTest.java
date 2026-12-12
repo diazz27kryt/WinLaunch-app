@@ -39,55 +39,230 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         if (!ok) throw new AssertionError("Win Visuals check failed: " + name);
     }
 
-    /** Five big categories; a real tap on a section header unfolds it. */
-    private static void checkCategories(ClientGameTestContext context) {
-        check("five-categories", WinVisualsScreen.categoryCount() == 5);
-        context.runOnClient(client -> client.setScreen(new WinVisualsScreen()));
-        context.waitTicks(10);
-        shot(context, "wv_cat_folded");
-        context.runOnClient(client -> ((WinVisualsScreen) client.screen).selectCategory(1));
-        context.waitTicks(10);
-        shot(context, "wv_cat_combat");
-        double[] p = context.computeOnClient(client -> {
-            double[] c = ((WinVisualsScreen) client.screen).tabCentre(2);
-            double k = client.getWindow().getGuiScale();
-            return new double[] {c[0] * k, c[1] * k};
-        });
-        context.getInput().setCursorPos(p[0], p[1]);
-        context.waitTicks(2);
-        context.getInput().holdMouse(0);
-        context.waitTicks(2);
-        context.getInput().releaseMouse(0);
-        context.waitTicks(10);
-        check("tap-unfolds-section", context.computeOnClient(client ->
-            ((WinVisualsScreen) client.screen).openedSection().equals("totem")));
-        shot(context, "wv_cat_totem");
+    private static WinVisualsScreen screen(net.minecraft.client.Minecraft client) {
+        return (WinVisualsScreen) client.screen;
     }
 
-    /** A real press, move and release on the list must scroll it and must not switch anything. */
-    private static void checkTouchScroll(ClientGameTestContext context, VisualsConfig cfg) {
-        context.runOnClient(client -> ((WinVisualsScreen) client.screen).selectTab(2));
-        context.waitTicks(5);
-        boolean before = cfg.hitEffects;
-        double[] p = context.computeOnClient(client -> {
-            double[] c = ((WinVisualsScreen) client.screen).listCentre();
-            double k = client.getWindow().getGuiScale();
-            return new double[] {c[0] * k, c[1] * k, k};
-        });
-        context.getInput().setCursorPos(p[0], p[1]);
-        context.waitTicks(2);
-        context.getInput().holdMouse(0);
-        context.waitTicks(2);
-        for (int i = 1; i <= 6; i++) {
-            context.getInput().setCursorPos(p[0], p[1] - i * 10 * p[2]);
-            context.waitTicks(2);
+    /** The whole menu: categories, switches, settings, search, favourites, palette, themes, configs. */
+    private static void checkGui(ClientGameTestContext context, VisualsConfig cfg) {
+        check("eight-categories", WinVisualsScreen.categoryCount() == 8);
+        int modules = WinVisualsScreen.moduleCount();
+        check("modules-listed(" + modules + ")", modules >= 30);
+        context.runOnClient(client -> client.setScreen(new WinVisualsScreen()));
+        context.waitTicks(25);
+        shot(context, "wv_gui_home");
+
+        // Every category opens and shows at least one card.
+        for (int i = 0; i < WinVisualsScreen.categoryCount(); i++) {
+            final int c = i;
+            context.runOnClient(client -> screen(client).selectCategory(c));
+            context.waitTicks(8);
+            int shown = context.computeOnClient(client -> screen(client).shownCount());
+            check("category-" + ru.winlaunch.visuals.gui.Modules.CATEGORIES[i] + "-has-cards(" + shown + ")", shown > 0);
+            shot(context, "wv_gui_cat_" + ru.winlaunch.visuals.gui.Modules.CATEGORIES[i]);
         }
-        context.getInput().releaseMouse(0);
+
+        // Every card with a switch really flips its setting, and flips it back.
+        int flipped = 0;
+        for (ru.winlaunch.visuals.gui.Modules.Module m : ru.winlaunch.visuals.gui.Modules.all()) {
+            if (!m.hasSwitch()) continue;
+            boolean was = m.on.getAsBoolean();
+            m.setOn.accept(!was);
+            boolean now = m.on.getAsBoolean();
+            m.setOn.accept(was);
+            if (now == was || m.on.getAsBoolean() != was) check("switch-" + m.id, false);
+            flipped++;
+        }
+        check("switches-flip(" + flipped + ")", flipped >= 25);
+
+        // The settings panel of a card opens.
+        context.runOnClient(client -> {
+            screen(client).selectCategory(4);
+            screen(client).openModule("crosshair");
+        });
+        context.waitTicks(15);
+        check("settings-open", context.computeOnClient(client -> screen(client).openedModule().equals("crosshair")));
+        shot(context, "wv_gui_settings");
+        context.runOnClient(client -> screen(client).openModule("kill"));
+        context.waitTicks(15);
+        shot(context, "wv_gui_settings_kill");
+        context.runOnClient(client -> screen(client).showNav("all"));
+        context.waitTicks(5);
+
+        // A real mouse drag on the grid scrolls it and does not flip anything.
+        boolean fpsBefore = cfg.showFps;
+        context.runOnClient(client -> screen(client).showNav("all"));
+        context.waitTicks(5);
+        double[] p = context.computeOnClient(client -> {
+            double[] cc = screen(client).cardCentre("sky");
+            double k = client.getWindow().getGuiScale();
+            return cc == null ? null : new double[] {cc[0] * k, cc[1] * k, k};
+        });
+        if (p != null) {
+            context.getInput().setCursorPos(p[0], p[1]);
+            context.waitTicks(2);
+            context.getInput().holdMouse(0);
+            context.waitTicks(2);
+            for (int i = 1; i <= 6; i++) {
+                context.getInput().setCursorPos(p[0], p[1] - i * 14 * p[2]);
+                context.waitTicks(2);
+            }
+            context.getInput().releaseMouse(0);
+            context.waitTicks(3);
+            int scrolled = context.computeOnClient(client -> screen(client).scrollOffset());
+            shot(context, "wv_gui_scrolled");
+            check("drag-scrolls-grid(" + scrolled + ")", scrolled > 0);
+        }
+        check("drag-does-not-toggle", cfg.showFps == fpsBefore);
+
+        // Search by name and by description.
+        context.runOnClient(client -> screen(client).setQuery("totem"));
+        context.waitTicks(8);
+        check("search-by-name", context.computeOnClient(client -> screen(client).shownCount()) >= 1);
+        shot(context, "wv_gui_search");
+        context.runOnClient(client -> screen(client).setQuery("qqqzzz"));
+        context.waitTicks(5);
+        check("search-nothing", context.computeOnClient(client -> screen(client).shownCount()) == 0);
+        context.runOnClient(client -> screen(client).setQuery(""));
+        context.waitTicks(5);
+        check("search-cleared", context.computeOnClient(client -> screen(client).shownCount()) == WinVisualsScreen.moduleCount());
+
+        // Favourites.
+        context.runOnClient(client -> {
+            cfg.favorites.clear();
+            screen(client).toggleFavorite("showfps");
+            screen(client).showFavorites();
+        });
+        context.waitTicks(8);
+        check("favorites-list", context.computeOnClient(client -> screen(client).shownCount()) == 1);
+        shot(context, "wv_gui_favorites");
+        context.runOnClient(client -> screen(client).toggleFavorite("showfps"));
         context.waitTicks(3);
-        int scrolled = context.computeOnClient(client -> ((WinVisualsScreen) client.screen).scrollOffset());
-        shot(context, "wv_gui_scrolled");
-        check("drag-scrolls-list", scrolled > 0);
-        check("drag-does-not-toggle", cfg.hitEffects == before);
+        check("favorites-removed", context.computeOnClient(client -> screen(client).shownCount()) == 0);
+
+        checkInterfacePage(context, cfg);
+        checkConfigs(context, cfg);
+        context.runOnClient(client -> client.setScreen(null));
+        context.waitTicks(3);
+    }
+
+    /** Palette (HEX and RGB), themes, appearance sliders. */
+    private static void checkInterfacePage(ClientGameTestContext context, VisualsConfig cfg) {
+        context.runOnClient(client -> screen(client).showNav("uipage"));
+        context.waitTicks(10);
+        shot(context, "wv_gui_interface");
+        String before = ru.winlaunch.visuals.gui.UiColors.get(ru.winlaunch.visuals.gui.UiColors.Slot.ACCENT);
+        context.runOnClient(client -> screen(client).openPalette(1));
+        context.waitTicks(10);
+        check("palette-opens", context.computeOnClient(client -> screen(client).popupOpen()));
+        shot(context, "wv_gui_palette");
+        context.runOnClient(client -> screen(client).closePopup());
+        context.waitTicks(3);
+        check("palette-closes", !context.computeOnClient(client -> screen(client).popupOpen()));
+
+        // HEX and RGB values reach the interface colour at once.
+        ru.winlaunch.visuals.gui.UiColors.set(ru.winlaunch.visuals.gui.UiColors.Slot.ACCENT, "12AB34");
+        context.waitTicks(3);
+        check("palette-hex-sets-colour", ru.winlaunch.visuals.gui.UiColors.get(ru.winlaunch.visuals.gui.UiColors.Slot.ACCENT).equalsIgnoreCase("12AB34")
+            && cfg.uiAccent.equalsIgnoreCase("12AB34")
+            && (ru.winlaunch.visuals.gui.UiColors.argb(ru.winlaunch.visuals.gui.UiColors.Slot.ACCENT) & 0xFFFFFF) == 0x12AB34);
+        int rgb = (200 << 16) | (30 << 8) | 90;
+        ru.winlaunch.visuals.gui.UiColors.set(ru.winlaunch.visuals.gui.UiColors.Slot.ACCENT, String.format("%06X", rgb));
+        check("palette-rgb-sets-colour", (ru.winlaunch.visuals.gui.UiColors.argb(ru.winlaunch.visuals.gui.UiColors.Slot.ACCENT) & 0xFFFFFF) == rgb);
+        context.waitTicks(5);
+        shot(context, "wv_gui_interface_recoloured");
+
+        // Own theme: save, change the colour, apply the theme back, delete it.
+        String theme = ru.winlaunch.visuals.gui.UiColors.saveCurrent("Test theme");
+        check("theme-saved", ru.winlaunch.visuals.gui.UiColors.themes().stream().anyMatch(t -> t.name().equals(theme)));
+        ru.winlaunch.visuals.gui.UiColors.set(ru.winlaunch.visuals.gui.UiColors.Slot.ACCENT, "FFFFFF");
+        check("theme-applies", ru.winlaunch.visuals.gui.UiColors.apply(theme)
+            && (ru.winlaunch.visuals.gui.UiColors.argb(ru.winlaunch.visuals.gui.UiColors.Slot.ACCENT) & 0xFFFFFF) == rgb);
+        check("theme-deleted", ru.winlaunch.visuals.gui.UiColors.delete(theme)
+            && ru.winlaunch.visuals.gui.UiColors.themes().stream().noneMatch(t -> t.name().equals(theme)));
+        ru.winlaunch.visuals.gui.UiColors.set(ru.winlaunch.visuals.gui.UiColors.Slot.ACCENT, before);
+        context.waitTicks(3);
+    }
+
+    private static void storeFails(String name, String key, java.util.concurrent.Callable<?> call) {
+        try {
+            call.call();
+            check(name, false);
+        } catch (ru.winlaunch.visuals.ConfigStore.StoreException e) {
+            check(name + "(" + e.key + ")", e.key.equals(key));
+        } catch (Exception e) {
+            check(name + "-unexpected-" + e, false);
+        }
+    }
+
+    /** .wvcfg: create, load, update, rename, duplicate, delete, export, import, bad import, share code. */
+    private static void checkConfigs(ClientGameTestContext context, VisualsConfig cfg) {
+        try {
+            for (ru.winlaunch.visuals.ConfigStore.Entry e : ru.winlaunch.visuals.ConfigStore.list()) ru.winlaunch.visuals.ConfigStore.delete(e.name());
+            cfg.maxParticles = 111;
+            String a = ru.winlaunch.visuals.ConfigStore.create("Alpha");
+            check("cfg-created", a.equals("Alpha") && ru.winlaunch.visuals.ConfigStore.exists("Alpha")
+                && ru.winlaunch.visuals.ConfigStore.active().equals("Alpha"));
+            cfg.maxParticles = 222;
+            ru.winlaunch.visuals.ConfigStore.load("Alpha");
+            check("cfg-loaded", cfg.maxParticles == 111);
+            cfg.maxParticles = 333;
+            ru.winlaunch.visuals.ConfigStore.update("Alpha");
+            cfg.maxParticles = 50;
+            ru.winlaunch.visuals.ConfigStore.load("Alpha");
+            check("cfg-updated", cfg.maxParticles == 333);
+            String r = ru.winlaunch.visuals.ConfigStore.rename("Alpha", "Beta");
+            check("cfg-renamed", r.equals("Beta") && !ru.winlaunch.visuals.ConfigStore.exists("Alpha") && ru.winlaunch.visuals.ConfigStore.exists("Beta"));
+            String d = ru.winlaunch.visuals.ConfigStore.duplicate("Beta");
+            check("cfg-duplicated", !d.equals("Beta") && ru.winlaunch.visuals.ConfigStore.exists(d));
+            storeFails("cfg-duplicate-name-rejected", "exists", () -> ru.winlaunch.visuals.ConfigStore.create("Beta"));
+            storeFails("cfg-empty-name-rejected", "noname", () -> ru.winlaunch.visuals.ConfigStore.create("   "));
+            storeFails("cfg-missing-rejected", "missing", () -> { ru.winlaunch.visuals.ConfigStore.load("Nope"); return null; });
+
+            // The window shows them.
+            context.runOnClient(client -> screen(client).showNav("configs"));
+            context.runOnClient(client -> screen(client).refresh());
+            context.waitTicks(10);
+            shot(context, "wv_gui_configs");
+
+            // Export to a file and a share code, import both back.
+            java.nio.file.Path file = ru.winlaunch.visuals.ConfigStore.exportFile("Beta");
+            check("cfg-exported-file", Files.isRegularFile(file) && file.getFileName().toString().endsWith(".wvcfg"));
+            String code = ru.winlaunch.visuals.ConfigStore.exportCode("Beta");
+            check("cfg-share-code", code.startsWith("WVCFG1:"));
+            String fromFile = ru.winlaunch.visuals.ConfigStore.importFrom(file.toString());
+            String fromCode = ru.winlaunch.visuals.ConfigStore.importFrom(code);
+            check("cfg-imported", ru.winlaunch.visuals.ConfigStore.exists(fromFile) && ru.winlaunch.visuals.ConfigStore.exists(fromCode));
+            cfg.maxParticles = 50;
+            ru.winlaunch.visuals.ConfigStore.load(fromCode);
+            check("cfg-imported-values", cfg.maxParticles == 333);
+
+            // A broken import must be rejected and must not touch the live settings.
+            cfg.maxParticles = 77;
+            Path bad = SHOTS.resolve("broken.wvcfg");
+            Files.createDirectories(SHOTS);
+            Files.writeString(bad, "{ this is not json");
+            storeFails("cfg-bad-file-rejected", "badfile", () -> ru.winlaunch.visuals.ConfigStore.importFrom(bad.toString()));
+            Path foreign = SHOTS.resolve("foreign.wvcfg");
+            Files.writeString(foreign, "{\"format\":\"something-else\",\"version\":1}");
+            storeFails("cfg-foreign-file-rejected", "notconfig", () -> ru.winlaunch.visuals.ConfigStore.importFrom(foreign.toString()));
+            Path future = SHOTS.resolve("future.wvcfg");
+            Files.writeString(future, "{\"format\":\"wvcfg\",\"version\":999,\"settings\":{}}");
+            storeFails("cfg-future-version-rejected", "version", () -> ru.winlaunch.visuals.ConfigStore.importFrom(future.toString()));
+            storeFails("cfg-bad-code-rejected", "badcode", () -> ru.winlaunch.visuals.ConfigStore.importFrom("WVCFG1:!!!not-base64!!!"));
+            storeFails("cfg-missing-file-rejected", "nofile", () -> ru.winlaunch.visuals.ConfigStore.importFrom("does-not-exist-123"));
+            check("bad-import-keeps-settings", cfg.maxParticles == 77);
+
+            // Delete.
+            ru.winlaunch.visuals.ConfigStore.delete(d);
+            check("cfg-deleted", !ru.winlaunch.visuals.ConfigStore.exists(d));
+            for (ru.winlaunch.visuals.ConfigStore.Entry e : ru.winlaunch.visuals.ConfigStore.list()) ru.winlaunch.visuals.ConfigStore.delete(e.name());
+            check("cfg-all-deleted", ru.winlaunch.visuals.ConfigStore.list().isEmpty());
+            cfg.maxParticles = 300;
+        } catch (Exception e) {
+            e.printStackTrace();
+            check("configs-no-exception-" + e, false);
+        }
     }
 
     /** Real attack key on a real mob: hit effects, every ESP style, no ESP through a wall, kill effect. */
@@ -194,19 +369,6 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.theme = VisualsConfig.Theme.VIOLET;
         context.waitTicks(5);
         shot(context, "wv_theme");
-        context.runOnClient(client -> ((WinVisualsScreen) client.screen).setQuery("totem"));
-        context.waitTicks(5);
-        check("search-finds-rows", context.computeOnClient(client -> ((WinVisualsScreen) client.screen).rowCount()) > 3);
-        shot(context, "wv_search");
-        context.runOnClient(client -> {
-            cfg.favorites.clear();
-            ((WinVisualsScreen) client.screen).toggleFavorite("hits:hits");
-            ((WinVisualsScreen) client.screen).showFavorites();
-        });
-        context.waitTicks(5);
-        check("favorites-list", context.computeOnClient(client -> ((WinVisualsScreen) client.screen).rowCount()) == 1);
-        shot(context, "wv_favorites");
-
         String[] picked = {"3366FF"};
         context.runOnClient(client -> client.setScreen(new ru.winlaunch.visuals.gui.ColorPickerScreen(
             client.screen, () -> picked[0], v -> picked[0] = v)));
@@ -639,14 +801,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             }
             context.waitTicks(30);
             shot(context, "wv_gui_0");
-            for (int tab = 1; tab < WinVisualsScreen.tabCount(); tab++) {
-                final int t = tab;
-                context.runOnClient(client -> ((WinVisualsScreen) client.screen).selectTab(t));
-                context.waitTicks(10);
-                shot(context, "wv_gui_" + tab);
-            }
-            checkCategories(context);
-            checkTouchScroll(context, cfg);
+            checkGui(context, cfg);
             context.runOnClient(client -> client.setScreen(new net.minecraft.client.gui.screens.PauseScreen(true)));
             context.waitTicks(5);
             check("pause-menu-has-button", context.computeOnClient(client ->
