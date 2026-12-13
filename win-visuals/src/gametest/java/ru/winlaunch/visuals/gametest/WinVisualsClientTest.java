@@ -464,7 +464,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             ru.winlaunch.visuals.RibbonTrails.clear();
             long before = ru.winlaunch.visuals.RibbonTrails.frames();
             for (int i = 0; i < 34; i++) {
-                world.getServer().runCommand("tp @p ^ ^ ^0.35 ~7 ~");
+                world.getServer().runCommand("execute as @p at @s run tp @s ^ ^ ^0.35 ~7 ~");
                 context.runOnClient(client -> ru.winlaunch.visuals.TrailEffects.tick(client.level, client.player, 0.35, 0.0));
                 context.waitTicks(1);
             }

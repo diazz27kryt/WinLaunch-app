@@ -139,13 +139,7 @@ public final class RibbonTrails {
             any = true;
         }
         if (any) frames++;
-        if (any && frames % 15 == 0) {
-            System.out.println("WVDBG ribbon quads=" + dbgQuads + " maxA=" + dbgAlpha + " n=" + count
-                + " head=" + px[0] + "," + py[0] + "," + pz[0] + " cam=" + cp.x + "," + cp.y + "," + cp.z
-                + " tail=" + px[count - 1] + "," + py[count - 1] + "," + pz[count - 1]);
-            dbgQuads = 0;
-            dbgAlpha = 0;
-        }
+    }
     }
 
     // ------------------------------------------------------------------ geometry
@@ -249,12 +243,8 @@ public final class RibbonTrails {
     }
 
     /** One quad of a strip, drawn from both sides so that it never disappears. */
-    static int dbgQuads;
-    static float dbgAlpha;
-
     private static void quad(double ax, double ay, double az, double bx, double by, double bz,
                              double cx, double cy, double cz, double dx, double dy, double dz, GizmoStyle style) {
-        dbgQuads++;
         Vec3 a = v(ax, ay, az), b = v(bx, by, bz), c = v(cx, cy, cz), d = v(dx, dy, dz);
         Gizmos.rect(a, b, c, d, style);
         Gizmos.rect(d, c, b, a, style);
@@ -289,7 +279,6 @@ public final class RibbonTrails {
                 int rgb = Palette.pick(cfg.trailColorSource, cfg.trailColor, natural, tick, um * colourSpread);
                 rgb = Palette.lerp(rgb, 0xFFFFFF, l[2]);
                 GizmoStyle style = GizmoStyle.fill(argb(alpha, rgb));
-                dbgAlpha = Math.max(dbgAlpha, alpha);
                 double w0 = width.at(i, u0) * l[0], w1 = width.at(i + 1, u1) * l[0];
                 double o0s = off == null ? 0 : off.side(i, u0), o0u = off == null ? 0 : off.up(i, u0);
                 double o1s = off == null ? 0 : off.side(i + 1, u1), o1u = off == null ? 0 : off.up(i + 1, u1);
