@@ -600,7 +600,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.trailSize = 1.3f;
         cfg.trailLength = 1.4f;
         world.getServer().runCommand("time set noon");
-        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
         for (VisualsConfig.TrailType type : VisualsConfig.TrailType.values()) {
             if (!isRibbon(type)) continue;
             for (VisualsConfig.TrailType other : VisualsConfig.TrailType.values()) {
@@ -609,7 +609,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             ru.winlaunch.visuals.RibbonTrails.clear();
             long before = ru.winlaunch.visuals.RibbonTrails.frames();
             for (int i = 0; i < 34; i++) {
-                world.getServer().runCommand("execute as @p at @s run tp @s ^ ^ ^0.35 ~7 0");
+                world.getServer().runCommand("execute as @p at @s run tp @s ^ ^ ^0.35 ~2.5 0");
                 context.runOnClient(client -> ru.winlaunch.visuals.TrailEffects.tick(client.level, client.player, 0.35, 0.0));
                 context.waitTicks(1);
             }
