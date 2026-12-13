@@ -59,6 +59,11 @@ public final class TargetEsp {
                 circle(c.x, box.minY + 0.03, c.z, rx + 0.09, argb(cfg.espAlpha * 0.3f, rgb), width * 2.0f);
             }
             case MARKER -> marker(box, c, t + partialTick, color, width, Math.max(hw, hz) * 1.3);
+            case ORBIT -> { EspShapes.begin(); EspShapes.orbit(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.5); }
+            case SPIRAL -> { EspShapes.begin(); EspShapes.spiral(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.4); }
+            case WEB -> { EspShapes.begin(); EspShapes.web(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.15); }
+            case CIRCLE -> { EspShapes.begin(); EspShapes.circle(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.3); }
+            case CRYSTALS -> { EspShapes.begin(); EspShapes.crystals(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.5); }
             case HELIX -> helix(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.45);
         }
         frames++;

@@ -810,5 +810,10 @@
   "winvisuals.gui.opt.fogdist": "Distance",
   "winvisuals.gui.desc.fogdist": "Blocks after which nothing is seen (20-150)",
   "winvisuals.gui.opt.fogsoft": "Softness",
-  "winvisuals.gui.desc.fogsoft": "How long and soft the fade is"
+  "winvisuals.gui.desc.fogsoft": "How long and soft the fade is",
+  "winvisuals.gui.esp.orbit": "Comets",
+  "winvisuals.gui.esp.spiral": "Spiral",
+  "winvisuals.gui.esp.web": "Lightning",
+  "winvisuals.gui.esp.circle": "Magic circle",
+  "winvisuals.gui.esp.crystals": "Crystals"
 }

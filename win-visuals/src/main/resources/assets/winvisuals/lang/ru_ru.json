@@ -810,5 +810,10 @@
   "winvisuals.gui.opt.fogdist": "Дальность",
   "winvisuals.gui.desc.fogdist": "Через сколько блоков ничего не видно (20-150)",
   "winvisuals.gui.opt.fogsoft": "Мягкость",
-  "winvisuals.gui.desc.fogsoft": "Насколько длинный и мягкий переход"
+  "winvisuals.gui.desc.fogsoft": "Насколько длинный и мягкий переход",
+  "winvisuals.gui.esp.orbit": "Кометы",
+  "winvisuals.gui.esp.spiral": "Спираль",
+  "winvisuals.gui.esp.web": "Молнии",
+  "winvisuals.gui.esp.circle": "Магический круг",
+  "winvisuals.gui.esp.crystals": "Кристаллы"
 }
