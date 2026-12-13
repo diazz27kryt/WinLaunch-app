@@ -123,6 +123,7 @@ public class WinVisuals implements ClientModInitializer {
             CombatTracker.renderHud(gui, client, cfg);
             Waypoints.renderHud(gui, client, cfg, tickDelta.getGameTimeDeltaPartialTick(true));
             Huds.render(gui, client, cfg);
+            HudPlus.render(gui, client, cfg);
         });
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
@@ -145,6 +146,7 @@ public class WinVisuals implements ClientModInitializer {
     }
 
     private void onTick(Minecraft mc) {
+        HudPlus.tick();
         while (openKey.consumeClick()) {
             if (mc.screen == null && mc.player != null) {
                 mc.setScreen(new WinVisualsScreen());

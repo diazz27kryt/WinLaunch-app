@@ -8,6 +8,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Screenshot;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import ru.winlaunch.visuals.HudPlus;
 import ru.winlaunch.visuals.VisualsConfig;
 import ru.winlaunch.visuals.WinVisuals;
 import ru.winlaunch.visuals.gui.WinVisualsScreen;
@@ -641,6 +642,43 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         }
     }
 
+    /** Info line, module list, notifications and motion blur draw something and are off by default. */
+    private static void checkOverlays(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
+        VisualsConfig fresh = new VisualsConfig();
+        check("overlays-off-by-default", !fresh.nametags && !fresh.infoLine && !fresh.moduleList
+            && !fresh.notifications && !fresh.motionBlur);
+        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        world.getServer().runCommand("time set noon");
+        world.getServer().runCommand("tp @p ~ ~ ~ 0 0");
+        cfg.showHud = true;
+        cfg.infoLine = true;
+        cfg.moduleList = true;
+        cfg.notifications = true;
+        cfg.nightVision = false;
+        context.waitTicks(4);
+        context.runOnClient(client -> cfg.nightVision = true);
+        context.waitTicks(3);
+        check("notification-pushed", HudPlus.noteCount() > 0);
+        check("module-list-has-entries", !HudPlus.enabledNames().isEmpty());
+        long before = HudPlus.framesDrawn();
+        context.waitTicks(4);
+        check("overlays-drawn", HudPlus.framesDrawn() > before);
+        shot(context, "wv_overlays");
+        cfg.motionBlur = true;
+        cfg.motionBlurStrength = 0.8f;
+        for (int i = 0; i < 12; i++) {
+            world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ ~14 ~");
+            context.waitTicks(1);
+        }
+        shot(context, "wv_motionblur");
+        check("motion-blur-ran", ru.winlaunch.visuals.MotionBlur.applied() > 0);
+        cfg.motionBlur = false;
+        cfg.infoLine = false;
+        cfg.moduleList = false;
+        cfg.notifications = false;
+        cfg.nightVision = false;
+    }
+
     /** Every kill effect runs to its end in front of the player and creates particles. */
     private static void checkKillModes(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
         world.getServer().runCommand("time set noon");
@@ -893,6 +931,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             checkStretch(context, cfg);
             checkTrails(context, cfg);
             checkRibbons(context, world, cfg);
+            checkOverlays(context, world, cfg);
             checkKillModes(context, world, cfg);
             checkLimit(context, cfg);
             System.out.println("WVTEST done");

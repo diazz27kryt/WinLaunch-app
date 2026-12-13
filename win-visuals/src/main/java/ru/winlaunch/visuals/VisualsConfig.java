@@ -209,6 +209,7 @@ public class VisualsConfig {
         if (renderPack == null) renderPack = RenderPack.OFF;
         if (colorTemperature == null) colorTemperature = ColorTemperature.NEUTRAL;
         colorSaturation = Math.max(0.5f, Math.min(colorSaturation, 1f));
+        motionBlurStrength = Math.max(0.1f, Math.min(motionBlurStrength, 1f));
         if (capeDesign == null) capeDesign = CapeDesign.WINVISUALS;
         if (hatStyle == null) hatStyle = HatStyle.CONE;
         if (glasses == null) glasses = GlassesStyle.OFF;
@@ -275,6 +276,20 @@ public class VisualsConfig {
 
     /** Island at the top centre: name, FPS, Moscow time, battery. */
     public boolean showIsland = true;
+
+    // ---- extra HUD (all off by default)
+    public boolean nametags = false;
+    public boolean nametagHead = true;
+    public boolean nametagHealth = true;
+    public boolean infoLine = false;
+    public boolean infoFps = true;
+    public boolean infoCoords = true;
+    public boolean infoTime = true;
+    public boolean infoPing = true;
+    public boolean moduleList = false;
+    public boolean notifications = false;
+    public boolean motionBlur = false;
+    public float motionBlurStrength = 0.5f;
 
     public boolean showHud = true;
     public boolean uiAnimations = true;

@@ -15,7 +15,10 @@
     "ScreenMixin",
     "TitleScreenMixin",
     "LogoRendererMixin",
-    "SplashRendererMixin"
+    "SplashRendererMixin",
+    "NametagMixin",
+    "PostChainAccessor",
+    "PostPassAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

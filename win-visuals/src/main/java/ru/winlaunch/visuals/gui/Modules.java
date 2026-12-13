@@ -226,6 +226,47 @@ public final class Modules {
 
     private static VisualsConfig.Stretch lastStretch = VisualsConfig.Stretch.R16_9;
 
+    private static void selectRenderPack(VisualsConfig.RenderPack pack) {
+        VisualsConfig c = VisualsConfig.get();
+        if (ru.winlaunch.visuals.RenderResources.apply(pack)) {
+            c.renderPack = pack;
+            c.save();
+        } else {
+            WinVisuals.LOGGER.warn("Could not activate WinVisuals resource pack: {}", pack);
+        }
+    }
+
+    private static String cpuRamStats() {
+        Runtime runtime = Runtime.getRuntime();
+        long used = (runtime.totalMemory() - runtime.freeMemory()) / (1024L * 1024L);
+        long max = runtime.maxMemory() / (1024L * 1024L);
+        return "CPU " + systemCpuPercent() + " \u00b7 RAM " + used + "/" + max + " MB";
+    }
+
+    private static String gpuFpsStats() {
+        double gpu = mc().getGpuUtilization();
+        String gpuText = Double.isFinite(gpu) && gpu >= 0d ? Math.round(gpu) + "%" : "\u2014";
+        return "GPU " + gpuText + " \u00b7 FPS " + mc().getFps();
+    }
+
+    private static String systemCpuPercent() {
+        try {
+            Class<?> factory = Class.forName("java.lang.management.ManagementFactory");
+            Object bean = factory.getMethod("getOperatingSystemMXBean").invoke(null);
+            Class<?> extended = Class.forName("com.sun.management.OperatingSystemMXBean");
+            if (extended.isInstance(bean)) {
+                Object value = extended.getMethod("getCpuLoad").invoke(bean);
+                if (value instanceof Number n && n.doubleValue() >= 0d && Double.isFinite(n.doubleValue())) {
+                    double load = n.doubleValue();
+                    return Math.round(load <= 1d ? load * 100d : load) + "%";
+                }
+            }
+        } catch (Throwable ignored) {
+            // Android Java runtimes may not expose the extended operating-system bean.
+        }
+        return "\u2014";
+    }
+
     // ---------------------------------------------------------------- the catalogue
 
     private static List<Module> build() {
@@ -437,6 +478,39 @@ public final class Modules {
             slider("pdensity", 0.25f, 3f, 0.05f, () -> c.particleDensity, v -> c.particleDensity = v, Fmt.PERCENT));
         out.add(particles);
 
+        // ---- Extra overlays and screen effects (all off by default)
+        out.add(mod("nametags", "player", "users", () -> c.nametags, v -> c.nametags = v,
+            toggle("nametaghead", () -> c.nametagHead, v -> c.nametagHead = v),
+            toggle("nametaghealth", () -> c.nametagHealth, v -> c.nametagHealth = v)));
+        out.add(mod("infoline", "interface", "monitor", () -> c.infoLine, v -> c.infoLine = v,
+            toggle("infofps", () -> c.infoFps, v -> c.infoFps = v),
+            toggle("infocoords", () -> c.infoCoords, v -> c.infoCoords = v),
+            toggle("infotime", () -> c.infoTime, v -> c.infoTime = v),
+            toggle("infoping", () -> c.infoPing, v -> c.infoPing = v)));
+        out.add(mod("modulelist", "interface", "grid", () -> c.moduleList, v -> c.moduleList = v));
+        out.add(mod("notifications", "interface", "bolt", () -> c.notifications, v -> c.notifications = v));
+        out.add(mod("motionblur", "screen", "spiral", () -> c.motionBlur, v -> c.motionBlur = v,
+            slider("mblurstrength", 0.1f, 1f, 0.05f, () -> c.motionBlurStrength, v -> c.motionBlurStrength = v, Fmt.PERCENT)));
+
+        Module packs = mod("resources", "render", "cube", () -> c.renderPack != VisualsConfig.RenderPack.OFF,
+            v -> selectRenderPack(v ? VisualsConfig.RenderPack.PLAYER_FOCUS : VisualsConfig.RenderPack.OFF));
+        packs.settings.add(action("focuspack", t("do.apply"), () -> selectRenderPack(VisualsConfig.RenderPack.PLAYER_FOCUS)));
+        packs.settings.add(action("beautypack", t("do.apply"), () -> selectRenderPack(VisualsConfig.RenderPack.PLAYER_BEAUTY)));
+        packs.settings.add(action("clearpack", t("do.apply"), () -> selectRenderPack(VisualsConfig.RenderPack.OFF)));
+        packs.settings.add(info("activepack", () -> t("pack." + low(c.renderPack))));
+        out.add(packs);
+        out.add(mod("colorgrade", "render", "palette", () -> c.colorTemperature != VisualsConfig.ColorTemperature.NEUTRAL || c.colorSaturation < 0.999f,
+            v -> {
+                if (!v) {
+                    c.colorTemperature = VisualsConfig.ColorTemperature.NEUTRAL;
+                    c.colorSaturation = 1f;
+                } else if (c.colorTemperature == VisualsConfig.ColorTemperature.NEUTRAL && c.colorSaturation >= 0.999f) {
+                    c.colorTemperature = VisualsConfig.ColorTemperature.WARM;
+                }
+            },
+            choice("colortemp", VisualsConfig.ColorTemperature.values(), () -> c.colorTemperature, v -> c.colorTemperature = v, "temperature"),
+            slider("saturation", 0.5f, 1f, 0.05f, () -> c.colorSaturation, v -> c.colorSaturation = v, Fmt.PERCENT)));
+
         // ---- Misc
         Module perf = mod("performance", "misc", "bolt", () -> c.perfMode != VisualsConfig.PerfMode.OFF,
             v -> c.perfMode = v ? VisualsConfig.PerfMode.AUTO : VisualsConfig.PerfMode.OFF);
@@ -460,6 +534,8 @@ public final class Modules {
         perf.settings.add(slider("distance", 16, 96, 4, () -> (float) c.effectDistance, v -> c.effectDistance = Math.round(v), Fmt.INT));
         perf.settings.add(toggle("reduced", () -> c.reducedParticles, v -> c.reducedParticles = v));
         perf.settings.add(info("stats", () -> Math.round(PerfGovernor.fps()) + " FPS, Q" + (PerfGovernor.MAX_LEVEL - PerfGovernor.level())));
+        perf.settings.add(info("cpuramstats", Modules::cpuRamStats));
+        perf.settings.add(info("gpufpsstats", Modules::gpuFpsStats));
         out.add(perf);
 
         out.add(mod("general", "misc", "gear", () -> c.enabled, v -> c.enabled = v,
