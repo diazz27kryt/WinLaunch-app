@@ -595,5 +595,6 @@
   "winvisuals.gui.opt.trail_tail": "Tail",
   "winvisuals.gui.desc.trail_tail": "Trail type: solid ribbon",
   "winvisuals.gui.opt.trail_dash": "Dash Trail",
-  "winvisuals.gui.desc.trail_dash": "Trail type: solid ribbon"
+  "winvisuals.gui.desc.trail_dash": "Trail type: solid ribbon",
+  "winvisuals.gui.esp.helix": "Helix"
 }

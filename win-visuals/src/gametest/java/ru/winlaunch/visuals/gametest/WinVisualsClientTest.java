@@ -41,7 +41,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
 
     /** Five big categories; a real tap on a section header unfolds it. */
     private static void checkCategories(ClientGameTestContext context) {
-        check("five-categories", WinVisualsScreen.categoryCount() == 5);
+        check("six-categories", WinVisualsScreen.categoryCount() == 6);
         context.runOnClient(client -> client.setScreen(new WinVisualsScreen()));
         context.waitTicks(10);
         shot(context, "wv_cat_folded");

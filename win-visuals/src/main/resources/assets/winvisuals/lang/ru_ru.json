@@ -595,5 +595,6 @@
   "winvisuals.gui.opt.trail_tail": "Шлейф",
   "winvisuals.gui.desc.trail_tail": "Тип трейла: сплошная лента",
   "winvisuals.gui.opt.trail_dash": "Dash Trail",
-  "winvisuals.gui.desc.trail_dash": "Тип трейла: сплошная лента"
+  "winvisuals.gui.desc.trail_dash": "Тип трейла: сплошная лента",
+  "winvisuals.gui.esp.helix": "Спираль"
 }
