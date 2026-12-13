@@ -815,5 +815,12 @@
   "winvisuals.gui.esp.spiral": "Спираль",
   "winvisuals.gui.esp.web": "Молнии",
   "winvisuals.gui.esp.circle": "Магический круг",
-  "winvisuals.gui.esp.crystals": "Кристаллы"
+  "winvisuals.gui.esp.crystals": "Кристаллы",
+  "winvisuals.gui.opt.landingstyle": "Стиль",
+  "winvisuals.gui.desc.landingstyle": "Знак под тобой при приземлении",
+  "winvisuals.gui.landing.classic": "Классика",
+  "winvisuals.gui.landing.wave": "Синяя волна",
+  "winvisuals.gui.landing.unit": "Круг с углами",
+  "winvisuals.gui.landing.smiley": "Смайлик",
+  "winvisuals.gui.landing.runes": "Круг рун"
 }

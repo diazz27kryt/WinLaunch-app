@@ -930,6 +930,23 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             context.waitTicks(4);
             shot(context, "wv_particles");
 
+            // Landing marks under the player, one screenshot per style, from above and behind.
+            world.getServer().runCommand("tp @p ~ ~ ~ 0 55");
+            context.waitTicks(6);
+            for (VisualsConfig.LandingStyle style : VisualsConfig.LandingStyle.values()) {
+                if (style == VisualsConfig.LandingStyle.CLASSIC) continue;
+                cfg.landingStyle = style;
+                context.runOnClient(client -> {
+                    ru.winlaunch.visuals.LandingDecals.clear();
+                    ru.winlaunch.visuals.Effects.landing(client.level, client.player);
+                });
+                context.waitTicks(9);
+                check("landing-" + style, ru.winlaunch.visuals.LandingDecals.active() > 0 && ru.winlaunch.visuals.LandingDecals.frames() > 0);
+                shot(context, "wv_land_" + style.name().toLowerCase());
+            }
+            cfg.landingStyle = VisualsConfig.LandingStyle.CLASSIC;
+            context.runOnClient(client -> ru.winlaunch.visuals.LandingDecals.clear());
+
             // Cosmetics: from behind and from the front, first the reference look, then the halo.
             world.getServer().runCommand("difficulty peaceful");
             world.getServer().runCommand("time set 12800");

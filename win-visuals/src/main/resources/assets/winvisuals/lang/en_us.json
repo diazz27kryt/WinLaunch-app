@@ -815,5 +815,12 @@
   "winvisuals.gui.esp.spiral": "Spiral",
   "winvisuals.gui.esp.web": "Lightning",
   "winvisuals.gui.esp.circle": "Magic circle",
-  "winvisuals.gui.esp.crystals": "Crystals"
+  "winvisuals.gui.esp.crystals": "Crystals",
+  "winvisuals.gui.opt.landingstyle": "Style",
+  "winvisuals.gui.desc.landingstyle": "The mark under you when you land",
+  "winvisuals.gui.landing.classic": "Classic",
+  "winvisuals.gui.landing.wave": "Blue wave",
+  "winvisuals.gui.landing.unit": "Angle circle",
+  "winvisuals.gui.landing.smiley": "Smiley",
+  "winvisuals.gui.landing.runes": "Rune circle"
 }

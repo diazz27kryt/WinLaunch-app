@@ -395,7 +395,8 @@ public final class Modules {
         }
         out.add(quick);
         out.add(mod("jump", "player", "arrow_up", () -> c.jumpEffects, v -> c.jumpEffects = v));
-        out.add(mod("landing", "player", "ring", () -> c.landingEffects, v -> c.landingEffects = v));
+        out.add(mod("landing", "player", "ring", () -> c.landingEffects, v -> c.landingEffects = v,
+            choice("landingstyle", VisualsConfig.LandingStyle.values(), () -> c.landingStyle, v -> c.landingStyle = v, "landing")));
 
         // ---- Style (cosmetics)
         out.add(mod("halo", "style", "ring", () -> c.cosmeticHalo, v -> c.cosmeticHalo = v));

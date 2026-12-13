@@ -32,6 +32,8 @@ public class VisualsConfig {
 
     public enum TrailType { RAINBOW, FIRE, ELECTRIC, MAGIC, STAR, GRADIENT, PARTICLE, HEART, SMOKE, CRYSTAL, RIBBON, DOUBLE_SPIRAL, TAIL, DASH }
 
+    public enum LandingStyle { CLASSIC, WAVE, UNIT, SMILEY, RUNES }
+
     public enum EspStyle { BOX, CORNERS, FRAME, GLOW, MARKER, HELIX, ORBIT, SPIRAL, WEB, CIRCLE, CRYSTALS }
 
     public enum TotemStyle { GOLD, PHOENIX, ANGEL, SOULS, CRYSTAL, LIGHTNING, SAKURA, CUSTOM }
@@ -210,6 +212,7 @@ public class VisualsConfig {
         if (colorTemperature == null) colorTemperature = ColorTemperature.NEUTRAL;
         colorSaturation = Math.max(0.5f, Math.min(colorSaturation, 1f));
         motionBlurStrength = Math.max(0.1f, Math.min(motionBlurStrength, 1f));
+        if (landingStyle == null) landingStyle = LandingStyle.CLASSIC;
         fogDistance = Math.max(20f, Math.min(fogDistance, 150f));
         fogSoftness = Math.max(0.1f, Math.min(fogSoftness, 0.9f));
         if (!validColor(fogColor)) fogColor = "9AA7C7";
@@ -386,6 +389,7 @@ public class VisualsConfig {
     public boolean cosmeticWings = false;
 
     public boolean landingEffects = true;
+    public LandingStyle landingStyle = LandingStyle.CLASSIC;
     public int landingParticles = 18;
 
     public enum KillMode {
