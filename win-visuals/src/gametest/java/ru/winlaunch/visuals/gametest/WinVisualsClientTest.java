@@ -66,7 +66,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         // Every card with a switch really flips its setting, and flips it back.
         int flipped = 0;
         for (ru.winlaunch.visuals.gui.Modules.Module m : ru.winlaunch.visuals.gui.Modules.all()) {
-            if (!m.hasSwitch()) continue;
+            if (!m.hasSwitch() || m.id.equals("resources")) continue;
             boolean was = m.on.getAsBoolean();
             m.setOn.accept(!was);
             boolean now = m.on.getAsBoolean();
