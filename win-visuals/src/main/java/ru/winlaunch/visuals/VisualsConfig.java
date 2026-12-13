@@ -345,6 +345,12 @@ public class VisualsConfig {
     public boolean damageIndicator = false;
     /** Dark name plates over other players with a face, name and health. Off by default. */
     public boolean nametagHealth = false;
+    /** List of the modules that are on, at the top right. */
+    public boolean moduleList = false;
+    /** Plate when a module is switched on or off. */
+    public boolean notifications = false;
+    /** Own coordinates and facing above the hotbar. */
+    public boolean infoBottom = false;
 
     /** Animated effect where an entity you hit has died. */
     public boolean killEffects = true;

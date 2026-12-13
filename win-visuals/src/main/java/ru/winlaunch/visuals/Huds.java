@@ -32,7 +32,7 @@ public final class Huds {
     private static long panels = 0;
 
     /** Panels that can be moved in the HUD editor. */
-    public static final String[] IDS = {"armor", "potions", "keys", "combat", "item", "target"};
+    public static final String[] IDS = {"armor", "potions", "keys", "combat", "item", "target", "modules"};
     private static float alpha = 1f;
 
     /** Usual place and size {x, y, w, h} of a panel, used by the editor. */
@@ -42,6 +42,7 @@ public final class Huds {
             case "potions" -> new int[] {w - 104, 56, 100, 46};
             case "keys" -> new int[] {6, Math.max(48, h / 2 - 48), 55, 74};
             case "combat" -> new int[] {8, VisualsConfig.get().showFps ? 42 : 30, 150, 15};
+            case "modules" -> new int[] {w - 94, 6, 90, 44};
             case "item" -> new int[] {Math.max(4, w / 2 - 186), h - (w / 2 - 186 < 4 ? 74 : 24), 90, 22};
             default -> new int[] {w / 2 + 24, h / 2 + 24, 130, 34};
         };

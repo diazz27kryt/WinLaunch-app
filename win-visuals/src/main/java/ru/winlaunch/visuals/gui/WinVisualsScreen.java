@@ -1470,6 +1470,9 @@ public class WinVisualsScreen extends Screen {
                 rows.add(toggle("star", "itemhud", () -> cfg.itemHud, v -> cfg.itemHud = v));
                 rows.add(toggle("ring", "damageind", () -> cfg.damageIndicator, v -> cfg.damageIndicator = v));
                 rows.add(toggle("users", "nametags", () -> cfg.nametagHealth, v -> cfg.nametagHealth = v));
+                rows.add(toggle("grid", "modulelist", () -> cfg.moduleList, v -> cfg.moduleList = v));
+                rows.add(toggle("sparkle", "notify", () -> cfg.notifications, v -> cfg.notifications = v));
+                rows.add(toggle("monitor", "infobottom", () -> cfg.infoBottom, v -> cfg.infoBottom = v));
             }
             case "crosshair" -> {
                 rows.add(toggle("ring", "crosshair", () -> cfg.crosshair, v -> cfg.crosshair = v));

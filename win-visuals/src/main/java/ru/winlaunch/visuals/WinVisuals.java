@@ -119,6 +119,9 @@ public class WinVisuals implements ClientModInitializer {
             Waypoints.renderHud(gui, client, cfg, tickDelta.getGameTimeDeltaPartialTick(true));
             Huds.render(gui, client, cfg);
             Nametags.render(gui, client, cfg, tickDelta.getGameTimeDeltaPartialTick(true));
+            if (cfg.moduleList) ModuleList.render(gui, client, cfg);
+            if (cfg.infoBottom) Island.renderBottom(gui, client);
+            if (cfg.notifications) Notifications.render(gui, client, cfg);
         });
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
