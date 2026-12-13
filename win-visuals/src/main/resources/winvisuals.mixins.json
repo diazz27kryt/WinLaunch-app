@@ -9,6 +9,7 @@
     "CameraMixin",
     "DebugRendererMixin",
     "GuiMixin",
+    "EntityRendererMixin",
     "GameRendererMixin",
     "LevelRendererMixin",
     "ClientPacketListenerMixin"

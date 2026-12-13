@@ -93,7 +93,7 @@ public final class Island {
     }
 
     /** Filled rectangle with fully rounded ends. */
-    private static void pill(GuiGraphics gui, int x, int y, int w, int h, int color) {
+    static void pill(GuiGraphics gui, int x, int y, int w, int h, int color) {
         int r = h / 2;
         for (int i = 0; i < h; i++) {
             double dy = (i + 0.5) - r;

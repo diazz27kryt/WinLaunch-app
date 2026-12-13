@@ -274,6 +274,8 @@
   "winvisuals.gui.tab.target": "Цель",
   "winvisuals.gui.tabdesc.target": "Выделение выбранной цели",
   "winvisuals.gui.opt.armorhud": "Armor HUD",
+  "winvisuals.gui.opt.nametags": "Неймтеги со здоровьем",
+  "winvisuals.gui.desc.nametags": "Тёмная плашка над игроками: лицо, ник и здоровье",
   "winvisuals.gui.desc.armorhud": "Прочность надетой брони",
   "winvisuals.gui.opt.keystrokes": "Keystrokes",
   "winvisuals.gui.desc.keystrokes": "Нажатые клавиши и кнопки",

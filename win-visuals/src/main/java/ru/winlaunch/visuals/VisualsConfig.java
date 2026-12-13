@@ -343,6 +343,8 @@ public class VisualsConfig {
     public boolean combatHud = false;
     public boolean itemHud = false;
     public boolean damageIndicator = false;
+    /** Dark name plates over other players with a face, name and health. Off by default. */
+    public boolean nametagHealth = false;
 
     /** Animated effect where an entity you hit has died. */
     public boolean killEffects = true;

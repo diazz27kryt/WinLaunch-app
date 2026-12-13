@@ -274,6 +274,8 @@
   "winvisuals.gui.tab.target": "Target",
   "winvisuals.gui.tabdesc.target": "Selected target highlight",
   "winvisuals.gui.opt.armorhud": "Armor HUD",
+  "winvisuals.gui.opt.nametags": "Health nametags",
+  "winvisuals.gui.desc.nametags": "Dark plate over players: face, name and health",
   "winvisuals.gui.desc.armorhud": "Worn armour durability",
   "winvisuals.gui.opt.keystrokes": "Keystrokes",
   "winvisuals.gui.desc.keystrokes": "Pressed keys and buttons",

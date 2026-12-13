@@ -1469,6 +1469,7 @@ public class WinVisualsScreen extends Screen {
                 rows.add(toggle("burst", "combathud", () -> cfg.combatHud, v -> cfg.combatHud = v));
                 rows.add(toggle("star", "itemhud", () -> cfg.itemHud, v -> cfg.itemHud = v));
                 rows.add(toggle("ring", "damageind", () -> cfg.damageIndicator, v -> cfg.damageIndicator = v));
+                rows.add(toggle("users", "nametags", () -> cfg.nametagHealth, v -> cfg.nametagHealth = v));
             }
             case "crosshair" -> {
                 rows.add(toggle("ring", "crosshair", () -> cfg.crosshair, v -> cfg.crosshair = v));
