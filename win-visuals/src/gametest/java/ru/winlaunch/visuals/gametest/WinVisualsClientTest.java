@@ -455,7 +455,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.trailSize = 1.3f;
         cfg.trailLength = 1.4f;
         world.getServer().runCommand("time set noon");
-        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
         for (VisualsConfig.TrailType type : VisualsConfig.TrailType.values()) {
             if (!isRibbon(type)) continue;
             for (VisualsConfig.TrailType other : VisualsConfig.TrailType.values()) {
@@ -700,7 +700,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             // Own particles: spawn every effect on the player and screenshot it from behind.
             cfg.color = "FF8FB8";
             world.getServer().runCommand("tp @p ~ ~ ~ 20 20");
-            context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+            context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
             context.waitTicks(10);
             context.runOnClient(client -> {
                 ru.winlaunch.visuals.Effects.landing(client.level, client.player);
