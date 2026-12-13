@@ -491,53 +491,6 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.maxParticles = 300;
     }
 
-    /** The main menu of the game: still wallpaper by default, a real tap on the switch cycles through all of them. */
-    private static void checkTitle(ClientGameTestContext context) {
-        context.waitTicks(60);
-        check("title-screen-is-open", context.computeOnClient(client ->
-            client.screen instanceof net.minecraft.client.gui.screens.TitleScreen));
-        check("wallpaper-default-still", ru.winlaunch.visuals.TitleWallpaper.index() == 0);
-        long drawn = ru.winlaunch.visuals.TitleWallpaper.drawn();
-        context.waitTicks(10);
-        check("wallpaper-drawn", ru.winlaunch.visuals.TitleWallpaper.drawn() > drawn);
-        shot(context, "wv_title_0");
-        tap(context, 5, -1);
-        check("wallpaper-menu-opens", context.computeOnClient(client ->
-            client.screen instanceof ru.winlaunch.visuals.WallpaperScreen));
-        shot(context, "wv_wall_menu");
-        for (int i = 1; i < ru.winlaunch.visuals.TitleWallpaper.COUNT; i++) {
-            tap(context, -1, i);
-            context.waitTicks(30);
-            final int want = i;
-            check("wallpaper-pick-" + i, ru.winlaunch.visuals.TitleWallpaper.index() == want);
-            shot(context, "wv_title_" + i);
-            context.waitTicks(20);
-            shot(context, "wv_title_" + i + "b");
-        }
-        tap(context, -1, 0);
-        check("wallpaper-back-to-default", ru.winlaunch.visuals.TitleWallpaper.index() == 0);
-        context.runOnClient(client -> client.screen.onClose());
-        context.waitTicks(10);
-        check("back-returns-to-title", context.computeOnClient(client ->
-            client.screen instanceof net.minecraft.client.gui.screens.TitleScreen));
-    }
-
-    /** A real tap on a title button (button >= 0) or on a preview of the wallpaper menu (preview >= 0). */
-    private static void tap(ClientGameTestContext context, int button, int preview) {
-        double[] p = context.computeOnClient(client -> {
-            int[] a = button >= 0
-                ? ru.winlaunch.visuals.TitleWallpaper.area(client.screen.width, client.screen.height, button)
-                : ru.winlaunch.visuals.WallpaperScreen.thumb(client.screen.width, client.screen.height, preview);
-            double k = client.getWindow().getGuiScale();
-            return new double[] {(a[0] + a[2] / 2.0) * k, (a[1] + a[3] / 2.0) * k};
-        });
-        context.getInput().setCursorPos(p[0], p[1]);
-        context.waitTicks(2);
-        context.getInput().holdMouse(0);
-        context.waitTicks(2);
-        context.getInput().releaseMouse(0);
-        context.waitTicks(10);
-    }
 
     @Override
     public void runTest(ClientGameTestContext context) {
@@ -548,7 +501,6 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             client.options.simulationDistance().set(5);
             client.options.framerateLimit().set(10);   // keep the CPU free for the server while it generates the world
         });
-        checkTitle(context);
         try (TestSingleplayerContext world = context.worldBuilder()
             .setUseConsistentSettings(false)
             .adjustSettings(ui -> {

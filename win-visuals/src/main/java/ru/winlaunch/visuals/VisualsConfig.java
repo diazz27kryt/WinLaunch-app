@@ -166,7 +166,6 @@ public class VisualsConfig {
         if (hatStyle == null) hatStyle = HatStyle.CONE;
         if (glasses == null) glasses = GlassesStyle.OFF;
         if (auraStyle == null) auraStyle = AuraStyle.RINGS;
-        if (wallpaperIndex < 0 || wallpaperIndex >= 6) wallpaperIndex = 0;
         if (favorites == null) favorites = new java.util.LinkedHashSet<>();
         if (hudLayout == null) hudLayout = new LinkedHashMap<>();
         if (recentColors == null) recentColors = new java.util.ArrayList<>();
@@ -225,9 +224,6 @@ public class VisualsConfig {
     public boolean showHud = true;
     public boolean uiAnimations = true;
     public boolean compactUi = false;
-    /** Wallpapers instead of the vanilla panorama on the main menu of the game. */
-    public boolean titleWallpaper = true;
-    public int wallpaperIndex = 0;
     public float uiScale = 1.0f;
     public boolean reducedParticles = false;
     public float backgroundDim = 0.55f;
