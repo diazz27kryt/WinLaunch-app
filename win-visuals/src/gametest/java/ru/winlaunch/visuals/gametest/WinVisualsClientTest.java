@@ -689,6 +689,16 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.globalColorOn = false;
         check("global-colour-off", ru.winlaunch.visuals.Palette.pick(VisualsConfig.ColorSource.NATURAL, "", 0xABCDEF, 0L, 0f) == 0xABCDEF);
         check("friends-off-by-default", !fresh.friendsOn && !fresh.globalColorOn);
+        check("fog-off-by-default", !fresh.worldFog);
+        cfg.worldFog = true;
+        cfg.fogColor = "B07CFF";
+        cfg.fogDistance = 40f;
+        cfg.fogSoftness = 0.5f;
+        context.waitTicks(6);
+        shot(context, "wv_fog");
+        check("fog-applied", ru.winlaunch.visuals.FogFx.applied() > 0);
+        cfg.fogDistance = 150f;
+        cfg.worldFog = false;
         cfg.motionBlur = false;
         cfg.infoLine = false;
         cfg.moduleList = false;
