@@ -140,7 +140,6 @@ public final class RibbonTrails {
         }
         if (any) frames++;
     }
-    }
 
     // ------------------------------------------------------------------ geometry
 
