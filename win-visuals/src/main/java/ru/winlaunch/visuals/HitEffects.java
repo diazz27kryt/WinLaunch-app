@@ -118,7 +118,7 @@ public final class HitEffects {
         int magenta = 0xE040FF;
         for (int i = 0; i < 4; i++) {
             double y = c.cy + (i - 1.5) * c.h * 0.22;
-            c.p(Shape.GLOW, c.cx, y, c.cz, 0, 0.004, 0, c.col(magenta, i * 0.1f), 1.0f + c.w * 0.5f, 9 + i * 2, 0.55f, 0f, 0.9f);
+            c.p(Shape.GLOW, c.cx, y, c.cz, 0, 0.004, 0, c.col(magenta, i * 0.1f), (float) (1.0 + c.w * 0.5), 9 + i * 2, 0.55f, 0f, 0.9f);
         }
         c.p(Shape.RING, c.cx, c.cy - c.h * 0.5, c.cz, 0, 0, 0, c.col(magenta, 0.2f), 1.6f, 12, 0.9f, 0f, 0.9f);
         int n = c.n(16);
