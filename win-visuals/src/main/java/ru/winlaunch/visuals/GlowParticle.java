@@ -15,7 +15,7 @@ import net.minecraft.resources.Identifier;
 public final class GlowParticle extends SingleQuadParticle {
     public enum Shape {
         STAR("star"), SPARKLE("sparkle"), GLOW("glow"), RING("ring"),
-        HEART("heart"), CRYSTAL("crystal"), SNOWFLAKE("snowflake"), BOLT("bolt"), FLAME("flame"), SMOKE("smoke"), CROSS("cross");
+        HEART("heart"), CRYSTAL("crystal"), SNOWFLAKE("snowflake"), BOLT("bolt"), FLAME("flame"), SMOKE("smoke"), CROSS("cross"), CUBE("cube");
 
         private final Identifier id;
 

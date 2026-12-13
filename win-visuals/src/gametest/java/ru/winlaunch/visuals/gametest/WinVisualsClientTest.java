@@ -434,6 +434,18 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         shot(context, "wv_motionblur_v");
         ru.winlaunch.visuals.MotionBlur.forced = null;
         cfg.motionBlur = false;
+
+        // The magenta aura hit style alone.
+        for (VisualsConfig.HitStyle style : VisualsConfig.HitStyle.values()) cfg.hitStyles.put(style.name(), style == VisualsConfig.HitStyle.AURA);
+        cfg.hitEffects = true;
+        long spawned = ru.winlaunch.visuals.PerfGovernor.spawnedTotal();
+        context.runOnClient(client -> {
+            var look = client.player.getLookAngle();
+            ru.winlaunch.visuals.HitEffects.preview(client.level, client.player.getX() + look.x * 2.6, client.player.getY() + 0.2, client.player.getZ() + look.z * 2.6);
+        });
+        context.waitTicks(3);
+        check("aura-hit-spawns-particles", ru.winlaunch.visuals.PerfGovernor.spawnedTotal() > spawned);
+        shot(context, "wv_hit_aura");
     }
 
     /** Every stretch ratio must scale the world projection horizontally and leave it alone vertically. */

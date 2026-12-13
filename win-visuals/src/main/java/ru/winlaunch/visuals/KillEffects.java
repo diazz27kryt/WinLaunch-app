@@ -144,6 +144,8 @@ public final class KillEffects {
             case UFO: return 56;
             case ANVIL: return 34;
             case DRAGON: return 44;
+            case CUBES: return 30;
+            case NEBULA: return 34;
             case EXPLOSION:
             default: return 40;
         }
@@ -170,6 +172,8 @@ public final class KillEffects {
             case UFO -> ufo(s);
             case ANVIL -> anvil(s);
             case DRAGON -> dragon(s);
+            case CUBES -> cubes(s);
+            case NEBULA -> nebula(s);
             default -> explosion(s);
         }
     }
@@ -952,6 +956,53 @@ public final class KillEffects {
             ring(s, 0, 2.2f, 12, ice);
             sprites(s, Shape.CRYSTAL, s.x, s.cy(), s.z, n(s, 28), 0.3, ice, 0.15f, 18);
             sound(s, SoundEvents.GLASS_BREAK, 0.9f, 1.4f);
+        }
+    }
+
+    /** Red cubes burst out of the spot and fall back, with a red flash and ring. */
+    private static void cubes(Scene s) {
+        int a = s.age;
+        int red = 0xFF2A2A;
+        if (a == 0) {
+            glow(s, Shape.GLOW, s.x, s.cy(), s.z, 0, 0, 0, WHITE, 0f, 1.2f, 5, 0.9f);
+            glow(s, Shape.GLOW, s.x, s.cy(), s.z, 0, 0, 0, red, 0.05f, 1.8f, 9, 0.7f);
+            ring(s, 0, 2.4f, 12, red);
+            for (int i = 0; i < n(s, 30); i++) {
+                double[] d = Fx.sphere(s.level.random);
+                double v = 0.18 + 0.22 * s.level.random.nextDouble();
+                GlowParticle.spawn(s.level, Shape.CUBE, s.x, s.cy(), s.z, d[0] * v, d[1] * v + 0.06, d[2] * v,
+                    tint(s, i % 3 == 0 ? 0xFF7A7A : red, i / 30f), (0.1f + s.level.random.nextFloat() * 0.12f) * s.fx.size,
+                    Math.max(2, Math.round((18 + s.level.random.nextInt(10)) * s.fx.duration)), 1f, 0.06f, 0.9f, 1.8f);
+            }
+            sound(s, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.6f, 1.4f);
+        }
+        if (a == 3) sprites(s, Shape.GLOW, s.x, s.cy(), s.z, n(s, 14), 0.16, red, 0.12f, 12);
+    }
+
+    /** A magenta cloud swells up from the spot and drifts apart into glowing dust. */
+    private static void nebula(Scene s) {
+        int a = s.age;
+        RandomSource r = s.level.random;
+        int magenta = 0xE040FF;
+        if (a == 0) {
+            glow(s, Shape.GLOW, s.x, s.cy(), s.z, 0, 0, 0, WHITE, 0f, 1.0f, 5, 0.9f);
+            ring(s, 0, 2.2f, 14, magenta);
+            sound(s, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f, 1.2f);
+        }
+        if (a <= 16) {
+            for (int i = 0; i < n(s, 4); i++) {
+                double ang = r.nextDouble() * Math.PI * 2.0;
+                double rad = (0.2 + a * 0.07) * r.nextDouble();
+                glow(s, Shape.GLOW, s.x + Math.cos(ang) * rad, s.cy() + (r.nextDouble() - 0.4) * 0.8 + a * 0.02, s.z + Math.sin(ang) * rad,
+                    Math.cos(ang) * 0.015, 0.012, Math.sin(ang) * 0.015, i % 2 == 0 ? magenta : 0xB05CFF, i / 4f, 0.9f - a * 0.02f, 14, 0.5f);
+            }
+        }
+        if (a >= 6 && a <= 20 && a % 2 == 0) {
+            for (int i = 0; i < n(s, 3); i++) {
+                double[] d = Fx.sphere(r);
+                glow(s, i % 2 == 0 ? Shape.CUBE : Shape.SPARKLE, s.x, s.cy(), s.z, d[0] * 0.08, d[1] * 0.08 + 0.02, d[2] * 0.08,
+                    magenta, i / 3f, 0.09f, 16, 0.9f);
+            }
         }
     }
 

@@ -107,10 +107,28 @@ public final class HitEffects {
             case MAGIC -> magic(c);
             case CRIT -> crit(c);
             case RAINBOW -> rainbow(c);
+            case AURA -> aura(c);
         }
     }
 
     // ---------------------------------------------------------------- styles
+
+    /** A soft magenta aura around the body and a burst of glowing dots and small cubes. */
+    private static void aura(Ctx c) {
+        int magenta = 0xE040FF;
+        for (int i = 0; i < 4; i++) {
+            double y = c.cy + (i - 1.5) * c.h * 0.22;
+            c.p(Shape.GLOW, c.cx, y, c.cz, 0, 0.004, 0, c.col(magenta, i * 0.1f), 1.0f + c.w * 0.5f, 9 + i * 2, 0.55f, 0f, 0.9f);
+        }
+        c.p(Shape.RING, c.cx, c.cy - c.h * 0.5, c.cz, 0, 0, 0, c.col(magenta, 0.2f), 1.6f, 12, 0.9f, 0f, 0.9f);
+        int n = c.n(16);
+        for (int i = 0; i < n; i++) {
+            double[] d = Fx.sphere(c.r);
+            double v = 0.1 + c.r.nextDouble() * 0.16;
+            c.p(i % 3 == 0 ? Shape.CUBE : Shape.GLOW, c.cx, c.cy, c.cz, d[0] * v, d[1] * v + 0.02, d[2] * v,
+                c.col(i % 2 == 0 ? magenta : PINK, (float) i / Math.max(1, n)), i % 3 == 0 ? 0.1f : 0.12f, 12 + c.r.nextInt(10), 0.95f, 0.01f, 0.9f);
+        }
+    }
 
     /** Overlapping coloured flashes. */
     private static void flash(Ctx c) {
