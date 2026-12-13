@@ -403,6 +403,39 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.killEdit = VisualsConfig.KillMode.EXPLOSION;
     }
 
+    /** Watermark, module list, notifications, coordinates bar and motion blur. */
+    private static void checkHudUpdate(ClientGameTestContext context, VisualsConfig cfg) {
+        cfg.showIsland = true;
+        cfg.moduleList = true;
+        cfg.notifications = true;
+        cfg.infoBottom = true;
+        context.waitTicks(6);
+        // Switching a module must put a plate on the screen.
+        long shown = ru.winlaunch.visuals.Notifications.shown();
+        cfg.trails = !cfg.trails;
+        context.waitTicks(8);
+        check("notification-on-toggle", ru.winlaunch.visuals.Notifications.shown() > shown);
+        cfg.trails = !cfg.trails;
+        context.waitTicks(10);
+        context.runOnClient(client -> client.getToastManager().clear());
+        shot(context, "wv_watermark");
+        cfg.moduleList = false;
+        cfg.notifications = false;
+        cfg.infoBottom = false;
+
+        cfg.motionBlur = true;
+        ru.winlaunch.visuals.MotionBlur.forced = "blur_h3";
+        long applied = ru.winlaunch.visuals.MotionBlur.applied();
+        context.waitTicks(6);
+        check("motion-blur-pass-ran", ru.winlaunch.visuals.MotionBlur.applied() > applied);
+        shot(context, "wv_motionblur_h");
+        ru.winlaunch.visuals.MotionBlur.forced = "blur_v3";
+        context.waitTicks(4);
+        shot(context, "wv_motionblur_v");
+        ru.winlaunch.visuals.MotionBlur.forced = null;
+        cfg.motionBlur = false;
+    }
+
     /** Every stretch ratio must scale the world projection horizontally and leave it alone vertically. */
     private static void checkStretch(ClientGameTestContext context, VisualsConfig cfg) {
         float[] normal = context.computeOnClient(client -> {
@@ -683,6 +716,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             cfg.cosmeticWings = false;
             checkCombat(context, world, cfg);
             checkHuds(context, world, cfg);
+            checkHudUpdate(context, cfg);
             checkMenuExtras(context, cfg);
             checkNewVisuals(context, world, cfg);
             checkCosmeticUpdate(context, world, cfg);

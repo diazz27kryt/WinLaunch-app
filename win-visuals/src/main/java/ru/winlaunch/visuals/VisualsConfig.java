@@ -351,6 +351,9 @@ public class VisualsConfig {
     public boolean notifications = false;
     /** Own coordinates and facing above the hotbar. */
     public boolean infoBottom = false;
+    /** Blur while the camera turns fast. Off by default. */
+    public boolean motionBlur = false;
+    public float motionBlurStrength = 1.0f;
 
     /** Animated effect where an entity you hit has died. */
     public boolean killEffects = true;
@@ -490,6 +493,7 @@ public class VisualsConfig {
         trailSize = Math.max(0.3f, Math.min(trailSize, 3f));
         espThickness = Math.max(0.4f, Math.min(espThickness, 4f));
         espAlpha = Math.max(0.15f, Math.min(espAlpha, 1f));
+        motionBlurStrength = Math.max(0.4f, Math.min(motionBlurStrength, 2f));
         espSize = Math.max(0.8f, Math.min(espSize, 1.6f));
         wpSize = Math.max(0.6f, Math.min(wpSize, 2f));
         wpMaxDist = Math.max(0, Math.min(wpMaxDist, 5000));

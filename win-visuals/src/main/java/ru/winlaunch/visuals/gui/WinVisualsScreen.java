@@ -1499,7 +1499,13 @@ public class WinVisualsScreen extends Screen {
                 rows.add(slider("expand", "wpsize", 0.6f, 2f, 0.1f, () -> cfg.wpSize, v -> cfg.wpSize = v, Fmt.TIMES));
                 rows.add(slider("arrow_up", "wpmaxdist", 0, 5000, 100, () -> (float) cfg.wpMaxDist, v -> cfg.wpMaxDist = Math.round(v), Fmt.INT));
             }
-            case "stretch" -> rows.add(choice("expand", "stretchratio", VisualsConfig.Stretch.values(), () -> cfg.stretch, v -> cfg.stretch = v, "stretch"));
+            case "stretch" -> {
+                rows.add(choice("expand", "stretchratio", VisualsConfig.Stretch.values(), () -> cfg.stretch, v -> cfg.stretch = v, "stretch"));
+                rows.add(toggle("burst", "motionblur", () -> cfg.motionBlur, v -> cfg.motionBlur = v));
+                if (cfg.motionBlur) {
+                    rows.add(slider("expand", "blurstrength", 0.4f, 2f, 0.1f, () -> cfg.motionBlurStrength, v -> cfg.motionBlurStrength = v, Fmt.TIMES));
+                }
+            }
             case "resources" -> {
                 rows.add(action("cube", "focuspack", t("do.apply"), () -> selectRenderPack(VisualsConfig.RenderPack.PLAYER_FOCUS)));
                 rows.add(action("sparkle", "beautypack", t("do.apply"), () -> selectRenderPack(VisualsConfig.RenderPack.PLAYER_BEAUTY)));

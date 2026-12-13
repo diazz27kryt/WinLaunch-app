@@ -22,6 +22,7 @@ public final class ModuleList {
         new Entry("targetesp", c -> c.targetEsp),
         new Entry("totem", c -> c.totemEffects),
         new Entry("nametags", c -> c.nametagHealth),
+        new Entry("motionblur", c -> c.motionBlur),
         new Entry("crosshair", c -> c.crosshair),
         new Entry("nightvision", c -> c.nightVision),
         new Entry("freelook", c -> c.freeLook),
