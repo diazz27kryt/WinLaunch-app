@@ -210,6 +210,9 @@ public class VisualsConfig {
         if (colorTemperature == null) colorTemperature = ColorTemperature.NEUTRAL;
         colorSaturation = Math.max(0.5f, Math.min(colorSaturation, 1f));
         motionBlurStrength = Math.max(0.1f, Math.min(motionBlurStrength, 1f));
+        fogDistance = Math.max(20f, Math.min(fogDistance, 150f));
+        fogSoftness = Math.max(0.1f, Math.min(fogSoftness, 0.9f));
+        if (!validColor(fogColor)) fogColor = "9AA7C7";
         if (capeDesign == null) capeDesign = CapeDesign.WINVISUALS;
         if (hatStyle == null) hatStyle = HatStyle.CONE;
         if (glasses == null) glasses = GlassesStyle.OFF;
@@ -290,6 +293,13 @@ public class VisualsConfig {
     public boolean infoPing = true;
     public boolean moduleList = false;
     public boolean notifications = false;
+    public boolean worldFog = false;
+    public String fogColor = "9AA7C7";
+    public boolean fogTheme = false;
+    /** Distance in blocks at which nothing can be seen any more (20-150). */
+    public float fogDistance = 80f;
+    /** 0.1 = a sharp wall, 0.9 = a long soft gradient. */
+    public float fogSoftness = 0.6f;
 
     // ---- friends and one colour for every effect (off by default)
     public boolean friendsOn = false;

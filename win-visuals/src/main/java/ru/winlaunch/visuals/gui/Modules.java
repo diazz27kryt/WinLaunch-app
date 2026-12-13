@@ -497,6 +497,11 @@ public final class Modules {
                 c.globalColor = String.format("%06X", java.awt.Color.HSBtoRGB(new java.util.Random().nextFloat(), 0.7f, 1f) & 0xFFFFFF);
                 c.globalColorOn = true;
             })));
+        out.add(mod("worldfog", "render", "cloud", () -> c.worldFog, v -> c.worldFog = v,
+            color("fogcolor", () -> c.fogColor, v -> c.fogColor = v),
+            toggle("fogtheme", () -> c.fogTheme, v -> c.fogTheme = v),
+            slider("fogdist", 20f, 150f, 5f, () -> c.fogDistance, v -> c.fogDistance = v, Fmt.INT),
+            slider("fogsoft", 0.1f, 0.9f, 0.05f, () -> c.fogSoftness, v -> c.fogSoftness = v, Fmt.PERCENT)));
         out.add(mod("infoline", "interface", "monitor", () -> c.infoLine, v -> c.infoLine = v,
             toggle("infofps", () -> c.infoFps, v -> c.infoFps = v),
             toggle("infocoords", () -> c.infoCoords, v -> c.infoCoords = v),

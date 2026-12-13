@@ -800,5 +800,15 @@
   "winvisuals.gui.opt.effectcolorpick": "Colour",
   "winvisuals.gui.desc.effectcolorpick": "The colour of every effect",
   "winvisuals.gui.opt.effectcolorrandom": "Random colour",
-  "winvisuals.gui.desc.effectcolorrandom": "Pick a new random colour and turn it on"
+  "winvisuals.gui.desc.effectcolorrandom": "Pick a new random colour and turn it on",
+  "winvisuals.gui.mod.worldfog": "World fog",
+  "winvisuals.gui.moddesc.worldfog": "Own fog colour and distance",
+  "winvisuals.gui.opt.fogcolor": "Fog colour",
+  "winvisuals.gui.desc.fogcolor": "The colour of the fog and the sky edge",
+  "winvisuals.gui.opt.fogtheme": "Theme colour",
+  "winvisuals.gui.desc.fogtheme": "Use the colour of the interface theme",
+  "winvisuals.gui.opt.fogdist": "Distance",
+  "winvisuals.gui.desc.fogdist": "Blocks after which nothing is seen (20-150)",
+  "winvisuals.gui.opt.fogsoft": "Softness",
+  "winvisuals.gui.desc.fogsoft": "How long and soft the fade is"
 }

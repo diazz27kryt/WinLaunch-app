@@ -800,5 +800,15 @@
   "winvisuals.gui.opt.effectcolorpick": "Цвет",
   "winvisuals.gui.desc.effectcolorpick": "Цвет всех эффектов",
   "winvisuals.gui.opt.effectcolorrandom": "Случайный цвет",
-  "winvisuals.gui.desc.effectcolorrandom": "Выбрать новый случайный цвет и включить его"
+  "winvisuals.gui.desc.effectcolorrandom": "Выбрать новый случайный цвет и включить его",
+  "winvisuals.gui.mod.worldfog": "Туман",
+  "winvisuals.gui.moddesc.worldfog": "Свой цвет и дальность тумана",
+  "winvisuals.gui.opt.fogcolor": "Цвет тумана",
+  "winvisuals.gui.desc.fogcolor": "Цвет тумана и края неба",
+  "winvisuals.gui.opt.fogtheme": "Цвет темы",
+  "winvisuals.gui.desc.fogtheme": "Брать цвет темы интерфейса",
+  "winvisuals.gui.opt.fogdist": "Дальность",
+  "winvisuals.gui.desc.fogdist": "Через сколько блоков ничего не видно (20-150)",
+  "winvisuals.gui.opt.fogsoft": "Мягкость",
+  "winvisuals.gui.desc.fogsoft": "Насколько длинный и мягкий переход"
 }

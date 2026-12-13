@@ -176,6 +176,25 @@ final class Kit {
     }
 
     /** Vertical offset that centres text of the given scale in a box of height h. */
+    /** Splits a name into at most two lines that fit {@code maxPx}; the second line is empty when one is enough. */
+    String[] wrap2(String s, int maxPx, float sc) {
+        if (tw(s, sc) <= maxPx) return new String[] {s, ""};
+        String best1 = null, best2 = null;
+        int bestScore = Integer.MAX_VALUE;
+        for (int i = 1; i < s.length() - 1; i++) {
+            if (s.charAt(i) != ' ') continue;
+            String a = s.substring(0, i), b = s.substring(i + 1);
+            int score = Math.max(tw(a, sc), tw(b, sc));
+            if (score < bestScore) {
+                bestScore = score;
+                best1 = a;
+                best2 = b;
+            }
+        }
+        if (best1 == null) return new String[] {fit(s, maxPx, sc), ""};
+        return new String[] {fit(best1, maxPx, sc), fit(best2, maxPx, sc)};
+    }
+
     int ty(int h, float sc) {
         return Math.round((h - 8 * sc) / 2f);
     }
