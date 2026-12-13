@@ -658,8 +658,8 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         context.waitTicks(4);
         context.runOnClient(client -> cfg.nightVision = true);
         context.waitTicks(3);
-        check("notification-pushed", HudPlus.noteCount() > 0);
-        check("module-list-has-entries", !HudPlus.enabledNames().isEmpty());
+        check("notification-pushed", context.computeOnClient(client -> HudPlus.noteCount() > 0));
+        check("module-list-has-entries", context.computeOnClient(client -> !HudPlus.enabledNames().isEmpty()));
         long before = HudPlus.framesDrawn();
         context.waitTicks(4);
         check("overlays-drawn", HudPlus.framesDrawn() > before);
