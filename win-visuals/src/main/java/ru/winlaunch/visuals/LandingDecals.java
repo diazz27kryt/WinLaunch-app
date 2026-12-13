@@ -192,29 +192,29 @@ public final class LandingDecals {
     }
 
     private static void smiley(Decal d, float age, float grow, float fade, long now) {
-        int yellow = color(0xFFD21F, now, 0f);
-        int black = 0x14120A;
+        int yellow = color(0xFFE23A, now, 0f);
+        int black = 0x0A0804;
         double R = 1.1 * grow * (1.0 + 0.04 * Math.sin(age * 0.5));
         double rot = Math.toRadians(d.yaw) + Math.PI;
         double c = Math.cos(rot), s = Math.sin(rot);
-        double y = d.y + 0.025;
-        disc(d.x, y, d.z, R * 1.08, R * 1.08, 0, argb(fade * 0.9f, black), 36);
-        disc(d.x, y + 0.03, d.z, R, R, 0, argb(fade, yellow), 36);
-        disc(d.x - R * 0.2, y + 0.04, d.z - R * 0.25, R * 0.55, R * 0.45, 0, argb(fade * 0.25f, Palette.lerp(yellow, 0xFFFFFF, 0.6f)), 24);
-        // eyes (in the face's own frame: x to the side, z "down" the face)
+        double y = d.y + 0.04;
+        disc(d.x, y, d.z, R, R, 0, argb(fade, yellow), 40);
+        disc(d.x - R * 0.2, y + 0.02, d.z - R * 0.25, R * 0.5, R * 0.4, 0, argb(fade * 0.25f, 0xFFFFFF), 24);
+        // outline, eyes and smile are thick lines on top, so nothing is drawn twice in the same place
+        int steps = 48;
+        for (int i = 0; i < steps; i++) {
+            double a0 = Math.PI * 2 * i / steps, a1 = Math.PI * 2 * (i + 1) / steps;
+            line(d.x + Math.cos(a0) * R, y + 0.03, d.z + Math.sin(a0) * R, d.x + Math.cos(a1) * R, d.z + Math.sin(a1) * R, argb(fade, black), 5f);
+        }
         for (int side = -1; side <= 1; side += 2) {
             double ex = side * R * 0.34, ez = -R * 0.28;
-            disc(d.x + ex * c - ez * s, y + 0.055, d.z + ex * s + ez * c, R * 0.09, R * 0.15, rot, argb(fade, 0xFF000000 | black), 16);
+            Vec3 a = face(d, ex, ez - R * 0.13, c, s, y + 0.03), b = face(d, ex, ez + R * 0.13, c, s, y + 0.03);
+            Gizmos.line(a, b, argb(fade, black), 11f);
         }
-        // smile: a curved band thicker in the middle
-        int seg = 22;
+        int seg = 24;
         for (int i = 0; i < seg; i++) {
-            double t0 = (double) i / seg, t1 = (double) (i + 1) / seg;
-            double[] p0 = smilePoint(t0, R), p1 = smilePoint(t1, R);
-            double w0 = R * (0.02 + 0.055 * Math.sin(Math.PI * t0)), w1 = R * (0.02 + 0.055 * Math.sin(Math.PI * t1));
-            Vec3 a = face(d, p0[0], p0[1] - w0, c, s, y + 0.055), b = face(d, p0[0], p0[1] + w0, c, s, y + 0.055);
-            Vec3 e = face(d, p1[0], p1[1] + w1, c, s, y + 0.055), f = face(d, p1[0], p1[1] - w1, c, s, y + 0.055);
-            quad(a, b, e, f, argb(fade, 0xFF000000 | black));
+            double[] p0 = smilePoint((double) i / seg, R), p1 = smilePoint((double) (i + 1) / seg, R);
+            Gizmos.line(face(d, p0[0], p0[1], c, s, y + 0.03), face(d, p1[0], p1[1], c, s, y + 0.03), argb(fade, black), 7f);
         }
     }
 
