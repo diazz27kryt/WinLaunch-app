@@ -20,7 +20,7 @@ public class GameRendererMixin {
     private CrossFrameResourcePool resourcePool;
 
     /** Motion blur runs right after the world is drawn, before the interface, so it never blurs menus or the HUD. */
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/FogRenderer;endFrame()V"))
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/fog/FogRenderer;endFrame()V"))
     private void winvisuals$motionBlur(net.minecraft.client.DeltaTracker delta, boolean tick, CallbackInfo ci) {
         ru.winlaunch.visuals.MotionBlur.apply(this.resourcePool);
     }
