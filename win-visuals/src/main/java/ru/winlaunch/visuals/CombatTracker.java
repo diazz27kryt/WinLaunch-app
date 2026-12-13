@@ -79,7 +79,7 @@ public final class CombatTracker {
             if (e.isDeadOrDying()) {
                 it.remove();
                 Huds.countKill();
-                if (cfg.killEffects && (!cfg.killOnlyPlayers || e instanceof Player)) {
+                if (cfg.killEffects && (!cfg.killOnlyPlayers || e instanceof Player) && !(cfg.friendsQuiet && Friends.is(e))) {
                     KillEffects.start(level, e);
                 }
             } else if (e.isRemoved() || now > w.until) {

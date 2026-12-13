@@ -606,11 +606,13 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             for (VisualsConfig.TrailType other : VisualsConfig.TrailType.values()) {
                 cfg.trailTypes.put(other.name(), other == type);
             }
+            world.getServer().runCommand("tp @p 0 -60 0 0 0");
+            context.waitTicks(3);
             ru.winlaunch.visuals.RibbonTrails.clear();
             long before = ru.winlaunch.visuals.RibbonTrails.frames();
             for (int i = 0; i < 34; i++) {
-                world.getServer().runCommand("execute as @p at @s run tp @s ^ ^ ^0.35 ~2.5 0");
-                context.runOnClient(client -> ru.winlaunch.visuals.TrailEffects.tick(client.level, client.player, 0.35, 0.0));
+                world.getServer().runCommand("execute as @p at @s run tp @s ~0.3 ~ ~ 0 0");
+                context.runOnClient(client -> ru.winlaunch.visuals.TrailEffects.tick(client.level, client.player, 0.3, 0.0));
                 context.waitTicks(1);
             }
             shot(context, "wv_ribbon_" + type.name().toLowerCase());
@@ -672,6 +674,21 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         }
         shot(context, "wv_motionblur");
         check("motion-blur-ran", ru.winlaunch.visuals.MotionBlur.applied() > 0);
+        cfg.friendsOn = true;
+        boolean friend = context.computeOnClient(client -> {
+            ru.winlaunch.visuals.Friends.add(client.player.getUUID(), "Me");
+            return ru.winlaunch.visuals.Friends.is(client.player);
+        });
+        check("friend-recognised", friend);
+        context.runOnClient(client -> ru.winlaunch.visuals.Friends.remove(client.player.getUUID()));
+        check("friend-removed", !context.computeOnClient(client -> ru.winlaunch.visuals.Friends.is(client.player)));
+        cfg.friendsOn = false;
+        cfg.globalColor = "112233";
+        cfg.globalColorOn = true;
+        check("global-colour", ru.winlaunch.visuals.Palette.pick(VisualsConfig.ColorSource.NATURAL, "", 0xABCDEF, 0L, 0f) == 0x112233);
+        cfg.globalColorOn = false;
+        check("global-colour-off", ru.winlaunch.visuals.Palette.pick(VisualsConfig.ColorSource.NATURAL, "", 0xABCDEF, 0L, 0f) == 0xABCDEF);
+        check("friends-off-by-default", !fresh.friendsOn && !fresh.globalColorOn);
         cfg.motionBlur = false;
         cfg.infoLine = false;
         cfg.moduleList = false;

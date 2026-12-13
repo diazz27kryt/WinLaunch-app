@@ -39,7 +39,7 @@ public final class TargetEsp {
         AABB box = new AABB(c.x - hw, c.y - hh, c.z - hz, c.x + hw, c.y + hh, c.z + hz);
 
         long t = mc.level.getGameTime();
-        int rgb = Palette.pick(cfg.espColorSource, cfg.espColor, NATURAL, t, 0f);
+        int rgb = Friends.is(e) ? Friends.COLOR : Palette.pick(cfg.espColorSource, cfg.espColor, NATURAL, t, 0f);
         int color = argb(cfg.espAlpha, rgb);
         float width = 2.5f * cfg.espThickness;
 

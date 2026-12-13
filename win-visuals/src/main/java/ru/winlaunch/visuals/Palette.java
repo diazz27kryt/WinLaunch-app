@@ -27,6 +27,7 @@ public final class Palette {
     /** The colour of the global palette (colour mode of the Particles tab) at a given time and offset. */
     public static int rgb(long gameTime, float offset) {
         VisualsConfig cfg = VisualsConfig.get();
+        if (cfg.globalColorOn) return VisualsConfig.hex(cfg.globalColor, 0xFF5CC8);
         float t = gameTime * 0.01f * cfg.colorSpeed + offset;
         switch (cfg.colorMode) {
             case SOLID:
@@ -53,6 +54,8 @@ public final class Palette {
      * depending on the source chosen for that effect.
      */
     public static int pick(ColorSource source, String custom, int natural, long gameTime, float offset) {
+        VisualsConfig g = VisualsConfig.get();
+        if (g.globalColorOn) return VisualsConfig.hex(g.globalColor, natural);
         switch (source) {
             case THEME:
                 return rgb(gameTime, offset);

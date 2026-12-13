@@ -224,6 +224,8 @@ public class VisualsConfig {
         if (!validColor(uiGlow)) uiGlow = "8FA8FF";
         if (favorites == null) favorites = new java.util.LinkedHashSet<>();
         if (hudLayout == null) hudLayout = new LinkedHashMap<>();
+        if (friends == null) friends = new LinkedHashMap<>();
+        if (!validColor(globalColor)) globalColor = "FF5CC8";
         if (recentColors == null) recentColors = new java.util.ArrayList<>();
         recentColors.removeIf(c -> c == null || !c.matches("[0-9A-Fa-f]{6}"));
         totemSize = Math.max(0.4f, Math.min(totemSize, 2.5f));
@@ -288,6 +290,13 @@ public class VisualsConfig {
     public boolean infoPing = true;
     public boolean moduleList = false;
     public boolean notifications = false;
+
+    // ---- friends and one colour for every effect (off by default)
+    public boolean friendsOn = false;
+    public boolean friendsQuiet = true;
+    public java.util.Map<String, String> friends = new LinkedHashMap<>();
+    public boolean globalColorOn = false;
+    public String globalColor = "FF5CC8";
     public boolean motionBlur = false;
     public float motionBlurStrength = 0.5f;
 

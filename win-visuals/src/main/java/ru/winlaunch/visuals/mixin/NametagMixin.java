@@ -22,8 +22,15 @@ public abstract class NametagMixin {
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void winvisuals$nametag(Entity entity, EntityRenderState state, float partialTick, CallbackInfo ci) {
         VisualsConfig cfg = VisualsConfig.get();
-        if (!cfg.enabled || !cfg.nametags || state.nameTag == null || !(entity instanceof Player player)) return;
+        if (!cfg.enabled || state.nameTag == null || !(entity instanceof Player player)) return;
+        if (!cfg.nametags) {
+            if (ru.winlaunch.visuals.Friends.is(player)) {
+                state.nameTag = Component.literal("\u2605 ").withColor(ru.winlaunch.visuals.Friends.COLOR).append(state.nameTag);
+            }
+            return;
+        }
         MutableComponent out = Component.empty();
+        if (ru.winlaunch.visuals.Friends.is(player)) out.append(Component.literal("\u2605 ").withColor(ru.winlaunch.visuals.Friends.COLOR));
         if (cfg.nametagHead) out.append(Component.literal("☻ ").withColor(0xB48CFF));
         out.append(Component.literal(player.getGameProfile().name()).withColor(0xF5F5F7));
         if (cfg.nametagHealth) {

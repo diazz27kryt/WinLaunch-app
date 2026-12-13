@@ -482,6 +482,21 @@ public final class Modules {
         out.add(mod("nametags", "player", "users", () -> c.nametags, v -> c.nametags = v,
             toggle("nametaghead", () -> c.nametagHead, v -> c.nametagHead = v),
             toggle("nametaghealth", () -> c.nametagHealth, v -> c.nametagHealth = v)));
+        out.add(mod("friends", "player", "users", () -> c.friendsOn, v -> c.friendsOn = v,
+            action("friendlook", t("do.apply"), () -> ru.winlaunch.visuals.Friends.toggleLooked(mc(), false)),
+            action("friendnear", t("do.apply"), () -> ru.winlaunch.visuals.Friends.toggleLooked(mc(), true)),
+            toggle("friendquiet", () -> c.friendsQuiet, v -> c.friendsQuiet = v),
+            info("friendlist", () -> ru.winlaunch.visuals.Friends.names().isEmpty() ? "-" : String.join(", ", ru.winlaunch.visuals.Friends.names())),
+            action("friendclear", t("do.apply"), () -> {
+                c.friends.clear();
+                c.save();
+            })));
+        out.add(mod("effectcolor", "style", "palette", () -> c.globalColorOn, v -> c.globalColorOn = v,
+            color("effectcolorpick", () -> c.globalColor, v -> c.globalColor = v),
+            action("effectcolorrandom", t("do.apply"), () -> {
+                c.globalColor = String.format("%06X", java.awt.Color.HSBtoRGB(new java.util.Random().nextFloat(), 0.7f, 1f) & 0xFFFFFF);
+                c.globalColorOn = true;
+            })));
         out.add(mod("infoline", "interface", "monitor", () -> c.infoLine, v -> c.infoLine = v,
             toggle("infofps", () -> c.infoFps, v -> c.infoFps = v),
             toggle("infocoords", () -> c.infoCoords, v -> c.infoCoords = v),
