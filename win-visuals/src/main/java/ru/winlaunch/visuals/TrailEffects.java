@@ -87,6 +87,7 @@ public final class TrailEffects {
                 case HEART -> hearts(c);
                 case SMOKE -> smoke(c);
                 case CRYSTAL -> crystal(c);
+                case RIBBON, DOUBLE_SPIRAL, TAIL, DASH -> RibbonTrails.record(level, p);
             }
         }
     }

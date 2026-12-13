@@ -430,6 +430,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.trails = true;
         cfg.trailDensity = 6;
         for (VisualsConfig.TrailType type : VisualsConfig.TrailType.values()) {
+            if (isRibbon(type)) continue;
             for (VisualsConfig.TrailType other : VisualsConfig.TrailType.values()) {
                 cfg.trailTypes.put(other.name(), other == type);
             }
@@ -441,6 +442,41 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             }
             check("trail-" + type, ru.winlaunch.visuals.PerfGovernor.spawnedTotal() > spawned);
         }
+    }
+
+    private static boolean isRibbon(VisualsConfig.TrailType t) {
+        return t == VisualsConfig.TrailType.RIBBON || t == VisualsConfig.TrailType.DOUBLE_SPIRAL
+            || t == VisualsConfig.TrailType.TAIL || t == VisualsConfig.TrailType.DASH;
+    }
+
+    /** Ribbon trails: run the player along a curve, every ribbon type must be drawn and is photographed. */
+    private static void checkRibbons(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
+        cfg.trails = true;
+        cfg.trailSize = 1.3f;
+        cfg.trailLength = 1.4f;
+        world.getServer().runCommand("time set noon");
+        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+        for (VisualsConfig.TrailType type : VisualsConfig.TrailType.values()) {
+            if (!isRibbon(type)) continue;
+            for (VisualsConfig.TrailType other : VisualsConfig.TrailType.values()) {
+                cfg.trailTypes.put(other.name(), other == type);
+            }
+            ru.winlaunch.visuals.RibbonTrails.clear();
+            long before = ru.winlaunch.visuals.RibbonTrails.frames();
+            for (int i = 0; i < 34; i++) {
+                world.getServer().runCommand("execute as @p at @s run tp @s ^ ^ ^0.35 ~7 ~");
+                context.runOnClient(client -> ru.winlaunch.visuals.TrailEffects.tick(client.level, client.player, 0.35, 0.0));
+                context.waitTicks(1);
+            }
+            shot(context, "wv_ribbon_" + type.name().toLowerCase());
+            check("ribbon-" + type, ru.winlaunch.visuals.RibbonTrails.frames() > before);
+        }
+        for (VisualsConfig.TrailType other : VisualsConfig.TrailType.values()) {
+            cfg.trailTypes.put(other.name(), other == VisualsConfig.TrailType.PARTICLE);
+        }
+        cfg.trailSize = 1.0f;
+        cfg.trailLength = 1.0f;
+        context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
     }
 
     /** Every kill effect runs to its end in front of the player and creates particles. */
@@ -616,7 +652,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             // Own particles: spawn every effect on the player and screenshot it from behind.
             cfg.color = "FF8FB8";
             world.getServer().runCommand("tp @p ~ ~ ~ 20 20");
-            context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+            context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
             context.waitTicks(10);
             context.runOnClient(client -> {
                 ru.winlaunch.visuals.Effects.landing(client.level, client.player);
@@ -653,6 +689,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             checkKillSelection(context, cfg);
             checkStretch(context, cfg);
             checkTrails(context, cfg);
+            checkRibbons(context, world, cfg);
             checkKillModes(context, world, cfg);
             checkLimit(context, cfg);
             System.out.println("WVTEST done");
