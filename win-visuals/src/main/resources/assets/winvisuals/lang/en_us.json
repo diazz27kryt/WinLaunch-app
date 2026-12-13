@@ -587,5 +587,13 @@
   "winvisuals.gui.opt.cpuramstats": "CPU and RAM",
   "winvisuals.gui.desc.cpuramstats": "Current CPU load and Java heap usage",
   "winvisuals.gui.opt.gpufpsstats": "GPU and FPS",
-  "winvisuals.gui.desc.gpufpsstats": "Available GPU utilization estimate and current FPS"
+  "winvisuals.gui.desc.gpufpsstats": "Available GPU utilization estimate and current FPS",
+  "winvisuals.gui.opt.trail_ribbon": "Ribbon",
+  "winvisuals.gui.desc.trail_ribbon": "Trail type: solid ribbon",
+  "winvisuals.gui.opt.trail_double_spiral": "Double spiral",
+  "winvisuals.gui.desc.trail_double_spiral": "Trail type: solid ribbon",
+  "winvisuals.gui.opt.trail_tail": "Tail",
+  "winvisuals.gui.desc.trail_tail": "Trail type: solid ribbon",
+  "winvisuals.gui.opt.trail_dash": "Dash Trail",
+  "winvisuals.gui.desc.trail_dash": "Trail type: solid ribbon"
 }

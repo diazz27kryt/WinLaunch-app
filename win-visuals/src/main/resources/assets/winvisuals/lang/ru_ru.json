@@ -587,5 +587,13 @@
   "winvisuals.gui.opt.cpuramstats": "CPU и RAM",
   "winvisuals.gui.desc.cpuramstats": "Текущая загрузка процессора и использование Java-памяти",
   "winvisuals.gui.opt.gpufpsstats": "GPU и FPS",
-  "winvisuals.gui.desc.gpufpsstats": "Доступная оценка загрузки GPU и текущий FPS"
+  "winvisuals.gui.desc.gpufpsstats": "Доступная оценка загрузки GPU и текущий FPS",
+  "winvisuals.gui.opt.trail_ribbon": "Лента",
+  "winvisuals.gui.desc.trail_ribbon": "Тип трейла: сплошная лента",
+  "winvisuals.gui.opt.trail_double_spiral": "Двойная спираль",
+  "winvisuals.gui.desc.trail_double_spiral": "Тип трейла: сплошная лента",
+  "winvisuals.gui.opt.trail_tail": "Шлейф",
+  "winvisuals.gui.desc.trail_tail": "Тип трейла: сплошная лента",
+  "winvisuals.gui.opt.trail_dash": "Dash Trail",
+  "winvisuals.gui.desc.trail_dash": "Тип трейла: сплошная лента"
 }
