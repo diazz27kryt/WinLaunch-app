@@ -32,7 +32,7 @@ public class VisualsConfig {
 
     public enum TrailType { RAINBOW, FIRE, ELECTRIC, MAGIC, STAR, GRADIENT, PARTICLE, HEART, SMOKE, CRYSTAL, RIBBON, DOUBLE_SPIRAL, TAIL, DASH }
 
-    public enum EspStyle { BOX, CORNERS, FRAME, GLOW, MARKER, HELIX }
+    public enum EspStyle { BOX, CORNERS, FRAME, GLOW, MARKER, HELIX, LIGHTNING, RUNE, CRYSTALS, AURA }
 
     public enum TotemStyle { GOLD, PHOENIX, ANGEL, SOULS, CRYSTAL, LIGHTNING, SAKURA, CUSTOM }
 
@@ -210,6 +210,8 @@ public class VisualsConfig {
         if (colorTemperature == null) colorTemperature = ColorTemperature.NEUTRAL;
         colorSaturation = Math.max(0.5f, Math.min(colorSaturation, 1f));
         motionBlurStrength = Math.max(0.1f, Math.min(motionBlurStrength, 1f));
+        fogDistance = Math.max(20f, Math.min(fogDistance, 150f));
+        if (fogColor == null || !fogColor.matches("(?i)#?[0-9a-f]{6}")) fogColor = "A9B8D8";
         if (capeDesign == null) capeDesign = CapeDesign.WINVISUALS;
         if (hatStyle == null) hatStyle = HatStyle.CONE;
         if (glasses == null) glasses = GlassesStyle.OFF;
@@ -269,6 +271,10 @@ public class VisualsConfig {
 
     /** Client-side Night Vision effect: caves and the night look like with a potion. */
     public boolean nightVision = false;
+    /** Own fog: colour and the distance (in blocks) at which nothing can be seen any more. */
+    public boolean fog = false;
+    public float fogDistance = 80f;
+    public String fogColor = "A9B8D8";
 
     /** Freelook: the camera turns around the player while the player keeps looking and walking straight. */
     public boolean freeLook = true;

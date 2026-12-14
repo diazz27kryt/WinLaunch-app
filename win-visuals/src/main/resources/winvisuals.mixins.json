@@ -17,6 +17,7 @@
     "LogoRendererMixin",
     "SplashRendererMixin",
     "NametagMixin",
+    "FogRendererMixin",
     "PostChainAccessor",
     "PostPassAccessor"
   ],

@@ -289,6 +289,9 @@ public final class Modules {
             toggle("fog", () -> c.skyFog, v -> c.skyFog = v));
         out.add(sky);
         out.add(mod("nightvision", "world", "sun", () -> c.nightVision, v -> c.nightVision = v));
+        out.add(mod("fog", "world", "cloud", () -> c.fog, v -> c.fog = v,
+            slider("fogdistance", 20, 150, 5, () -> c.fogDistance, v -> c.fogDistance = Math.round(v), Fmt.INT),
+            color("fogcolor", () -> c.fogColor, v -> c.fogColor = v)));
         out.add(mod("waypoints", "world", "pin", () -> c.waypoints, v -> c.waypoints = v,
             action("wplist", t("do.open"), () -> mc().setScreen(new WaypointScreen())),
             toggle("wpdistance", () -> c.wpDistance, v -> c.wpDistance = v),

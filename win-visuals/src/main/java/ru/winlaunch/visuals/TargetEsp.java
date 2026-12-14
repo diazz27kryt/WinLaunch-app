@@ -60,6 +60,14 @@ public final class TargetEsp {
             }
             case MARKER -> marker(box, c, t + partialTick, color, width, Math.max(hw, hz) * 1.3);
             case HELIX -> helix(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.45);
+            case LIGHTNING -> lightning(box, c, t, rgb, cfg.espAlpha, cfg.espThickness);
+            case RUNE -> rune(c, box.minY + 0.03, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.7);
+            case CRYSTALS -> crystals(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.5);
+            case AURA -> {
+                lightning(box, c, t, rgb, cfg.espAlpha * 0.9f, cfg.espThickness);
+                rune(c, box.minY + 0.03, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.7);
+                crystals(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.5);
+            }
         }
         frames++;
     }
@@ -160,6 +168,101 @@ public final class TargetEsp {
                 line(x0, y, z0, x1, y + 0.03, z1, argb(a * 0.45f, rgb), 6f * thickness);
                 line(x0, y, z0, x1, y + 0.03, z1, argb(a, white), 2.4f * thickness);
             }
+        }
+    }
+
+    /** A line with a wide soft glow under a thin white-ish core. */
+    private static void glowLine(double x0, double y0, double z0, double x1, double y1, double z1,
+                                 int rgb, float alpha, float thickness) {
+        int white = Palette.lerp(rgb, 0xFFFFFF, 0.75f);
+        line(x0, y0, z0, x1, y1, z1, argb(alpha * 0.22f, rgb), 8f * thickness);
+        line(x0, y0, z0, x1, y1, z1, argb(alpha, white), 2.0f * thickness);
+    }
+
+    /** Jagged electric arcs running up the body; they re-roll every two ticks so they crackle. */
+    private static void lightning(AABB b, Vec3 c, long tick, int rgb, float alpha, float thickness) {
+        double hx = b.getXsize() * 0.5, hz = b.getZsize() * 0.5, h = b.getYsize();
+        for (int bolt = 0; bolt < 6; bolt++) {
+            java.util.Random r = new java.util.Random((tick / 2) * 7919L + bolt * 104729L);
+            double ang = r.nextDouble() * Math.PI * 2.0;
+            int segs = 7;
+            double px = c.x + Math.cos(ang) * hx * 1.1, pz = c.z + Math.sin(ang) * hz * 1.1;
+            double py = b.minY + r.nextDouble() * h * 0.3;
+            double span = h * (0.45 + r.nextDouble() * 0.5);
+            for (int i = 0; i < segs; i++) {
+                double ny = py + span / segs;
+                double nx = px + (r.nextDouble() - 0.5) * 0.34, nz = pz + (r.nextDouble() - 0.5) * 0.34;
+                // keep the arc hugging the body
+                double dx = nx - c.x, dz = nz - c.z;
+                double len = Math.max(1.0e-4, Math.sqrt(dx * dx + dz * dz));
+                double lim = Math.max(hx, hz) * 1.25;
+                if (len > lim) {
+                    nx = c.x + dx / len * lim;
+                    nz = c.z + dz / len * lim;
+                }
+                glowLine(px, py, pz, nx, ny, nz, rgb, alpha, thickness);
+                px = nx;
+                py = ny;
+                pz = nz;
+            }
+        }
+    }
+
+    /** A magic circle on the ground: two rings, a turning pentagram and rune ticks between the rings. */
+    private static void rune(Vec3 c, double y, float time, int rgb, float alpha, float thickness, double radius) {
+        int white = Palette.lerp(rgb, 0xFFFFFF, 0.55f);
+        float w = 2.2f * thickness;
+        circle(c.x, y, c.z, radius, argb(alpha, white), w);
+        circle(c.x, y, c.z, radius * 1.06, argb(alpha * 0.35f, rgb), w * 2.4f);
+        circle(c.x, y, c.z, radius * 0.86, argb(alpha * 0.85f, white), w * 0.8f);
+        double spin = time * 0.03;
+        // pentagram
+        double pr = radius * 0.84;
+        for (int i = 0; i < 5; i++) {
+            double a0 = spin + i * Math.PI * 2.0 / 5.0, a1 = spin + ((i + 2) % 5) * Math.PI * 2.0 / 5.0;
+            line(c.x + Math.cos(a0) * pr, y, c.z + Math.sin(a0) * pr,
+                c.x + Math.cos(a1) * pr, y, c.z + Math.sin(a1) * pr, argb(alpha * 0.9f, white), w * 0.9f);
+        }
+        // runes: short strokes between the two rings, turning the other way
+        for (int i = 0; i < 18; i++) {
+            double a = -spin * 1.6 + i * Math.PI * 2.0 / 18.0;
+            double r0 = radius * 0.88, r1 = radius * (i % 3 == 0 ? 1.03 : 0.96);
+            double ca = Math.cos(a), sa = Math.sin(a);
+            line(c.x + ca * r0, y, c.z + sa * r0, c.x + ca * r1, y, c.z + sa * r1, argb(alpha * 0.8f, white), w * 0.7f);
+            if (i % 2 == 0) {
+                double a2 = a + 0.07;
+                line(c.x + ca * r1, y, c.z + sa * r1, c.x + Math.cos(a2) * r0, y, c.z + Math.sin(a2) * r0,
+                    argb(alpha * 0.7f, white), w * 0.6f);
+            }
+        }
+    }
+
+    /** Small glass diamonds that orbit the body, turning and bobbing. */
+    private static void crystals(AABB b, Vec3 c, float time, int rgb, float alpha, float thickness, double radius) {
+        int n = 7;
+        double height = b.getYsize();
+        int white = Palette.lerp(rgb, 0xFFFFFF, 0.6f);
+        for (int i = 0; i < n; i++) {
+            double a = time * (0.05 + (i % 3) * 0.012) + i * Math.PI * 2.0 / n;
+            double rr = radius * (0.85 + 0.25 * Math.sin(i * 2.3 + time * 0.04));
+            double cx = c.x + Math.cos(a) * rr, cz = c.z + Math.sin(a) * rr;
+            double cy = b.minY + height * (0.15 + 0.75 * ((i * 0.37 + time * 0.004) % 1.0))
+                + Math.sin(time * 0.1 + i) * 0.05;
+            double s = 0.075 + 0.04 * (i % 3);
+            double spin = time * 0.12 + i;
+            double[][] eq = new double[4][];
+            for (int k = 0; k < 4; k++) {
+                double e = spin + k * Math.PI / 2.0;
+                eq[k] = new double[] {cx + Math.cos(e) * s, cz + Math.sin(e) * s};
+            }
+            for (int k = 0; k < 4; k++) {
+                double[] p0 = eq[k], p1 = eq[(k + 1) % 4];
+                line(p0[0], cy, p0[1], p1[0], cy, p1[1], argb(alpha, white), 2.2f * thickness);
+                line(p0[0], cy, p0[1], cx, cy + s * 1.7, cz, argb(alpha, white), 2.0f * thickness);
+                line(p0[0], cy, p0[1], cx, cy - s * 1.7, cz, argb(alpha, white), 2.0f * thickness);
+            }
+            // soft glow along the vertical axis
+            line(cx, cy - s * 1.7, cz, cx, cy + s * 1.7, cz, argb(alpha * 0.30f, rgb), 9f * thickness);
         }
     }
 }

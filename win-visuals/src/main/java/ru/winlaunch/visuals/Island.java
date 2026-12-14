@@ -2,6 +2,7 @@ package ru.winlaunch.visuals;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import ru.winlaunch.visuals.gui.HudKit;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,47 +50,68 @@ public final class Island {
         return battery;
     }
 
-    public static void render(GuiGraphics gui, Minecraft mc) {
-        String name = "WinVisuals";
-        String fps = Math.round(PerfGovernor.fps()) + " FPS";
-        String time = OffsetDateTime.now(MSK).format(TIME) + " МСК";
-        int bat = battery();
-        String charge = bat >= 0 ? bat + "%" : null;
+    private static final net.minecraft.resources.Identifier LOGO =
+        net.minecraft.resources.Identifier.fromNamespaceAndPath("winvisuals", "textures/gui/logo.png");
 
-        int pad = 8;
-        int gap = 6;
-        int w = pad + mc.font.width(name) + gap * 2 + 1 + mc.font.width(fps) + gap * 2 + 1 + mc.font.width(time) + pad;
-        if (charge != null) w += gap * 2 + 1 + mc.font.width(charge);
-        int h = 16;
-        int x = (gui.guiWidth() - w) / 2;
-        int y = 5;
+    private static int ping(Minecraft mc) {
+        if (mc.getConnection() == null || mc.player == null) return 0;
+        var info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+        return info == null ? 0 : Math.max(0, info.getLatency());
+    }
+
+    /** Top-centre watermark: a glass pill with the logo, name, FPS and ping, and a small one with time and nickname. */
+    public static void render(GuiGraphics gui, Minecraft mc) {
+        final float sc = 0.82f;
+        final int h = 18, y = 6, pad = 8, gap = 6;
+        String nick = mc.player == null ? mc.getUser().getName() : mc.player.getName().getString();
+        String fps = Math.round(PerfGovernor.fps()) + " fps";
+        String ms = ping(mc) + " ms";
+        String time = OffsetDateTime.now(MSK).format(TIME);
+        int bat = battery();
 
         long t = mc.level == null ? 0L : mc.level.getGameTime();
         int accent = 0xFF000000 | Palette.rgb(t, 0f);
 
-        pill(gui, x - 1, y - 1, w + 2, h + 2, 0x55FFFFFF);
-        pill(gui, x, y, w, h, 0xE60A0C12);
+        String win = "Win", vis = "Visuals";
+        int logoH = 11, logoW = Math.round(logoH * 256f / 104f);
+        int wWin = HudKit.textWidth(win, sc) + 1, wVis = HudKit.textWidth(vis, sc);
+        int wFps = HudKit.textWidth(fps, sc), wMs = HudKit.textWidth(ms, sc);
+        int sep = gap * 2 + 2;
+        int leftW = pad + logoW + 5 + wWin + wVis + sep + wFps + sep + wMs + pad;
 
-        int ty = y + 4;
+        String tail = bat >= 0 ? time + "  " + bat + "%" : time;
+        int wTail = HudKit.textWidth(tail, sc), wNick = HudKit.textWidth(nick, sc);
+        int rightW = pad + wNick + sep + wTail + pad;
+
+        int total = leftW + 4 + rightW;
+        int x = (gui.guiWidth() - total) / 2;
+        int ty = y + HudKit.textY(h, sc);
+
+        HudKit.glass(gui, x, y, leftW, h);
         int cx = x + pad;
-        gui.drawString(mc.font, name, cx, ty, accent, false);
-        cx += mc.font.width(name) + gap;
-        cx = separator(gui, cx, y, h, gap);
-        gui.drawString(mc.font, fps, cx, ty, 0xFFE8ECF6, false);
-        cx += mc.font.width(fps) + gap;
-        cx = separator(gui, cx, y, h, gap);
-        gui.drawString(mc.font, time, cx, ty, 0xFFB4B8C6, false);
-        cx += mc.font.width(time) + gap;
-        if (charge != null) {
-            cx = separator(gui, cx, y, h, gap);
-            int color = bat <= 15 ? 0xFFFF6B6B : 0xFF8FE8B0;
-            gui.drawString(mc.font, charge, cx, ty, color, false);
-        }
-    }
+        HudKit.image(gui, LOGO, cx, y + (h - logoH) / 2, logoW, logoH, 256, 104, 0xFFFFFFFF);
+        cx += logoW + 5;
+        HudKit.text(gui, win, cx, ty, 0xFFF4F6FB, sc);
+        HudKit.text(gui, win, cx + 1, ty, 0xFFF4F6FB, sc);
+        cx += wWin;
+        HudKit.text(gui, vis, cx, ty, 0xFF9AA0B2, sc);
+        cx += wVis + gap;
+        HudKit.dot(gui, cx, y + h / 2, 0x55FFFFFF);
+        cx += gap + 2;
+        HudKit.text(gui, fps, cx, ty, 0xFFE8ECF6, sc);
+        cx += wFps + gap;
+        HudKit.dot(gui, cx, y + h / 2, 0x55FFFFFF);
+        cx += gap + 2;
+        HudKit.text(gui, ms, cx, ty, 0xFFB4B8C6, sc);
 
-    private static int separator(GuiGraphics gui, int x, int y, int h, int gap) {
-        gui.fill(x, y + 4, x + 1, y + h - 4, 0x44FFFFFF);
-        return x + 1 + gap;
+        int rx = x + leftW + 4;
+        HudKit.glass(gui, rx, y, rightW, h);
+        cx = rx + pad;
+        HudKit.text(gui, nick, cx, ty, accent, sc);
+        cx += wNick + gap;
+        HudKit.dot(gui, cx, y + h / 2, 0x55FFFFFF);
+        cx += gap + 2;
+        HudKit.text(gui, tail, cx, ty, bat >= 0 && bat <= 15 ? 0xFFFF6B6B : 0xFFB4B8C6, sc);
     }
 
     /** Filled rectangle with fully rounded ends. */

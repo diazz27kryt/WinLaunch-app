@@ -211,7 +211,7 @@ public class WinVisualsScreen extends Screen {
     }
 
     private int cardH() {
-        return 22;
+        return 28;
     }
 
     private int gridW() {
@@ -580,7 +580,14 @@ public class WinVisualsScreen extends Screen {
             kit.textC(g, key, rx + kw / 2, y + (h - 9) / 2 + 1, Kit.a(kit.sub, al), 0.6f, false);
         }
         int nameW = rx - (x + 20) - 3;
-        kit.text(g, kit.fit(m.name(), nameW, 0.85f), x + 20, y + kit.ty(h, 0.85f), Kit.a(Kit.mix(kit.text, kit.select, ov), al), 0.85f, false);
+        // the name may take two lines, so long names are readable instead of being cut to one
+        List<String> nameLines = wrap(m.name(), nameW, 0.8f, 2);
+        int lineH = 9;
+        int ny = y + (h - nameLines.size() * lineH) / 2 + 1;
+        int nameCol = Kit.a(Kit.mix(kit.text, kit.select, ov), al);
+        for (int i = 0; i < nameLines.size(); i++) {
+            kit.text(g, kit.fit(nameLines.get(i), nameW, 0.8f), x + 20, ny + i * lineH, nameCol, 0.8f, false);
+        }
     }
 
     // ---------------------------------------------------------------- settings sheet
