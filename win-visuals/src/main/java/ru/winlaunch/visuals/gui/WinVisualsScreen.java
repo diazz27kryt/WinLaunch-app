@@ -52,6 +52,10 @@ public class WinVisualsScreen extends Screen {
     private final Kit kit = new Kit();
     private final VisualsConfig cfg = VisualsConfig.get();
     private final long openedAt = System.currentTimeMillis();
+    /** Parallax: the whole panel leans a little against the cursor, the glow behind it moves the other way. */
+    private float shX, shY, parX, parY;
+    /** Cursor in panel coordinates, used by the liquid-glass highlights. */
+    private double curX = -9999, curY = -9999;
 
     private String nav = "all";
     private String query = "";
@@ -118,16 +122,43 @@ public class WinVisualsScreen extends Screen {
         return Math.max(0f, in * out);
     }
 
+    /** Scale of the open and close animation: grows with a small overshoot, shrinks a little on close. */
+    private float popScale() {
+        if (!cfg.uiAnimations) return 1f;
+        long now = System.currentTimeMillis();
+        float t = Math.min(1f, (now - openedAt) / 460f);
+        float c1 = 1.9f, c3 = c1 + 1f;
+        float back = 1f + c3 * (float) Math.pow(t - 1f, 3) + c1 * (float) Math.pow(t - 1f, 2);
+        float s = 0.9f + 0.1f * back;
+        if (closing) {
+            float o = Math.min(1f, (now - closeAt) / 160f);
+            s *= 1f - 0.04f * o;
+        }
+        return s;
+    }
+
+    private void updateParallax(int mouseX, int mouseY) {
+        float tx = 0f, ty = 0f;
+        if (cfg.uiAnimations && popup == null) {
+            tx = Math.max(-1f, Math.min(1f, (mouseX / (float) Math.max(1, this.width) - 0.5f) * 2f));
+            ty = Math.max(-1f, Math.min(1f, (mouseY / (float) Math.max(1, this.height) - 0.5f) * 2f));
+        }
+        parX = kit.an("parx", tx, 5f);
+        parY = kit.an("pary", ty, 5f);
+        shX = -parX * 2.5f;
+        shY = -parY * 2.0f;
+    }
+
     private float fit() {
         return Math.min(1f, Math.min((this.width - 8f) / PW, (this.height - 8f) / PH));
     }
 
     private double toX(double mx) {
-        return (mx - this.width / 2.0) / scale + this.width / 2.0;
+        return (mx - this.width / 2.0) / scale + this.width / 2.0 - shX;
     }
 
     private double toY(double my) {
-        return (my - this.height / 2.0) / scale + this.height / 2.0;
+        return (my - this.height / 2.0) / scale + this.height / 2.0 - shY;
     }
 
     private static String modVersion() {
@@ -369,18 +400,31 @@ public class WinVisualsScreen extends Screen {
         // Screen.renderWithTooltip() already renders the background before render().
         // Calling it again here runs renderBlurredBackground() twice in one frame on 1.21.11.
 
-        scale = Math.max(0.3f, cfg.uiScale * fit()) * (0.96f + 0.04f * vis);
-        double mx = toX(mouseX), my = toY(mouseY);
+        float pop = popScale();
+        scale = Math.max(0.3f, cfg.uiScale * fit()) * pop;
+        updateParallax(mouseX, mouseY);
+        double mx = 0, my = 0;
         g.pose().pushMatrix();
         g.pose().translate(this.width / 2.0f, this.height / 2.0f);
         g.pose().scale(scale, scale);
         g.pose().translate(-this.width / 2.0f, -this.height / 2.0f);
+        g.pose().translate(shX, shY);
+        mx = toX(mouseX);
+        my = toY(mouseY);
+        curX = mx;
+        curY = my;
 
         px = (this.width - PW) / 2;
         py = (this.height - PH) / 2 + (int) ((1f - vis) * 10);
 
-        kit.halo(g, px - 24, py - 24, PW + 48, PH + 48, Kit.a(kit.glow, vis * 0.16f));
+        // back layer: coloured light that drifts against the panel, so the glass seems to float above it
+        float tm = (System.currentTimeMillis() % 600_000L) / 1000f;
+        int bx = Math.round(parX * 9f), by = Math.round(parY * 7f);
+        kit.halo(g, px - 24 + bx, py - 24 + by, PW + 48, PH + 48, Kit.a(kit.glow, vis * 0.16f));
+        kit.halo(g, px - 40 + bx * 2 + (int) (Math.sin(tm * 0.35f) * 14), py - 30 + by * 2, 150, 110, Kit.a(kit.accent, vis * 0.11f));
+        kit.halo(g, px + PW - 110 + bx * 2, py + PH - 80 + by * 2 + (int) (Math.cos(tm * 0.3f) * 12), 160, 120, Kit.a(kit.select, vis * 0.08f));
         kit.glass(g, px, py, PW, PH, 12, 0.0f, vis, true);
+        liquid(g, px, py, PW, PH, 12, vis, mx, my, 1f);
 
         boolean blocked = popup != null;
         double hx = blocked ? -9999 : mx, hy = blocked ? -9999 : my;
@@ -398,6 +442,31 @@ public class WinVisualsScreen extends Screen {
             if (popup.closed) popup = null;
         }
         g.pose().popMatrix();
+    }
+
+    /**
+     * Liquid-glass light on top of a panel: a soft highlight that follows the cursor, a slow caustic that
+     * drifts across the surface and a bright edge on the lit side. Clipped to the panel.
+     */
+    private void liquid(GuiGraphics g, int x, int y, int w, int h, int r, float vis, double mx, double my, float strength) {
+        if (!cfg.uiAnimations || vis < 0.05f) return;
+        g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
+        float tm = (System.currentTimeMillis() % 600_000L) / 1000f;
+        float k = vis * strength;
+        // caustic sheens
+        int cx = x + (int) ((0.5 + 0.38 * Math.sin(tm * 0.21f)) * w);
+        int cy = y + (int) ((0.5 + 0.30 * Math.cos(tm * 0.17f)) * h);
+        kit.halo(g, cx - w / 3, cy - h / 3, w * 2 / 3, h * 2 / 3, Kit.a(0xFFFFFFFF, k * 0.035f));
+        // cursor light
+        if (mx > x - 60 && mx < x + w + 60 && my > y - 60 && my < y + h + 60) {
+            int rad = Math.max(70, Math.min(w, h) / 2);
+            kit.halo(g, (int) mx - rad, (int) my - rad, rad * 2, rad * 2, Kit.a(0xFFFFFFFF, k * 0.075f));
+            kit.halo(g, (int) mx - rad / 3, (int) my - rad / 3, rad * 2 / 3, rad * 2 / 3, Kit.a(0xFFFFFFFF, k * 0.06f));
+        }
+        g.disableScissor();
+        // the rim is brighter on the side facing the cursor
+        float side = (float) Math.max(0.0, Math.min(1.0, 0.5 + (mx - (x + w / 2.0)) / (w * 1.2)));
+        kit.ro(g, x, y, w, h, r, Kit.a(0xFFFFFFFF, k * (0.10f + 0.12f * (1f - side))));
     }
 
     // ---------------------------------------------------------------- sidebar
@@ -541,6 +610,7 @@ public class WinVisualsScreen extends Screen {
     private void renderCard(GuiGraphics g, Module m, int x, int y, int w, int h, boolean hover, float al) {
         boolean isOn = on(m);
         float hv = kit.an("h:" + m.id, hover ? 1f : 0f, 16);
+        y -= Math.round(hv * 1.2f);
         float ov = kit.an("o:" + m.id, isOn ? 1f : 0f, 12);
         float sv = kit.an("s:" + m.id, sheet == m ? 1f : 0f, 14);
         if (ov > 0.02f) kit.halo(g, x - 4, y - 4, w + 8, h + 8, Kit.a(kit.glow, al * 0.07f * ov));
@@ -548,6 +618,13 @@ public class WinVisualsScreen extends Screen {
         kit.ro(g, x, y, w, h, 6, Kit.a(Kit.mix(0x2EFFFFFF, kit.accent, Math.max(ov * 0.35f, sv)), al * (0.55f + 0.35f * hv + 0.3f * ov)));
         // white bar of an enabled card
         if (ov > 0.02f) kit.rr(g, x, y + 4, 2, h - 8, 1, Kit.a(kit.select, al * ov));
+        // liquid lens: light that follows the cursor over a hovered card
+        if (hv > 0.04f) {
+            g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
+            kit.halo(g, (int) curX - 38, (int) curY - 26, 76, 52, Kit.a(0xFFFFFFFF, al * hv * 0.16f));
+            g.disableScissor();
+            kit.rr(g, x + 5, y + 1, w - 10, 1, 0, Kit.a(0xFFFFFFFF, al * hv * 0.25f));
+        }
 
         int mid = y + (h - 9) / 2;
         int iconCol = Kit.mix(kit.sub, kit.select, 0.4f + 0.6f * ov);
@@ -637,6 +714,7 @@ public class WinVisualsScreen extends Screen {
         int x = sheetX(), y = sheetY(), w = SHEET_W, h = sheetH();
         kit.halo(g, x - 12, y - 12, w + 24, h + 24, Kit.a(kit.glow, vis * 0.14f * st));
         kit.glass(g, x, y, w, h, 10, 0.02f, vis, true);
+        liquid(g, x, y, w, h, 10, vis * st, curX, curY, 0.8f);
         boolean isOn = on(m);
         kit.icon(g, m.icon, x + 10, y + 9, 12, Kit.a(kit.select, vis));
         kit.text(g, kit.fit(m.name(), w - 90, 1f), x + 28, y + 8, Kit.a(kit.text, vis), 1f, true);

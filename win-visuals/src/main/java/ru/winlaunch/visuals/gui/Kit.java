@@ -114,6 +114,16 @@ final class Kit {
         rr(g, x, y, w, h, r, body(lift, alpha));
         if (h > 20) rr(g, x + 1, y + 1, w - 2, Math.min(h - 2, Math.max(r * 2, h / 5)), r, a(0x0DFFFFFF, alpha));
         ro(g, x, y, w, h, r, a(mix(0x40FFFFFF, accent, 0.25f), alpha));
+        if (h > 14 && w > 4 * r + 8) {
+            // liquid glass: a bright specular line along the top that fades toward the right, and a dim lower lip
+            int len = w - 2 * r - 2, steps = 10;
+            for (int i = 0; i < steps; i++) {
+                int sx = x + r + 1 + len * i / steps, ex = x + r + 1 + len * (i + 1) / steps;
+                float f = 1f - i / (float) steps;
+                g.fill(sx, y + 1, ex, y + 2, a(0xFFFFFFFF, alpha * (0.07f + 0.30f * f * f)));
+            }
+            g.fill(x + r + 4, y + h - 2, x + w - r - 4, y + h - 1, a(0xFFFFFFFF, alpha * 0.07f));
+        }
     }
 
     void icon(GuiGraphics g, String name, int x, int y, int size, int color) {
