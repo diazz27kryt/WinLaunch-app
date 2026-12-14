@@ -31,15 +31,14 @@ import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 
 /**
- * Wallpapers for the main menu of the game instead of the vanilla panorama. Wallpaper 0 is a still picture with the
- * menu drawn into it, 1..5 are animated (pre-cut JPEG frames played at 12 fps). Purely visual; the buttons only open
- * the same screens as the vanilla ones.
+ * The still wallpaper of the main menu of the game instead of the vanilla panorama, with the menu drawn into the
+ * picture. Purely visual; the hit areas only open the same screens as the vanilla buttons.
  */
 public final class TitleWallpaper {
     private TitleWallpaper() {}
 
-    public static final int COUNT = 6;
-    private static final int[] FRAMES = {0, 132, 132, 28, 108, 132};
+    public static final int COUNT = 1;
+    private static final int[] FRAMES = {0};
     private static final int FPS = 12;
     private static final int VW = 1280, VH = 720;
     private static final int DW = 1672, DH = 941;
@@ -51,8 +50,7 @@ public final class TitleWallpaper {
         {1205, 580, 1597, 660},   // 1 servers
         {1175, 680, 1588, 762},   // 2 options
         {1075, 792, 1312, 860},   // 3 language
-        {1340, 792, 1585, 860},   // 4 quit
-        {1523, 30, 1637, 127}     // 5 wallpaper switch
+        {1340, 792, 1585, 860}    // 4 quit
     };
     private static final String[] LABELS = {"play", "servers", "options", "language", "quit"};
 
@@ -354,7 +352,7 @@ public final class TitleWallpaper {
                 case 2 -> mc.setScreen(new OptionsScreen(screen, mc.options));
                 case 3 -> mc.setScreen(new LanguageSelectScreen(screen, mc.options, mc.getLanguageManager()));
                 case 4 -> mc.stop();
-                default -> mc.setScreen(new WallpaperScreen(screen));
+                default -> { }
             }
             return true;
         }
