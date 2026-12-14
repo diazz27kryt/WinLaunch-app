@@ -220,7 +220,7 @@ public class VisualsConfig {
         if (hatStyle == null) hatStyle = HatStyle.CONE;
         if (glasses == null) glasses = GlassesStyle.OFF;
         if (auraStyle == null) auraStyle = AuraStyle.RINGS;
-        if (wallpaperIndex < 0 || wallpaperIndex >= 6) wallpaperIndex = 0;
+        wallpaperIndex = 0;
         if (!validColor(uiMain)) uiMain = "0A0B10";
         if (!validColor(uiAccent)) uiAccent = "E8E8F2";
         if (!validColor(uiToggle)) uiToggle = "F4F4FA";

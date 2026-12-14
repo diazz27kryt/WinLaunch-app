@@ -38,7 +38,7 @@ import java.nio.IntBuffer;
 public final class TitleWallpaper {
     private TitleWallpaper() {}
 
-    public static final int COUNT = 6;
+    public static final int COUNT = 1;
     private static final int[] FRAMES = {0, 132, 132, 28, 108, 132};
     private static final int FPS = 12;
     private static final int VW = 1280, VH = 720;
@@ -354,7 +354,9 @@ public final class TitleWallpaper {
                 case 2 -> mc.setScreen(new OptionsScreen(screen, mc.options));
                 case 3 -> mc.setScreen(new LanguageSelectScreen(screen, mc.options, mc.getLanguageManager()));
                 case 4 -> mc.stop();
-                default -> mc.setScreen(new WallpaperScreen(screen));
+                default -> {
+                    return false;
+                }
             }
             return true;
         }
