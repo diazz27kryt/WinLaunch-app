@@ -109,6 +109,95 @@ public class WinVisualsScreen extends Screen {
         return Minecraft.getInstance();
     }
 
+    // ---------------------------------------------------------------- walk pad
+    // On a touch screen the launcher's stick is unusable while a menu is open, so the menu has its own latching pad:
+    // tap a key to start holding it, tap again to let go.
+
+    private boolean padOpen;
+    private final boolean[] padOn = new boolean[6];
+    private static final int PAD_BW = 34, PAD_BH = 18, PAD_GAP = 4;
+
+    private net.minecraft.client.KeyMapping padKey(int i) {
+        var o = mc().options;
+        return switch (i) {
+            case 0 -> o.keyUp;
+            case 1 -> o.keyLeft;
+            case 2 -> o.keyDown;
+            case 3 -> o.keyRight;
+            case 4 -> o.keyJump;
+            default -> o.keySprint;
+        };
+    }
+
+    private String padLabel(int i) {
+        return switch (i) {
+            case 0 -> "W";
+            case 1 -> "A";
+            case 2 -> "S";
+            case 3 -> "D";
+            case 4 -> t("walk.jump");
+            default -> t("walk.sprint");
+        };
+    }
+
+    private int padW() {
+        return 6 * PAD_BW + 5 * PAD_GAP + 12;
+    }
+
+    private int padX() {
+        return px + (PW - padW()) / 2;
+    }
+
+    private int padY() {
+        return py + PH - 30;
+    }
+
+    private void applyPad() {
+        if (mc().level == null) return;
+        for (int i = 0; i < padOn.length; i++) if (padOn[i]) padKey(i).setDown(true);
+    }
+
+    private void releasePad() {
+        for (int i = 0; i < padOn.length; i++) {
+            if (padOn[i] && mc().options != null) padKey(i).setDown(false);
+            padOn[i] = false;
+        }
+    }
+
+    private void renderPad(GuiGraphics g, double mx, double my, float vis) {
+        if (!padOpen || mc().level == null) return;
+        int x = padX(), y = padY(), w = padW();
+        kit.glass(g, x, y, w, 24, 10, 0.05f, vis, true);
+        for (int i = 0; i < 6; i++) {
+            int bx = x + 6 + i * (PAD_BW + PAD_GAP), by = y + 3;
+            boolean hov = Kit.inside(mx, my, bx, by, PAD_BW, PAD_BH);
+            float ov = kit.an("pad" + i, padOn[i] ? 1f : 0f, 16);
+            kit.rr(g, bx, by, PAD_BW, PAD_BH, 7, Kit.a(Kit.mix(0x33FFFFFF, kit.toggle, ov), vis * (0.55f + 0.25f * (hov ? 1 : 0) + 0.2f * ov)));
+            kit.ro(g, bx, by, PAD_BW, PAD_BH, 7, Kit.a(Kit.mix(0x66FFFFFF, kit.select, ov), vis));
+            float sc = Math.min(0.85f, (PAD_BW - 6f) / Math.max(1, kit.tw(padLabel(i), 1f)));
+            kit.textC(g, padLabel(i), bx + PAD_BW / 2, by + kit.ty(PAD_BH, sc), Kit.a(ov > 0.5f ? 0xFF101014 : kit.text, vis), sc, false);
+        }
+    }
+
+    private boolean tapPad(double mx, double my) {
+        if (!padOpen || mc().level == null) return false;
+        int x = padX(), y = padY();
+        if (!Kit.inside(mx, my, x, y, padW(), 24)) return false;
+        for (int i = 0; i < 6; i++) {
+            if (Kit.inside(mx, my, x + 6 + i * (PAD_BW + PAD_GAP), y + 3, PAD_BW, PAD_BH)) {
+                padOn[i] = !padOn[i];
+                if (!padOn[i]) padKey(i).setDown(false);
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public void removed() {
+        releasePad();
+        super.removed();
+    }
+
     private float visibility() {
         if (!cfg.uiAnimations) return closing ? 0f : 1f;
         long now = System.currentTimeMillis();
@@ -349,7 +438,7 @@ public class WinVisualsScreen extends Screen {
     }
 
     private int searchX() {
-        return closeX() - 20 - 20 - 6 - 118;
+        return closeX() - 20 - 20 - 20 - 6 - 118;
     }
 
     // ================================================================= render
@@ -441,6 +530,7 @@ public class WinVisualsScreen extends Screen {
             default -> renderGrid(g, hx, hy, vis);
         }
         renderSheet(g, hx, hy, vis);
+        renderPad(g, hx, hy, vis);
         if (cfg.uiAnimations) GlassFx.ripples(kit, g, px, py, PW, PH, vis);
         renderToast(g, vis);
         if (popup != null) {
@@ -535,6 +625,7 @@ public class WinVisualsScreen extends Screen {
             g.fill(cx, sy + 4, cx + 1, sy + sh - 4, Kit.a(kit.text, vis));
         }
         // buttons: favourites, interface, close
+        if (mc().level != null) topButton(g, closeX() - 60, y + 1, "arrow_up", padOpen, mx, my, vis, 0xFF7BE0A0);
         topButton(g, closeX() - 40, y + 1, "star", nav.equals("favorites"), mx, my, vis, 0xFFFFD54A);
         topButton(g, closeX() - 20, y + 1, "palette", nav.equals("uipage"), mx, my, vis, kit.select);
         topButton(g, closeX(), y + 1, "close", false, mx, my, vis, 0xFFFF7B7B);
@@ -1295,12 +1386,18 @@ public class WinVisualsScreen extends Screen {
             if (popup.closed) popup = null;
             return true;
         }
+        if (tapPad(mx, my)) return true;
         pressArea = Area.NONE;
         moved = false;
         pressX = mx;
         pressY = my;
 
         int ty = topY();
+        if (mc().level != null && Kit.inside(mx, my, closeX() - 60, ty + 1, 18, 18)) {
+            padOpen = !padOpen;
+            if (!padOpen) releasePad();
+            return true;
+        }
         if (Kit.inside(mx, my, closeX(), ty + 1, 18, 18)) {
             onClose();
             return true;
@@ -1601,6 +1698,7 @@ public class WinVisualsScreen extends Screen {
 
     @Override
     public void tick() {
+        applyPad();
         if (closing && System.currentTimeMillis() - closeAt > 170) {
             closing = false;
             super.onClose();
@@ -1650,6 +1748,13 @@ public class WinVisualsScreen extends Screen {
     }
 
     /** Opens a category (by number) of the sidebar. */
+    /** Shows the walk pad and latches the key with the given index (W, A, S, D, jump, sprint); used by the game test. */
+    public void latchPadKey(int i) {
+        padOpen = true;
+        padOn[i] = !padOn[i];
+        if (!padOn[i]) padKey(i).setDown(false);
+    }
+
     public void selectCategory(int index) {
         selectNav(Modules.CATEGORIES[Math.max(0, Math.min(Modules.CATEGORIES.length - 1, index))]);
     }

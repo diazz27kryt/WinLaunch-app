@@ -833,5 +833,7 @@
   "winvisuals.gui.opt.parallaxstr": "Сила параллакса",
   "winvisuals.gui.desc.parallaxstr": "Насколько сильно смещаются слои",
   "winvisuals.gui.opt.overlay": "Играть с меню",
-  "winvisuals.gui.desc.overlay": "Без размытия, можно ходить и переключать функции"
+  "winvisuals.gui.desc.overlay": "Без размытия, можно ходить и переключать функции",
+  "winvisuals.gui.walk.jump": "Прыжок",
+  "winvisuals.gui.walk.sprint": "Бег"
 }

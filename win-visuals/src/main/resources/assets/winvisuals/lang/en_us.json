@@ -833,5 +833,7 @@
   "winvisuals.gui.opt.parallaxstr": "Parallax strength",
   "winvisuals.gui.desc.parallaxstr": "How far the layers move",
   "winvisuals.gui.opt.overlay": "Play with menu open",
-  "winvisuals.gui.desc.overlay": "No blur; keep walking while toggling modules"
+  "winvisuals.gui.desc.overlay": "No blur; keep walking while toggling modules",
+  "winvisuals.gui.walk.jump": "Jump",
+  "winvisuals.gui.walk.sprint": "Sprint"
 }

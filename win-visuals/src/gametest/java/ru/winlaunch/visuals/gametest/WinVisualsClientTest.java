@@ -65,6 +65,14 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.menuOverlay = true;
         cfg.uiStyle = VisualsConfig.UiStyle.LIQUID;
         context.waitTicks(6);
+        // The walk pad holds a key while the menu is open (the touch stick does not work there).
+        context.runOnClient(client -> screen(client).latchPadKey(0));
+        context.waitTicks(5);
+        check("walk-pad-holds-forward", context.computeOnClient(client -> client.options.keyUp.isDown()));
+        shot(context, "wv_gui_walkpad");
+        context.runOnClient(client -> screen(client).latchPadKey(0));
+        context.waitTicks(3);
+        check("walk-pad-releases", context.computeOnClient(client -> !client.options.keyUp.isDown()));
 
         // Every category opens and shows at least one card.
         for (int i = 0; i < WinVisualsScreen.categoryCount(); i++) {
