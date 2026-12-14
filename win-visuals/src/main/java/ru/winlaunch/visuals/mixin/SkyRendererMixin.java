@@ -22,7 +22,7 @@ public abstract class SkyRendererMixin {
                                     float starAngle, MoonPhase moonPhase, float rainBrightness,
                                     float starBrightness, CallbackInfo ci) {
         VisualsConfig cfg = VisualsConfig.get();
-        if (!cfg.enabled || PerfGovernor.skyDisabled() || cfg.skyPreset == VisualsConfig.SkyPreset.VANILLA) return;
+        if (!cfg.enabled || PerfGovernor.skyDisabled() || cfg.skyPreset == VisualsConfig.SkyPreset.VANILLA || FogFx.active()) return;
         AuroraSkyRenderer.render(poseStack.last().pose(), starAngle);
     }
 
@@ -30,7 +30,7 @@ public abstract class SkyRendererMixin {
     @Inject(method = "renderStars", at = @At("HEAD"), cancellable = true)
     private void winvisuals$skipVanillaStars(float brightness, PoseStack poseStack, CallbackInfo ci) {
         VisualsConfig cfg = VisualsConfig.get();
-        if (cfg.enabled && cfg.skyStars && !PerfGovernor.skyDisabled() && cfg.skyPreset != VisualsConfig.SkyPreset.VANILLA) ci.cancel();
+        if (FogFx.active() || (cfg.enabled && cfg.skyStars && !PerfGovernor.skyDisabled() && cfg.skyPreset != VisualsConfig.SkyPreset.VANILLA)) ci.cancel();
     }
 
     /** The sky dome takes the world fog colour. */
