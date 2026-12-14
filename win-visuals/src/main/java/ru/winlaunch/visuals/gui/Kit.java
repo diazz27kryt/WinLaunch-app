@@ -19,6 +19,13 @@ final class Kit {
     boolean glowOn = true;
     float panelAlpha = 0.9f;
     boolean animate = true;
+    VisualsConfig.UiStyle style = VisualsConfig.UiStyle.CLASSIC;
+    boolean parallax = true;
+    float parStr = 0.7f;
+    /** Smoothed parallax offset, -1..1 on each axis (set by the screen every frame). */
+    float parX, parY;
+    /** Cursor position in menu coordinates (for the light that follows it). */
+    double lx = -9999, ly = -9999;
     float dt = 0.016f;
     long now;
     private long lastNanos;
@@ -41,6 +48,9 @@ final class Kit {
         glowOn = c.uiGlowOn;
         panelAlpha = c.menuOpacity;
         animate = c.uiAnimations;
+        style = c.uiStyle;
+        parallax = c.uiParallax;
+        parStr = c.uiParallaxStrength;
         long n = System.nanoTime();
         dt = lastNanos == 0 ? 0.016f : Math.max(0.001f, Math.min(0.05f, (n - lastNanos) / 1e9f));
         lastNanos = n;
@@ -109,7 +119,19 @@ final class Kit {
     }
 
     /** A frosted glass panel: soft outer ring, body, a lighter sheen on top and a fine outline. */
+    void scissor(GuiGraphics g, int x, int y, int w, int h) {
+        g.enableScissor(x, y, x + Math.max(1, w), y + Math.max(1, h));
+    }
+
+    void unscissor(GuiGraphics g) {
+        g.disableScissor();
+    }
+
     void glass(GuiGraphics g, int x, int y, int w, int h, int r, float lift, float alpha, boolean outer) {
+        if (style != VisualsConfig.UiStyle.CLASSIC) {
+            GlassFx.panel(this, g, x, y, w, h, r, lift, alpha, outer);
+            return;
+        }
         if (outer) ro(g, x - 2, y - 2, w + 4, h + 4, r + 2, a(0x18FFFFFF, alpha));
         rr(g, x, y, w, h, r, body(lift, alpha));
         if (h > 20) rr(g, x + 1, y + 1, w - 2, Math.min(h - 2, Math.max(r * 2, h / 5)), r, a(0x0DFFFFFF, alpha));
@@ -209,7 +231,17 @@ final class Kit {
         rr(g, x, y, w, h, 5, mix(a(0x33000000, alpha), onC, on));
         ro(g, x, y, w, h, 5, a(mix(0x55FFFFFF, toggle, on), alpha * (hot ? 1f : 0.85f)));
         int kx = x + 2 + Math.round(on * (w - 8 - 4));
-        circle(g, kx + 3, y + h / 2, 3, mix(a(0xFFC8C8D0, alpha), a(0xFF101014, alpha), on));
+        int kc = mix(a(0xFFC8C8D0, alpha), a(0xFF101014, alpha), on);
+        if (style == VisualsConfig.UiStyle.CLASSIC) {
+            circle(g, kx + 3, y + h / 2, 3, kc);
+        } else {
+            // the knob stretches while it travels, like a drop of liquid
+            int stretch = Math.round(3f * (float) Math.sin(Math.PI * on));
+            int kw = 6 + stretch;
+            int kl = on < 0.5f ? kx : kx - stretch;
+            rr(g, kl, y + 2, kw, 6, 3, kc);
+            rr(g, kl + 1, y + 2, Math.max(1, kw - 2), 2, 1, a(0x66FFFFFF, alpha * (1f - on * 0.6f)));
+        }
         if (on > 0.3f) halo(g, x - 4, y - 4, w + 8, h + 8, a(glow, alpha * 0.14f * on));
         if (off == 0) return;
     }

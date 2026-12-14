@@ -52,6 +52,19 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         context.runOnClient(client -> client.setScreen(new WinVisualsScreen()));
         context.waitTicks(25);
         shot(context, "wv_gui_home");
+        check("menu-not-pausing", context.computeOnClient(client -> !client.screen.isPauseScreen()));
+        // The three window styles, and the classic one with the world blurred behind it.
+        for (VisualsConfig.UiStyle st : VisualsConfig.UiStyle.values()) {
+            cfg.uiStyle = st;
+            context.waitTicks(10);
+            shot(context, "wv_gui_style_" + st.name().toLowerCase());
+        }
+        cfg.menuOverlay = false;
+        context.waitTicks(8);
+        shot(context, "wv_gui_blurred");
+        cfg.menuOverlay = true;
+        cfg.uiStyle = VisualsConfig.UiStyle.LIQUID;
+        context.waitTicks(6);
 
         // Every category opens and shows at least one card.
         for (int i = 0; i < WinVisualsScreen.categoryCount(); i++) {

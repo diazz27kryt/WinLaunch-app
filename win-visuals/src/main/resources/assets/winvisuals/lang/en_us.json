@@ -822,5 +822,16 @@
   "winvisuals.gui.landing.wave": "Blue wave",
   "winvisuals.gui.landing.unit": "Angle circle",
   "winvisuals.gui.landing.smiley": "Smiley",
-  "winvisuals.gui.landing.runes": "Rune circle"
+  "winvisuals.gui.landing.runes": "Rune circle",
+  "winvisuals.gui.opt.uistyle": "Window style",
+  "winvisuals.gui.desc.uistyle": "Look of the glass panels",
+  "winvisuals.gui.uistyle.classic": "Classic",
+  "winvisuals.gui.uistyle.liquid": "Liquid Glass",
+  "winvisuals.gui.uistyle.prism": "Prism",
+  "winvisuals.gui.opt.parallax": "Parallax",
+  "winvisuals.gui.desc.parallax": "Background and panels follow the cursor",
+  "winvisuals.gui.opt.parallaxstr": "Parallax strength",
+  "winvisuals.gui.desc.parallaxstr": "How far the layers move",
+  "winvisuals.gui.opt.overlay": "Play with menu open",
+  "winvisuals.gui.desc.overlay": "No blur; keep walking while toggling modules"
 }

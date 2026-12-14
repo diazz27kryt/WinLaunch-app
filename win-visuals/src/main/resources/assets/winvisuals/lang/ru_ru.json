@@ -822,5 +822,16 @@
   "winvisuals.gui.landing.wave": "Синяя волна",
   "winvisuals.gui.landing.unit": "Круг с углами",
   "winvisuals.gui.landing.smiley": "Смайлик",
-  "winvisuals.gui.landing.runes": "Круг рун"
+  "winvisuals.gui.landing.runes": "Круг рун",
+  "winvisuals.gui.opt.uistyle": "Стиль окна",
+  "winvisuals.gui.desc.uistyle": "Вид стеклянных панелей",
+  "winvisuals.gui.uistyle.classic": "Классика",
+  "winvisuals.gui.uistyle.liquid": "Liquid Glass",
+  "winvisuals.gui.uistyle.prism": "Призма",
+  "winvisuals.gui.opt.parallax": "Параллакс",
+  "winvisuals.gui.desc.parallax": "Фон и панели двигаются за курсором",
+  "winvisuals.gui.opt.parallaxstr": "Сила параллакса",
+  "winvisuals.gui.desc.parallaxstr": "Насколько сильно смещаются слои",
+  "winvisuals.gui.opt.overlay": "Играть с меню",
+  "winvisuals.gui.desc.overlay": "Без размытия, можно ходить и переключать функции"
 }

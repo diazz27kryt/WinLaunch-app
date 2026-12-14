@@ -118,6 +118,34 @@ public class WinVisualsScreen extends Screen {
         return Math.max(0f, in * out);
     }
 
+    /** Opening pops out with a small overshoot; closing shrinks back. */
+    private float popScale(float vis) {
+        if (!cfg.uiAnimations) return 1f;
+        if (closing) return 0.94f + 0.06f * vis;
+        float t = Math.min(1f, (System.currentTimeMillis() - openedAt) / 460f);
+        float c1 = 1.9f, c3 = c1 + 1f, u = t - 1f;
+        float back = 1f + c3 * u * u * u + c1 * u * u;
+        return 0.86f + 0.14f * back;
+    }
+
+    /** Moves the parallax offset toward the cursor, with a slow drift so it lives on touch screens too. */
+    private void updateParallax(int mouseX, int mouseY) {
+        float tx = 0f, ty = 0f;
+        if (cfg.uiParallax) {
+            float t = System.currentTimeMillis() / 1000f;
+            float nx = this.width > 0 ? (mouseX / (float) this.width - 0.5f) * 2f : 0f;
+            float ny = this.height > 0 ? (mouseY / (float) this.height - 0.5f) * 2f : 0f;
+            tx = nx * 0.8f;
+            ty = ny * 0.8f;
+            if (cfg.uiAnimations) {
+                tx += (float) Math.sin(t * 0.35f) * 0.3f;
+                ty += (float) Math.cos(t * 0.27f) * 0.22f;
+            }
+        }
+        kit.parX = kit.an("parx", tx, 5f);
+        kit.parY = kit.an("pary", ty, 5f);
+    }
+
     private float fit() {
         return Math.min(1f, Math.min((this.width - 8f) / PW, (this.height - 8f) / PH));
     }
@@ -330,9 +358,16 @@ public class WinVisualsScreen extends Screen {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         float vis = visibility();
         int w = this.width, h = this.height;
+        kit.now = System.currentTimeMillis();
         if (mc().level != null) {
+            if (cfg.menuOverlay) {
+                // light overlay: no blur, so the game stays smooth and visible behind the menu
+                g.fill(0, 0, w, h, Kit.a(0xFF000000, 0.22f * vis));
+                return;
+            }
             renderBlurredBackground(g);
             g.fill(0, 0, w, h, Kit.a(0xFF000000, Math.min(0.7f, cfg.backgroundDim * 0.8f) * vis));
+            GlassFx.backdrop(kit, g, w, h, vis);
             return;
         }
         g.fill(0, 0, w, h, Kit.a(0xFA020309, vis));
@@ -351,7 +386,12 @@ public class WinVisualsScreen extends Screen {
             v = 0f;
             u = (tw - rw) / 2f;
         }
-        g.blit(RenderPipelines.GUI_TEXTURED, SPACE, 0, 0, u, v, w, h, rw, rh, tw, th, Kit.a(0xFFFFFFFF, vis));
+        // parallax: look at a slightly smaller part of the picture and slide it against the cursor
+        int sw = Math.round(rw * 0.92f), sh = Math.round(rh * 0.92f);
+        float par = cfg.uiParallax ? kit.parStr : 0f;
+        float uu = u + (rw - sw) / 2f * (1f - kit.parX * par);
+        float vv = v + (rh - sh) / 2f * (1f - kit.parY * par);
+        g.blit(RenderPipelines.GUI_TEXTURED, SPACE, 0, 0, uu, vv, w, h, sw, sh, tw, th, Kit.a(0xFFFFFFFF, vis));
         g.fill(0, 0, w, h, Kit.a(((int) (Math.min(0.7f, cfg.backgroundDim * 0.75f) * 255f) << 24), vis));
         float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
         Random rnd = new Random(4242);
@@ -360,6 +400,7 @@ public class WinVisualsScreen extends Screen {
             float tw2 = 0.35f + 0.65f * (float) Math.abs(Math.sin(t * (0.6f + rnd.nextFloat() * 1.8f) + rnd.nextFloat() * 20f));
             g.fill(sx, sy, sx + 1, sy + 1, Kit.a(0xFFDCE6FF, vis * tw2));
         }
+        GlassFx.backdrop(kit, g, w, h, vis);
     }
 
     @Override
@@ -369,17 +410,25 @@ public class WinVisualsScreen extends Screen {
         // Screen.renderWithTooltip() already renders the background before render().
         // Calling it again here runs renderBlurredBackground() twice in one frame on 1.21.11.
 
-        scale = Math.max(0.3f, cfg.uiScale * fit()) * (0.96f + 0.04f * vis);
+        updateParallax(mouseX, mouseY);
+        scale = Math.max(0.3f, cfg.uiScale * fit()) * popScale(vis);
         double mx = toX(mouseX), my = toY(mouseY);
+        kit.lx = mx;
+        kit.ly = my;
         g.pose().pushMatrix();
         g.pose().translate(this.width / 2.0f, this.height / 2.0f);
         g.pose().scale(scale, scale);
         g.pose().translate(-this.width / 2.0f, -this.height / 2.0f);
 
-        px = (this.width - PW) / 2;
-        py = (this.height - PH) / 2 + (int) ((1f - vis) * 10);
+        int offX = cfg.uiParallax ? Math.round(kit.parX * 3.5f * kit.parStr) : 0;
+        int offY = cfg.uiParallax ? Math.round(kit.parY * 2.5f * kit.parStr) : 0;
+        px = (this.width - PW) / 2 + offX;
+        py = (this.height - PH) / 2 + (int) ((1f - vis) * 10) + offY;
 
-        kit.halo(g, px - 24, py - 24, PW + 48, PH + 48, Kit.a(kit.glow, vis * 0.16f));
+        // the halo sits one layer deeper than the panel, so it slides the other way
+        int hx0 = cfg.uiParallax ? Math.round(-kit.parX * 7f * kit.parStr) : 0;
+        int hy0 = cfg.uiParallax ? Math.round(-kit.parY * 5f * kit.parStr) : 0;
+        kit.halo(g, px - 24 + hx0, py - 24 + hy0, PW + 48, PH + 48, Kit.a(kit.glow, vis * 0.16f));
         kit.glass(g, px, py, PW, PH, 12, 0.0f, vis, true);
 
         boolean blocked = popup != null;
@@ -392,6 +441,7 @@ public class WinVisualsScreen extends Screen {
             default -> renderGrid(g, hx, hy, vis);
         }
         renderSheet(g, hx, hy, vis);
+        if (cfg.uiAnimations) GlassFx.ripples(kit, g, px, py, PW, PH, vis);
         renderToast(g, vis);
         if (popup != null) {
             popup.render(g, mx, my, vis, this.width, this.height);
@@ -411,8 +461,14 @@ public class WinVisualsScreen extends Screen {
         kit.text(g, "v" + modVersion(), x + 34, y + 21, Kit.a(kit.sub, vis), 0.65f, false);
         kit.text(g, t("nav.categories"), x + 10, y + 34, Kit.a(kit.sub, vis * 0.8f), 0.62f, false);
         int total = NAV_TOP.length + NAV_CLIENT.length;
+        long since = System.currentTimeMillis() - openedAt;
         for (int i = 0; i < total; i++) {
-            if (i == NAV_TOP.length) kit.text(g, t("nav.client"), x + 10, navY(i) - 11, Kit.a(kit.sub, vis * 0.8f), 0.62f, false);
+            float ap = cfg.uiAnimations ? Math.max(0f, Math.min(1f, (since - 90 - i * 30L) / 260f)) : 1f;
+            ap = 1f - (1f - ap) * (1f - ap);
+            float va = vis * ap;
+            g.pose().pushMatrix();
+            g.pose().translate(Math.round((1f - ap) * -12f), 0f);
+            if (i == NAV_TOP.length) kit.text(g, t("nav.client"), x + 10, navY(i) - 11, Kit.a(kit.sub, va * 0.8f), 0.62f, false);
             String id = navId(i);
             int iy = navY(i);
             boolean hov = Kit.inside(mx, my, x + 4, iy, w - 8, 14);
@@ -420,17 +476,18 @@ public class WinVisualsScreen extends Screen {
             float sv = kit.an("n:" + id, sel ? 1f : 0f, 14);
             float hv = kit.an("nh:" + id, hov ? 1f : 0f, 16);
             if (sv > 0.01f || hv > 0.01f) {
-                kit.rr(g, x + 4, iy, w - 8, 14, 6, Kit.a(Kit.mix(0xFFFFFFFF, kit.accent, 0.4f), vis * (0.05f + 0.07f * hv + 0.12f * sv)));
+                kit.rr(g, x + 4, iy, w - 8, 14, 6, Kit.a(Kit.mix(0xFFFFFFFF, kit.accent, 0.4f), va * (0.05f + 0.07f * hv + 0.12f * sv)));
             }
-            if (sv > 0.01f) kit.rr(g, x + 4, iy + 3, 2, 8, 1, Kit.a(kit.select, vis * sv));
+            if (sv > 0.01f) kit.rr(g, x + 4, iy + 3, 2, 8, 1, Kit.a(kit.select, va * sv));
             int col = Kit.mix(kit.sub, kit.select, Math.max(sv, hv * 0.6f));
-            kit.icon(g, navIcon(id), x + 11, iy + 3, 8, Kit.a(col, vis));
-            kit.text(g, kit.fit(navLabel(id), w - 54, 0.85f), x + 24, iy + kit.ty(14, 0.85f), Kit.a(col, vis), 0.85f, false);
+            kit.icon(g, navIcon(id), x + 11, iy + 3, 8, Kit.a(col, va));
+            kit.text(g, kit.fit(navLabel(id), w - 54, 0.85f), x + 24, iy + kit.ty(14, 0.85f), Kit.a(col, va), 0.85f, false);
             String badge = null;
             if (id.equals("favorites")) badge = Integer.toString(cfg.favorites.size());
             else if (i < NAV_TOP.length) badge = Integer.toString(categoryCount(id));
             else if (id.equals("configs")) badge = Integer.toString(configs.size());
-            if (badge != null) kit.text(g, badge, x + w - 10 - kit.tw(badge, 0.7f), iy + kit.ty(14, 0.7f), Kit.a(kit.sub, vis * 0.9f), 0.7f, false);
+            if (badge != null) kit.text(g, badge, x + w - 10 - kit.tw(badge, 0.7f), iy + kit.ty(14, 0.7f), Kit.a(kit.sub, va * 0.9f), 0.7f, false);
+            g.pose().popMatrix();
         }
         String who = mc().getUser() == null ? "" : mc().getUser().getName();
         if (!who.isEmpty()) {
@@ -544,8 +601,14 @@ public class WinVisualsScreen extends Screen {
         float ov = kit.an("o:" + m.id, isOn ? 1f : 0f, 12);
         float sv = kit.an("s:" + m.id, sheet == m ? 1f : 0f, 14);
         if (ov > 0.02f) kit.halo(g, x - 4, y - 4, w + 8, h + 8, Kit.a(kit.glow, al * 0.07f * ov));
-        kit.rr(g, x, y, w, h, 6, kit.body(0.03f + 0.05f * hv + 0.03f * ov, al * (0.7f + 0.2f * hv)));
-        kit.ro(g, x, y, w, h, 6, Kit.a(Kit.mix(0x2EFFFFFF, kit.accent, Math.max(ov * 0.35f, sv)), al * (0.55f + 0.35f * hv + 0.3f * ov)));
+        // a small pop when the card is switched
+        int inf = kit.animate ? Math.round(1.6f * (float) Math.sin(Math.PI * ov)) : 0;
+        if (kit.style == VisualsConfig.UiStyle.CLASSIC) {
+            kit.rr(g, x - inf, y - inf, w + 2 * inf, h + 2 * inf, 6, kit.body(0.03f + 0.05f * hv + 0.03f * ov, al * (0.7f + 0.2f * hv)));
+            kit.ro(g, x - inf, y - inf, w + 2 * inf, h + 2 * inf, 6, Kit.a(Kit.mix(0x2EFFFFFF, kit.accent, Math.max(ov * 0.35f, sv)), al * (0.55f + 0.35f * hv + 0.3f * ov)));
+        } else {
+            GlassFx.card(kit, g, x - inf, y - inf, w + 2 * inf, h + 2 * inf, 6, hv, ov, sv, al);
+        }
         // white bar of an enabled card
         if (ov > 0.02f) kit.rr(g, x, y + 4, 2, h - 8, 1, Kit.a(kit.select, al * ov));
 
@@ -912,7 +975,11 @@ public class WinVisualsScreen extends Screen {
         r.add(Modules.slider("menuopacity", 0.4f, 1f, 0.05f, () -> cfg.menuOpacity, v -> cfg.menuOpacity = v, Modules.Fmt.PERCENT));
         r.add(Modules.slider("dim", 0.2f, 0.9f, 0.05f, () -> cfg.backgroundDim, v -> cfg.backgroundDim = v, Modules.Fmt.PERCENT));
         r.add(Modules.slider("scale", 0.75f, 1.5f, 0.05f, () -> cfg.uiScale, v -> cfg.uiScale = v, Modules.Fmt.PERCENT));
+        r.add(Modules.choice("uistyle", VisualsConfig.UiStyle.values(), () -> cfg.uiStyle, v -> cfg.uiStyle = v, "uistyle"));
         r.add(Modules.toggle("animations", () -> cfg.uiAnimations, v -> cfg.uiAnimations = v));
+        r.add(Modules.toggle("overlay", () -> cfg.menuOverlay, v -> cfg.menuOverlay = v));
+        r.add(Modules.toggle("parallax", () -> cfg.uiParallax, v -> cfg.uiParallax = v));
+        r.add(Modules.slider("parallaxstr", 0.2f, 1.5f, 0.1f, () -> cfg.uiParallaxStrength, v -> cfg.uiParallaxStrength = v, Modules.Fmt.PERCENT));
         r.add(Modules.toggle("compact", () -> cfg.compactUi, v -> cfg.compactUi = v));
         r.add(Modules.header("themes"));
         r.add(Modules.action("ui_savetheme", t("do.save"), () -> openThemePrompt()));
@@ -1222,6 +1289,7 @@ public class WinVisualsScreen extends Screen {
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
         if (closing) return true;
         double mx = toX(event.x()), my = toY(event.y());
+        if (cfg.uiAnimations && Kit.inside(mx, my, px, py, PW, PH)) GlassFx.ripple(mx, my, kit.select);
         if (popup != null) {
             popup.click(mx, my);
             if (popup.closed) popup = null;
@@ -1476,7 +1544,27 @@ public class WinVisualsScreen extends Screen {
                 return true;
             }
         }
+        if (cfg.menuOverlay && mc().level != null && !searchFocus && passToGame(event, true)) return true;
         return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean keyReleased(KeyEvent event) {
+        if (cfg.menuOverlay && mc().level != null) passToGame(event, false);
+        return super.keyReleased(event);
+    }
+
+    /** Walking keys keep working while the menu is open: they are handed to the game as if no screen was shown. */
+    private boolean passToGame(KeyEvent event, boolean down) {
+        var o = mc().options;
+        net.minecraft.client.KeyMapping[] keys = {o.keyUp, o.keyDown, o.keyLeft, o.keyRight, o.keyJump, o.keyShift, o.keySprint};
+        for (net.minecraft.client.KeyMapping k : keys) {
+            if (k.matches(event)) {
+                net.minecraft.client.KeyMapping.set(com.mojang.blaze3d.platform.InputConstants.getKey(event), down);
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

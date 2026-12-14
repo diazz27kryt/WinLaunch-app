@@ -44,6 +44,7 @@ public class VisualsConfig {
 
     public enum OutlineStyle { BOX, CORNERS, FILLED }
 
+    public enum UiStyle { CLASSIC, LIQUID, PRISM }
     public enum Theme { MONO, VIOLET, OCEAN, SAKURA, EMERALD, SUNSET }
 
     /** Built-in resource pack profiles exposed in the Render category. */
@@ -205,6 +206,8 @@ public class VisualsConfig {
         if (outlineStyle == null) outlineStyle = OutlineStyle.BOX;
         if (outlineColorSource == null) outlineColorSource = ColorSource.THEME;
         if (theme == null) theme = Theme.MONO;
+        if (uiStyle == null) uiStyle = UiStyle.LIQUID;
+        uiParallaxStrength = Math.max(0.2f, Math.min(uiParallaxStrength, 1.5f));
         if (freeLookMode == null) freeLookMode = FreeLookMode.HOLD;
         if (skyPreset == null) skyPreset = SkyPreset.COSMIC;
         if (stretch == null) stretch = Stretch.OFF;
@@ -315,6 +318,11 @@ public class VisualsConfig {
 
     public boolean showHud = true;
     public boolean uiAnimations = true;
+    public UiStyle uiStyle = UiStyle.LIQUID;
+    public boolean uiParallax = true;
+    /** The menu does not blur the world and lets the player keep walking while it is open. */
+    public boolean menuOverlay = true;
+    public float uiParallaxStrength = 0.7f;
     public boolean compactUi = false;
     /** Wallpapers instead of the vanilla panorama on the main menu of the game. */
     public boolean titleWallpaper = true;
