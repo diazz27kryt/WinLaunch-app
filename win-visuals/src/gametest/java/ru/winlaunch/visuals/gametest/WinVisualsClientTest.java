@@ -697,6 +697,11 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         context.waitTicks(6);
         shot(context, "wv_fog");
         check("fog-applied", ru.winlaunch.visuals.FogFx.applied() > 0);
+        world.getServer().runCommand("tp @p 0 -60 0 0 -25");
+        context.waitTicks(8);
+        shot(context, "wv_fog_sky");
+        world.getServer().runCommand("tp @p 0 -60 0 0 0");
+        check("fog-sky-tint", ru.winlaunch.visuals.FogFx.sky(0xFF78A7FF) == (0xFF000000 | ru.winlaunch.visuals.FogFx.rgb()));
         cfg.fogDistance = 150f;
         cfg.worldFog = false;
         cfg.motionBlur = false;

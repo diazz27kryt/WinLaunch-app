@@ -7,7 +7,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import ru.winlaunch.visuals.AuroraSkyRenderer;
+import ru.winlaunch.visuals.FogFx;
 import ru.winlaunch.visuals.PerfGovernor;
 import ru.winlaunch.visuals.VisualsConfig;
 
@@ -29,5 +31,16 @@ public abstract class SkyRendererMixin {
     private void winvisuals$skipVanillaStars(float brightness, PoseStack poseStack, CallbackInfo ci) {
         VisualsConfig cfg = VisualsConfig.get();
         if (cfg.enabled && cfg.skyStars && !PerfGovernor.skyDisabled() && cfg.skyPreset != VisualsConfig.SkyPreset.VANILLA) ci.cancel();
+    }
+
+    /** The sky dome takes the world fog colour. */
+    @ModifyVariable(method = "renderSkyDisc", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private int winvisuals$skyDisc(int color) {
+        return FogFx.sky(color);
+    }
+
+    @ModifyVariable(method = "renderSunriseAndSunset", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private int winvisuals$sunGlow(int color) {
+        return FogFx.sunGlow(color);
     }
 }

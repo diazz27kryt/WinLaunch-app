@@ -26,6 +26,26 @@ public abstract class FogRendererMixin {
         return FogFx.distance(orig, true);
     }
 
+    @ModifyVariable(method = "updateBuffer", at = @At("HEAD"), argsOnly = true, ordinal = 2)
+    private float winvisuals$rdStart(float orig) {
+        return FogFx.limitStart(orig);
+    }
+
+    @ModifyVariable(method = "updateBuffer", at = @At("HEAD"), argsOnly = true, ordinal = 3)
+    private float winvisuals$rdEnd(float orig) {
+        return FogFx.limitEnd(orig, 1f);
+    }
+
+    @ModifyVariable(method = "updateBuffer", at = @At("HEAD"), argsOnly = true, ordinal = 4)
+    private float winvisuals$skyEnd(float orig) {
+        return FogFx.limitEnd(orig, 1f);
+    }
+
+    @ModifyVariable(method = "updateBuffer", at = @At("HEAD"), argsOnly = true, ordinal = 5)
+    private float winvisuals$cloudEnd(float orig) {
+        return FogFx.limitEnd(orig, 2.5f);
+    }
+
     /** The sky clear colour is the colour returned by setupFog. */
     @Inject(method = "setupFog", at = @At("RETURN"), cancellable = true)
     private void winvisuals$sky(CallbackInfoReturnable<Vector4f> cir) {

@@ -54,4 +54,39 @@ public final class FogFx {
         if (orig >= 1e20f || !active()) return orig;
         return isEnd ? end() : start();
     }
+
+    /** Render-distance, sky and cloud fog: pulled in to our distance, never pushed further out. */
+    public static float limit(float orig, float limit) {
+        if (orig >= 1e20f || !active()) return orig;
+        return Math.min(orig, limit);
+    }
+
+    public static float limitEnd(float orig, float scale) {
+        return limit(orig, end() * scale);
+    }
+
+    public static float limitStart(float orig) {
+        return limit(orig, start());
+    }
+
+    /** Colour of the sky disc: the fog colour, so the whole sky matches the fog. */
+    public static int sky(int orig) {
+        if (!active()) return orig;
+        return 0xFF000000 | rgb();
+    }
+
+    /** Clouds keep their own alpha but take most of the fog colour. */
+    public static int cloud(int orig) {
+        if (!active()) return orig;
+        int c = rgb();
+        int r = (int) (((orig >> 16) & 255) * 0.15f + ((c >> 16) & 255) * 0.85f);
+        int g = (int) (((orig >> 8) & 255) * 0.15f + ((c >> 8) & 255) * 0.85f);
+        int b = (int) ((orig & 255) * 0.15f + (c & 255) * 0.85f);
+        return (orig & 0xFF000000) | (r << 16) | (g << 8) | b;
+    }
+
+    /** The sunrise glow would add its own colour on top of the fog, so it is switched off. */
+    public static int sunGlow(int orig) {
+        return active() ? 0 : orig;
+    }
 }
