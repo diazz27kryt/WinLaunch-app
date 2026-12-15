@@ -44,6 +44,50 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         return (WinVisualsScreen) client.screen;
     }
 
+    /** Frames for the showcase video: waypoints (world markers and the list) and zoomed views. */
+    private static void checkPromo(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
+        world.getServer().runCommand("time set noon");
+        world.getServer().runCommand("gamemode creative @p");
+        cfg.enabled = true;
+        cfg.waypoints = true;
+        // A few landmarks: coloured towers.
+        world.getServer().runCommand("fill 22 -60 -8 24 -50 -6 minecraft:red_concrete");
+        world.getServer().runCommand("fill 22 -60 6 24 -54 8 minecraft:lime_concrete");
+        world.getServer().runCommand("fill 34 -60 -1 36 -46 1 minecraft:light_blue_concrete");
+        world.getServer().runCommand("fill 15 -60 -2 15 -57 2 minecraft:yellow_concrete");
+        String[] names = {"Дом", "Шахта", "База"};
+        int[][] at = {{23, -49, -7}, {23, -53, 7}, {35, -45, 0}};
+        for (int i = 0; i < names.length; i++) {
+            world.getServer().runCommand("tp @p " + at[i][0] + " " + at[i][1] + " " + at[i][2] + " 0 0");
+            context.waitTicks(4);
+            final String n = names[i];
+            context.runOnClient(client -> ru.winlaunch.visuals.Waypoints.addHere(client, n));
+        }
+        world.getServer().runCommand("tp @p 0 -60 0 270 -8");
+        context.waitTicks(12);
+        shot(context, "wv_promo_wp_hud");
+        world.getServer().runCommand("tp @p 0 -60 0 235 -5");
+        context.waitTicks(10);
+        shot(context, "wv_promo_wp_hud2");
+        context.runOnClient(client -> client.setScreen(new ru.winlaunch.visuals.gui.WaypointScreen()));
+        context.waitTicks(20);
+        shot(context, "wv_promo_wp_screen");
+        context.runOnClient(client -> client.setScreen(null));
+        context.waitTicks(4);
+        // Zoom: the same thing WinZoom does, a narrower field of view (2x, 5x, 12x of the default 70).
+        world.getServer().runCommand("tp @p 0 -60 0 270 -6");
+        double[] fovs = {70, 35, 14, 5.8};
+        String[] tags = {"1", "2", "5", "12"};
+        for (int i = 0; i < fovs.length; i++) {
+            final double f = fovs[i];
+            context.runOnClient(client -> client.options.fov().set((int) Math.round(f)));
+            context.waitTicks(8);
+            shot(context, "wv_promo_zoom_" + tags[i]);
+        }
+        context.runOnClient(client -> client.options.fov().set(70));
+        context.waitTicks(4);
+    }
+
     /** The whole menu: categories, switches, settings, search, favourites, palette, themes, configs. */
     private static void checkGui(ClientGameTestContext context, VisualsConfig cfg) {
         check("eight-categories", WinVisualsScreen.categoryCount() == 8);
@@ -986,6 +1030,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             checkOverlays(context, world, cfg);
             checkKillModes(context, world, cfg);
             checkLimit(context, cfg);
+            checkPromo(context, world, cfg);
             System.out.println("WVTEST done");
         }
     }
