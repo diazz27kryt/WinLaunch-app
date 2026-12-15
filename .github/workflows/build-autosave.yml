@@ -1,0 +1,43 @@
+name: Build AutoSave
+
+# Builds the standalone AutoSave Fabric mod (Minecraft 1.21.11) and uploads the jar as an artifact.
+on:
+  push:
+    paths:
+      - 'autosave/**'
+      - '.github/workflows/build-autosave.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.0'
+
+      - name: Build mod
+        working-directory: autosave
+        run: gradle build --no-daemon
+
+      - name: Collect jar
+        run: |
+          JAR=$(find autosave/build/libs -name 'autosave-*.jar' ! -name '*-sources.jar' | head -n 1)
+          test -n "$JAR"
+          mkdir -p out
+          cp "$JAR" out/autosave-1.21.11.jar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: autosave
+          path: out/autosave-1.21.11.jar
