@@ -273,6 +273,8 @@ public class VisualsConfig {
     public boolean nightVision = false;
     /** Own fog: colour and the distance (in blocks) at which nothing can be seen any more. */
     public boolean fog = false;
+    /** Experimental: one key press swaps to the spear, attacks once and swaps back. Off by default. */
+    public boolean spearSwap = false;
     public float fogDistance = 80f;
     public String fogColor = "A9B8D8";
 

@@ -357,6 +357,7 @@ public final class Modules {
         colorPair(hits, "colorsource", () -> c.hitColorSource, v -> c.hitColorSource = v, "owncolor", () -> c.hitColor, v -> c.hitColor = v);
         out.add(hits);
 
+        out.add(mod("spearswap", "combat", "burst", () -> c.spearSwap, v -> c.spearSwap = v));
         Module totem = mod("totem", "combat", "ring", () -> c.totemEffects, v -> c.totemEffects = v,
             choice("totemstyle", VisualsConfig.TotemStyle.values(), () -> c.totemStyle, v -> c.totemStyle = v, "totem"),
             action("totemtest", t("do.test"), () -> {

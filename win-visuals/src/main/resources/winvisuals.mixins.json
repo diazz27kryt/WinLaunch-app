@@ -18,6 +18,7 @@
     "SplashRendererMixin",
     "NametagMixin",
     "FogRendererMixin",
+    "MinecraftInvoker",
     "PostChainAccessor",
     "PostPassAccessor"
   ],
