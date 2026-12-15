@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "autosave",
+  "version": "${version}",
+  "name": "AutoSave",
+  "description": "Singleplayer safety net: when you fall, uses a water bucket, powder snow, slime, cobweb, vines, a ladder and similar items from your hotbar to stop the fall damage.",
+  "authors": ["WinLaunch"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["ru.winlaunch.autosave.AutoSave"] },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

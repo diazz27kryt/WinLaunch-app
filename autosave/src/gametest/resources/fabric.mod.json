@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "autosave-gametest",
+  "version": "1.0.0",
+  "name": "AutoSave game test",
+  "environment": "client",
+  "entrypoints": { "fabric-client-gametest": ["ru.winlaunch.autosave.gametest.AutoSaveClientTest"] },
+  "depends": { "autosave": "*" }
+}

@@ -1,0 +1,8 @@
+{
+  "key.autosave.toggle": "Toggle AutoSave",
+  "key.category.autosave.main": "AutoSave",
+  "autosave.on": "AutoSave: on",
+  "autosave.off": "AutoSave: off",
+  "autosave.used": "AutoSave: %s",
+  "autosave.multiplayer": "AutoSave works in singleplayer only"
+}
