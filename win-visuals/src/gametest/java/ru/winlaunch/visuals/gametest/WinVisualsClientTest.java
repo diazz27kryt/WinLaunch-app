@@ -117,6 +117,9 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         context.runOnClient(client -> screen(client).latchPadKey(0));
         context.waitTicks(3);
         check("walk-pad-releases", context.computeOnClient(client -> !client.options.keyUp.isDown()));
+        // A fresh menu without the pad, so the later frames are clean.
+        context.runOnClient(client -> client.setScreen(new WinVisualsScreen()));
+        context.waitTicks(15);
 
         // Every category opens and shows at least one card.
         for (int i = 0; i < WinVisualsScreen.categoryCount(); i++) {
