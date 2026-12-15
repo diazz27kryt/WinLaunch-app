@@ -169,7 +169,7 @@ public final class AutoSave implements ClientModInitializer {
         for (Item item : GROUND_ITEMS) {
             int slot = slotOf(p, item);
             if (slot < 0) continue;
-            if (item == Items.WATER_BUCKET && mc.level.dimensionType().ultraWarm()) continue;   // it would evaporate
+            if (item == Items.WATER_BUCKET && mc.level.dimension() == net.minecraft.world.level.Level.NETHER) continue;   // it would evaporate
             if (item == Items.SWEET_BERRIES && !mc.level.getBlockState(below).is(BlockTags.DIRT)
                 && !mc.level.getBlockState(below).is(Blocks.FARMLAND)) continue;
             begin(p, slot);
