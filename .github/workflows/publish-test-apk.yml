@@ -1,0 +1,33 @@
+name: Publish test APK (draft)
+
+# Copies the arm64 debug APK of one finished "Build APK" run into a DRAFT pre-release,
+# so it can be downloaded as a plain .apk file (no zip to unpack on the phone).
+on:
+  push:
+    branches: [fix-26x-opengl-main]
+    paths: ['.github/workflows/publish-test-apk.yml']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: "49751042974"
+      TAG: test-26x-opengl-fix
+    steps:
+      - name: Download APK from the build run
+        run: |
+          mkdir apk
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n WinLaunch-debug-apk-arm64 -D apk
+          ls -la apk
+      - name: Create draft pre-release with the APK
+        run: |
+          gh release delete "$TAG" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" apk/*.apk -R "$GITHUB_REPOSITORY" --draft --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Test: Minecraft 26.3/26.4 OpenGL fix (arm64)" \
+            --notes "Test build from branch fix-26x-opengl-main. Not a public release."
