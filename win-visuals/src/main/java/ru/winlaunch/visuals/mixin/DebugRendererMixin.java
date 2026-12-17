@@ -17,6 +17,7 @@ public abstract class DebugRendererMixin {
                                       CallbackInfo ci) {
         TargetEsp.render(partialTick);
         KillEffects.render(partialTick);
+        ru.winlaunch.visuals.LandingDecals.render(partialTick);
         ru.winlaunch.visuals.RibbonTrails.render(partialTick);
         ru.winlaunch.visuals.WorldExtras.render();
         ru.winlaunch.visuals.Waypoints.renderWorld(partialTick);

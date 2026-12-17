@@ -32,7 +32,9 @@ public class VisualsConfig {
 
     public enum TrailType { RAINBOW, FIRE, ELECTRIC, MAGIC, STAR, GRADIENT, PARTICLE, HEART, SMOKE, CRYSTAL, RIBBON, DOUBLE_SPIRAL, TAIL, DASH }
 
-    public enum EspStyle { BOX, CORNERS, FRAME, GLOW, MARKER, HELIX, LIGHTNING, RUNE, CRYSTALS, AURA }
+    public enum LandingStyle { CLASSIC, WAVE, UNIT, SMILEY, RUNES }
+
+    public enum EspStyle { BOX, CORNERS, FRAME, GLOW, MARKER, HELIX, ORBIT, SPIRAL, WEB, CIRCLE, LIGHTNING, RUNE, CRYSTALS, AURA }
 
     public enum TotemStyle { GOLD, PHOENIX, ANGEL, SOULS, CRYSTAL, LIGHTNING, SAKURA, CUSTOM }
 
@@ -42,6 +44,7 @@ public class VisualsConfig {
 
     public enum OutlineStyle { BOX, CORNERS, FILLED }
 
+    public enum UiStyle { CLASSIC, LIQUID, PRISM }
     public enum Theme { MONO, VIOLET, OCEAN, SAKURA, EMERALD, SUNSET }
 
     /** Built-in resource pack profiles exposed in the Render category. */
@@ -203,6 +206,10 @@ public class VisualsConfig {
         if (outlineStyle == null) outlineStyle = OutlineStyle.BOX;
         if (outlineColorSource == null) outlineColorSource = ColorSource.THEME;
         if (theme == null) theme = Theme.MONO;
+        if (uiStyle == null) uiStyle = UiStyle.LIQUID;
+        if (xmas == null) xmas = new ru.winlaunch.visuals.gui.XmasSettings();
+        xmas.sanitize();
+        uiParallaxStrength = Math.max(0.2f, Math.min(uiParallaxStrength, 1.5f));
         if (freeLookMode == null) freeLookMode = FreeLookMode.HOLD;
         if (skyPreset == null) skyPreset = SkyPreset.COSMIC;
         if (stretch == null) stretch = Stretch.OFF;
@@ -210,13 +217,15 @@ public class VisualsConfig {
         if (colorTemperature == null) colorTemperature = ColorTemperature.NEUTRAL;
         colorSaturation = Math.max(0.5f, Math.min(colorSaturation, 1f));
         motionBlurStrength = Math.max(0.1f, Math.min(motionBlurStrength, 1f));
+        if (landingStyle == null) landingStyle = LandingStyle.CLASSIC;
         fogDistance = Math.max(20f, Math.min(fogDistance, 150f));
-        if (fogColor == null || !fogColor.matches("(?i)#?[0-9a-f]{6}")) fogColor = "A9B8D8";
+        fogSoftness = Math.max(0.1f, Math.min(fogSoftness, 0.9f));
+        if (!validColor(fogColor)) fogColor = "A9B8D8";
         if (capeDesign == null) capeDesign = CapeDesign.WINVISUALS;
         if (hatStyle == null) hatStyle = HatStyle.CONE;
         if (glasses == null) glasses = GlassesStyle.OFF;
         if (auraStyle == null) auraStyle = AuraStyle.RINGS;
-        if (wallpaperIndex < 0 || wallpaperIndex >= 6) wallpaperIndex = 0;
+        wallpaperIndex = 0;
         if (!validColor(uiMain)) uiMain = "0A0B10";
         if (!validColor(uiAccent)) uiAccent = "E8E8F2";
         if (!validColor(uiToggle)) uiToggle = "F4F4FA";
@@ -275,6 +284,10 @@ public class VisualsConfig {
     public boolean fog = false;
     public float fogDistance = 80f;
     public String fogColor = "A9B8D8";
+    /** Take the fog colour from the interface theme. */
+    public boolean fogTheme = false;
+    /** 0.1 = a sharp wall, 0.9 = a long soft gradient. */
+    public float fogSoftness = 0.6f;
 
     /** Freelook: the camera turns around the player while the player keeps looking and walking straight. */
     public boolean freeLook = true;
@@ -308,6 +321,13 @@ public class VisualsConfig {
 
     public boolean showHud = true;
     public boolean uiAnimations = true;
+    public UiStyle uiStyle = UiStyle.LIQUID;
+    public boolean uiParallax = true;
+    /** The menu does not blur the world and lets the player keep walking while it is open. */
+    public boolean menuOverlay = true;
+    /** Christmas look of the menu: themes, snow, cursor (gui/XmasSettings). */
+    public ru.winlaunch.visuals.gui.XmasSettings xmas = new ru.winlaunch.visuals.gui.XmasSettings();
+    public float uiParallaxStrength = 0.7f;
     public boolean compactUi = false;
     /** Wallpapers instead of the vanilla panorama on the main menu of the game. */
     public boolean titleWallpaper = true;
@@ -382,6 +402,7 @@ public class VisualsConfig {
     public boolean cosmeticWings = false;
 
     public boolean landingEffects = true;
+    public LandingStyle landingStyle = LandingStyle.CLASSIC;
     public int landingParticles = 18;
 
     public enum KillMode {
