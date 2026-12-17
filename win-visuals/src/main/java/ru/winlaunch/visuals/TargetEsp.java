@@ -23,6 +23,7 @@ public final class TargetEsp {
 
     /** Called once per rendered frame while the world collects its debug lines. */
     public static void render(float partialTick) {
+        ru.winlaunch.visuals.christmas.XmasEsp.render(partialTick);
         VisualsConfig cfg = VisualsConfig.get();
         if (!cfg.enabled || !cfg.targetEsp) return;
         Minecraft mc = Minecraft.getInstance();
