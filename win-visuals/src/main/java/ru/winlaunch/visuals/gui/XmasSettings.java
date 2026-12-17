@@ -3,7 +3,7 @@ package ru.winlaunch.visuals.gui;
 import ru.winlaunch.visuals.VisualsConfig;
 
 /**
- * Settings of the Christmas look of the menu. Stored as one nested object ("xmas") of the main config,
+ * Settings of the Christmas look of the menu. Stored as one nested object ("xmasGui") of the main config,
  * so old config files without it keep working and every field has a safe default.
  */
 public final class XmasSettings {
@@ -60,9 +60,9 @@ public final class XmasSettings {
     /** The settings of the running game. */
     public static XmasSettings get() {
         VisualsConfig c = VisualsConfig.get();
-        if (c.xmas == null) {
-            c.xmas = new XmasSettings();
+        if (c.xmasGui == null) {
+            c.xmasGui = new XmasSettings();
         }
-        return c.xmas;
+        return c.xmasGui;
     }
 }

@@ -101,6 +101,22 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         }
         check("switches-flip(" + flipped + ")", flipped >= 25);
 
+        // Christmas effects: every one has a card, all are off by default, and a card really drives its setting.
+        int xfx = 0;
+        boolean allOff = true;
+        for (ru.winlaunch.visuals.christmas.XmasModules.Module x : ru.winlaunch.visuals.christmas.XmasModules.ALL) {
+            ru.winlaunch.visuals.gui.Modules.Module card = ru.winlaunch.visuals.gui.Modules.find(x.id());
+            if (card == null || !card.hasSwitch()) { check("xmasfx-card-" + x.id(), false); continue; }
+            xfx++;
+            allOff &= !card.on.getAsBoolean();
+        }
+        check("xmasfx-cards(" + xfx + ")", xfx == ru.winlaunch.visuals.christmas.XmasModules.ALL.size() && xfx >= 25);
+        check("xmasfx-all-off-by-default", allOff && !VisualsConfig.get().xmas.any());
+        ru.winlaunch.visuals.gui.Modules.find("fx_snowfall").setOn.accept(true);
+        check("xmasfx-card-turns-on", VisualsConfig.get().xmas.any());
+        ru.winlaunch.visuals.gui.Modules.find("fx_snowfall").setOn.accept(false);
+        check("xmasfx-card-turns-off", !VisualsConfig.get().xmas.any());
+
         // The settings panel of a card opens.
         context.runOnClient(client -> {
             screen(client).selectCategory(4);
@@ -187,7 +203,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
 
         // an old config file has no "xmas" part, and a damaged one has wrong numbers: both come out valid
         VisualsConfig old = new com.google.gson.Gson().fromJson("{\"menuOpacity\":0.8,\"xmas\":null}", VisualsConfig.class);
-        check("xmas-old-config-has-no-section", old.xmas == null);
+        check("xmas-old-config-has-no-section", old.xmasGui == null);
         XmasSettings bad = new com.google.gson.Gson().fromJson(
             "{\"theme\":\"NOPE\",\"snowCount\":99999,\"snowSpeed\":-4,\"cursorSize\":50,\"snowColor\":\"zz\"}", XmasSettings.class);
         bad.sanitize();
@@ -291,8 +307,8 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         } catch (IOException e) {
             back = null;
         }
-        check("xmas-settings-saved", back != null && back.xmas != null && back.xmas.theme == XmasSettings.Theme.GOLDEN
-            && back.xmas.snowOn && back.xmas.snowCount == 222 && back.xmas.cursor == XmasSettings.Cursor.FROST);
+        check("xmas-settings-saved", back != null && back.xmasGui != null && back.xmasGui.theme == XmasSettings.Theme.GOLDEN
+            && back.xmasGui.snowOn && back.xmasGui.snowCount == 222 && back.xmasGui.cursor == XmasSettings.Cursor.FROST);
 
         // closing the menu stops the snow and gives the pointer back
         context.runOnClient(client -> client.setScreen(null));

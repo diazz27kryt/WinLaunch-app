@@ -203,7 +203,7 @@ public final class Modules {
         return Minecraft.getInstance();
     }
 
-    private static Module mod(String id, String cat, String icon, BooleanSupplier on, Consumer<Boolean> setOn, Setting... settings) {
+    static Module mod(String id, String cat, String icon, BooleanSupplier on, Consumer<Boolean> setOn, Setting... settings) {
         Module m = new Module(id, cat, icon);
         m.on = on;
         m.setOn = setOn;
@@ -564,6 +564,7 @@ public final class Modules {
             toggle("animations", () -> c.uiAnimations, v -> c.uiAnimations = v),
             toggle("compact", () -> c.compactUi, v -> c.compactUi = v)));
         out.add(mod("titlewall", "misc", "moon", () -> c.titleWallpaper, v -> c.titleWallpaper = v));
+        XmasFxModules.addTo(out);
         return out;
     }
 

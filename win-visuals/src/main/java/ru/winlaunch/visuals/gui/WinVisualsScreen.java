@@ -1203,7 +1203,7 @@ public class WinVisualsScreen extends Screen {
         r.add(xl(Modules.toggle("cursortrail", () -> XmasSettings.get().cursorTrail, v -> XmasSettings.get().cursorTrail = v), "cursortrail"));
         r.add(xh("reset"));
         r.add(xl(Modules.action("xreset", XmasText.t("do.reset"), () -> {
-            cfg.xmas = new XmasSettings();
+            cfg.xmasGui = new XmasSettings();
             XmasFx.close();
             invalidatePage();
             toast(XmasText.t("reset.done"), false);
