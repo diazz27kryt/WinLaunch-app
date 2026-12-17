@@ -54,7 +54,7 @@ public final class SnowFx {
         return MAX;
     }
 
-    /** A short stronger snowfall, used when the menu opens. */
+    /** A short faster, windier snowfall (the number of flakes does not change), used when the menu opens. */
     public static void burst() {
         burst = 1f;
     }
@@ -80,7 +80,6 @@ public final class SnowFx {
         burst = Math.max(0f, burst - dt * 0.6f);
 
         int want = Math.min(MAX, Math.max(0, s.snowCount));
-        if (burst > 0f) want = Math.min(MAX, want + (int) (want * 0.5f * burst));
         if (live > want) live = want;
         boolean resized = w != lastW || h != lastH;
         lastW = w;
@@ -92,7 +91,7 @@ public final class SnowFx {
         }
 
         float speed = s.snowSpeed * (1f + burst * 0.8f);
-        float inten = s.snowIntensity;
+        float inten = s.snowIntensity * (1f + burst * 0.6f);
         // a slow wind that changes direction
         float wind = ((float) Math.sin(clock * 0.31f) * 12f + (float) Math.sin(clock * 0.97f) * 4f) * inten;
         int base = VisualsConfig.argb(s.snowColor, 0xFFFFFFFF);
