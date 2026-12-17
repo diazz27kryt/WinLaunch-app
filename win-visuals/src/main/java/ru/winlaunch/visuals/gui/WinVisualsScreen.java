@@ -60,6 +60,11 @@ public class WinVisualsScreen extends Screen {
     private String nav = "all";
     private String query = "";
     private boolean searchFocus;
+
+    /** True while the search box takes typed letters (other mods' hotkeys must not fire then). */
+    public boolean isTyping() {
+        return searchFocus;
+    }
     private Module sheet, sheetLast;
     private int sheetScroll, gridScroll, pageScroll, cfgScroll;
     private Popups.Popup popup;
