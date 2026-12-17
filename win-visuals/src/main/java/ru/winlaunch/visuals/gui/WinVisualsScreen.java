@@ -46,7 +46,7 @@ public class WinVisualsScreen extends Screen {
     private static final Identifier LOGO = Ui.tex("logo");
     private static final Identifier SPACE = Ui.tex("space_bg");
 
-    private static final String[] NAV_TOP = {"all", "world", "combat", "player", "style", "screen", "interface", "render", "misc"};
+    private static final String[] NAV_TOP = {"all", "world", "combat", "player", "style", "screen", "interface", "render", "winter", "misc"};
     private static final String[] NAV_CLIENT = {"configs", "favorites", "uipage", "xmas"};
 
     private final Kit kit = new Kit();

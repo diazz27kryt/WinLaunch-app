@@ -39,8 +39,8 @@ public final class Modules {
     private Modules() {}
 
     /** Categories in the order of the sidebar. */
-    public static final String[] CATEGORIES = {"world", "combat", "player", "style", "screen", "interface", "render", "misc"};
-    public static final String[] CATEGORY_ICONS = {"moon", "burst", "users", "sparkle", "monitor", "grid", "cube", "gear"};
+    public static final String[] CATEGORIES = {"world", "combat", "player", "style", "screen", "interface", "render", "winter", "misc"};
+    public static final String[] CATEGORY_ICONS = {"moon", "burst", "users", "sparkle", "monitor", "grid", "cube", "snowflake", "gear"};
 
     public enum Fmt { PERCENT, TIMES, INT }
 

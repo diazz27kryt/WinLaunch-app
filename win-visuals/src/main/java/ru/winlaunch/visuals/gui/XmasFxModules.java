@@ -35,10 +35,7 @@ final class XmasFxModules {
     }
 
     private static String category(String group) {
-        return switch (group) {
-            case XmasModules.ESP, XmasModules.HIT, XmasModules.KILL -> "combat";
-            default -> "render";
-        };
+        return "winter";
     }
 
     private static String icon(String group) {

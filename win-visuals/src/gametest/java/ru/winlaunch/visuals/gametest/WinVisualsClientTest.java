@@ -50,7 +50,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
 
     /** The whole menu: categories, switches, settings, search, favourites, palette, themes, configs. */
     private static void checkGui(ClientGameTestContext context, VisualsConfig cfg) {
-        check("eight-categories", WinVisualsScreen.categoryCount() == 8);
+        check("eight-categories", WinVisualsScreen.categoryCount() == 9);
         int modules = WinVisualsScreen.moduleCount();
         check("modules-listed(" + modules + ")", modules >= 30);
         context.runOnClient(client -> client.setScreen(new WinVisualsScreen()));
