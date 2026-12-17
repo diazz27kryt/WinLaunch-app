@@ -207,6 +207,8 @@ public class VisualsConfig {
         if (outlineColorSource == null) outlineColorSource = ColorSource.THEME;
         if (theme == null) theme = Theme.MONO;
         if (uiStyle == null) uiStyle = UiStyle.LIQUID;
+        if (xmas == null) xmas = new ru.winlaunch.visuals.gui.XmasSettings();
+        xmas.sanitize();
         uiParallaxStrength = Math.max(0.2f, Math.min(uiParallaxStrength, 1.5f));
         if (freeLookMode == null) freeLookMode = FreeLookMode.HOLD;
         if (skyPreset == null) skyPreset = SkyPreset.COSMIC;
@@ -322,6 +324,8 @@ public class VisualsConfig {
     public boolean uiParallax = true;
     /** The menu does not blur the world and lets the player keep walking while it is open. */
     public boolean menuOverlay = true;
+    /** Christmas look of the menu: themes, snow, cursor (gui/XmasSettings). */
+    public ru.winlaunch.visuals.gui.XmasSettings xmas = new ru.winlaunch.visuals.gui.XmasSettings();
     public float uiParallaxStrength = 0.7f;
     public boolean compactUi = false;
     /** Wallpapers instead of the vanilla panorama on the main menu of the game. */

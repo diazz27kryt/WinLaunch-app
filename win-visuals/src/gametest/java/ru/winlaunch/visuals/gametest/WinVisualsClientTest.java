@@ -11,7 +11,11 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import ru.winlaunch.visuals.HudPlus;
 import ru.winlaunch.visuals.VisualsConfig;
 import ru.winlaunch.visuals.WinVisuals;
+import ru.winlaunch.visuals.gui.SnowFx;
 import ru.winlaunch.visuals.gui.WinVisualsScreen;
+import ru.winlaunch.visuals.gui.XmasCursor;
+import ru.winlaunch.visuals.gui.XmasSettings;
+import ru.winlaunch.visuals.gui.XmasThemes;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -164,8 +168,149 @@ public class WinVisualsClientTest implements FabricClientGameTest {
 
         checkInterfacePage(context, cfg);
         checkConfigs(context, cfg);
+        checkXmas(context, cfg);
         context.runOnClient(client -> client.setScreen(null));
         context.waitTicks(3);
+    }
+
+    private static void moveMouse(ClientGameTestContext context, double guiX, double guiY) {
+        double k = context.computeOnClient(client -> (double) client.getWindow().getGuiScale());
+        context.getInput().setCursorPos(guiX * k, guiY * k);
+        context.waitTicks(3);
+    }
+
+    /** The Christmas look: themes, preview, snow, cursor, saving, old configs. */
+    private static void checkXmas(ClientGameTestContext context, VisualsConfig cfg) {
+        XmasSettings xs = XmasSettings.get();
+        XmasSettings fresh = new XmasSettings();
+        check("xmas-defaults-standard", fresh.theme == XmasSettings.Theme.OFF && !fresh.snowOn && fresh.cursor == XmasSettings.Cursor.OFF);
+
+        // an old config file has no "xmas" part, and a damaged one has wrong numbers: both come out valid
+        VisualsConfig old = new com.google.gson.Gson().fromJson("{\"menuOpacity\":0.8,\"xmas\":null}", VisualsConfig.class);
+        check("xmas-old-config-has-no-section", old.xmas == null);
+        XmasSettings bad = new com.google.gson.Gson().fromJson(
+            "{\"theme\":\"NOPE\",\"snowCount\":99999,\"snowSpeed\":-4,\"cursorSize\":50,\"snowColor\":\"zz\"}", XmasSettings.class);
+        bad.sanitize();
+        check("xmas-bad-values-fixed", bad.theme == XmasSettings.Theme.OFF && bad.snowCount == XmasSettings.SNOW_MAX
+            && bad.snowSpeed >= 0.3f && bad.cursorSize <= 2f && VisualsConfig.validColor(bad.snowColor));
+
+        context.runOnClient(client -> screen(client).showNav("xmas"));
+        context.waitTicks(12);
+        shot(context, "wv_xmas_page");
+        check("xmas-standard-by-default", XmasThemes.active() == null);
+
+        int mainBefore = ru.winlaunch.visuals.gui.UiColors.argb(ru.winlaunch.visuals.gui.UiColors.Slot.MAIN);
+        for (XmasThemes.Pal pal : XmasThemes.ALL) {
+            xs.theme = pal.id();
+            context.waitTicks(8);
+            check("xmas-theme-" + pal.key() + "-instant", XmasThemes.active() == pal);
+            shot(context, "wv_xmas_theme_" + pal.key());
+        }
+        // the player's own menu colours are not overwritten by a theme
+        check("xmas-theme-keeps-own-colours", ru.winlaunch.visuals.gui.UiColors.argb(ru.winlaunch.visuals.gui.UiColors.Slot.MAIN) == mainBefore);
+
+        // preview of a theme: shown at once, ends by itself
+        xs.theme = XmasSettings.Theme.OFF;
+        XmasThemes.setPreview(XmasThemes.FROST, false);
+        check("xmas-preview-shows", XmasThemes.active() == XmasThemes.FROST);
+        context.waitTicks(12);
+        check("xmas-preview-ends", XmasThemes.active() == null);
+
+        // back to the standard look
+        xs.theme = XmasSettings.Theme.FROST;
+        context.waitTicks(4);
+        xs.theme = XmasSettings.Theme.OFF;
+        context.waitTicks(4);
+        check("xmas-back-to-standard", XmasThemes.active() == null);
+        shot(context, "wv_xmas_standard");
+
+        // snow: the flakes are created once (at most the cap), counts follow the setting, and it stops with the menu
+        xs.theme = XmasSettings.Theme.MIDNIGHT;
+        xs.snowOn = true;
+        xs.snowCount = 200;
+        context.waitTicks(30);
+        check("xmas-snow-count", SnowFx.liveCount() == 200);
+        shot(context, "wv_xmas_snow");
+        xs.snowCount = 99999;
+        xs.sanitize();
+        context.waitTicks(10);
+        check("xmas-snow-capped", SnowFx.liveCount() <= SnowFx.capacity() && SnowFx.capacity() == XmasSettings.SNOW_MAX);
+        xs.snowCount = 30;
+        context.waitTicks(10);
+        check("xmas-snow-fewer", SnowFx.liveCount() == 30);
+        xs.snowCount = 160;
+        xs.snowGlow = true;
+        xs.snowColor = "BFE6FF";
+        xs.snowSize = 1.6f;
+        context.waitTicks(20);
+        shot(context, "wv_xmas_snow_blue");
+        xs.snowOn = false;
+        context.waitTicks(6);
+        xs.snowOn = true;
+
+        // cursors
+        xs.snowCount = 60;
+        for (XmasSettings.Cursor cur : XmasSettings.Cursor.values()) {
+            if (cur == XmasSettings.Cursor.OFF) continue;
+            xs.cursor = cur;
+            moveMouse(context, 200, 120);
+            moveMouse(context, 260, 150);
+            moveMouse(context, 300, 160);
+            shot(context, "wv_xmas_cursor_" + cur.name().toLowerCase());
+            check("xmas-cursor-" + cur.name().toLowerCase() + "-hides-pointer", XmasCursor.pointerHidden());
+        }
+        xs.cursorColorOn = true;
+        xs.cursorColor = "FF4BD8";
+        xs.cursorSize = 1.5f;
+        xs.cursor = XmasSettings.Cursor.GOLDEN;
+        moveMouse(context, 220, 140);
+        moveMouse(context, 280, 170);
+        shot(context, "wv_xmas_cursor_custom");
+        xs.cursorColorOn = false;
+        xs.cursorSize = 1f;
+        xs.cursor = XmasSettings.Cursor.OFF;
+        context.waitTicks(6);
+        check("xmas-cursor-off-gives-pointer-back", !XmasCursor.pointerHidden());
+
+        // the page with the settings of snow and cursor
+        xs.theme = XmasSettings.Theme.CLASSIC;
+        context.runOnClient(client -> screen(client).showNav("xmas"));
+        context.waitTicks(10);
+        shot(context, "wv_xmas_page_classic");
+
+        // saved after a restart: written to the file and read back
+        xs.theme = XmasSettings.Theme.GOLDEN;
+        xs.snowOn = true;
+        xs.snowCount = 222;
+        xs.cursor = XmasSettings.Cursor.FROST;
+        cfg.save();
+        Path file = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("winvisuals.json");
+        VisualsConfig back;
+        try {
+            back = new com.google.gson.Gson().fromJson(Files.readString(file), VisualsConfig.class);
+        } catch (IOException e) {
+            back = null;
+        }
+        check("xmas-settings-saved", back != null && back.xmas != null && back.xmas.theme == XmasSettings.Theme.GOLDEN
+            && back.xmas.snowOn && back.xmas.snowCount == 222 && back.xmas.cursor == XmasSettings.Cursor.FROST);
+
+        // closing the menu stops the snow and gives the pointer back
+        context.runOnClient(client -> client.setScreen(null));
+        context.waitTicks(4);
+        check("xmas-snow-stops-on-close", SnowFx.liveCount() == 0);
+        check("xmas-pointer-restored-on-close", !XmasCursor.pointerHidden());
+        check("xmas-theme-stays-after-close", XmasThemes.active() == XmasThemes.GOLDEN);
+
+        // everything off again for the other checks
+        xs.snowOn = false;
+        xs.cursor = XmasSettings.Cursor.OFF;
+        xs.theme = XmasSettings.Theme.OFF;
+        xs.snowCount = 140;
+        xs.snowColor = "FFFFFF";
+        xs.snowSize = 1f;
+        cfg.save();
+        context.runOnClient(client -> client.setScreen(new WinVisualsScreen()));
+        context.waitTicks(10);
     }
 
     /** Palette (HEX and RGB), themes, appearance sliders. */

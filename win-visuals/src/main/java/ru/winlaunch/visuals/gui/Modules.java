@@ -44,7 +44,7 @@ public final class Modules {
 
     public enum Fmt { PERCENT, TIMES, INT }
 
-    public enum Kind { TOGGLE, SLIDER, CHOICE, COLOR, ACTION, INFO, HEADER, ITEM }
+    public enum Kind { TOGGLE, SLIDER, CHOICE, COLOR, ACTION, INFO, HEADER, ITEM, THEMES }
 
     /** One option inside the settings panel of a card. */
     public static final class Setting {

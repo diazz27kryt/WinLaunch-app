@@ -17,6 +17,11 @@ final class Kit {
     // Colours of this frame (ARGB), read from the settings by refresh().
     int main, accent, toggle, select, text, sub, glow;
     boolean glowOn = true;
+    /** Colours that a Christmas theme sets for buttons, headings, outlines and icons (0 / defaults without a theme). */
+    int btnFill = 0xFF16161C, btnHot = 0xFF3A3A48, title, border, iconTint;
+    /** The Christmas theme drawn this frame, or null for the standard look. */
+    XmasThemes.Pal xmas;
+    boolean xmasDecor;
     float panelAlpha = 0.9f;
     boolean animate = true;
     VisualsConfig.UiStyle style = VisualsConfig.UiStyle.CLASSIC;
@@ -46,6 +51,29 @@ final class Kit {
         sub = UiColors.argb(UiColors.Slot.SUBTEXT);
         glow = UiColors.argb(UiColors.Slot.GLOW);
         glowOn = c.uiGlowOn;
+        xmas = XmasThemes.active();
+        xmasDecor = xmas != null && XmasSettings.get().decor;
+        if (xmas != null) {
+            main = xmas.main();
+            accent = xmas.accent();
+            toggle = xmas.toggle();
+            select = xmas.select();
+            text = xmas.text();
+            sub = xmas.sub();
+            glow = xmas.glow();
+            glowOn = true;
+            btnFill = xmas.btn();
+            btnHot = xmas.btnHot();
+            title = xmas.title();
+            border = xmas.border();
+            iconTint = xmas.icon();
+        } else {
+            btnFill = 0xFF16161C;
+            btnHot = 0xFF3A3A48;
+            title = text;
+            border = 0;
+            iconTint = 0;
+        }
         panelAlpha = c.menuOpacity;
         animate = c.uiAnimations;
         style = c.uiStyle;
@@ -128,6 +156,15 @@ final class Kit {
     }
 
     void glass(GuiGraphics g, int x, int y, int w, int h, int r, float lift, float alpha, boolean outer) {
+        glassBase(g, x, y, w, h, r, lift, alpha, outer);
+        if (border != 0) {
+            // Christmas theme: a frosty outline in the colour of the theme, brighter on the big panels
+            ro(g, x, y, w, h, r, a(border, alpha * (outer ? 0.75f : 0.5f)));
+            if (outer) ro(g, x - 1, y - 1, w + 2, h + 2, r + 1, a(border, alpha * 0.18f));
+        }
+    }
+
+    private void glassBase(GuiGraphics g, int x, int y, int w, int h, int r, float lift, float alpha, boolean outer) {
         if (style != VisualsConfig.UiStyle.CLASSIC) {
             GlassFx.panel(this, g, x, y, w, h, r, lift, alpha, outer);
             return;
@@ -139,6 +176,8 @@ final class Kit {
     }
 
     void icon(GuiGraphics g, String name, int x, int y, int size, int color) {
+        if (xmasDecor) name = XmasThemes.iconFor(name);
+        if (iconTint != 0) color = mix(color, (color & 0xFF000000) | (iconTint & 0xFFFFFF), 0.55f);
         Ui.icon(g, name, x, y, size, color);
     }
 
@@ -248,8 +287,8 @@ final class Kit {
 
     void button(GuiGraphics g, int x, int y, int w, int h, String label, boolean hot, boolean enabled, float alpha) {
         float al = enabled ? alpha : alpha * 0.4f;
-        rr(g, x, y, w, h, Math.min(7, h / 2), a(mix(0xFF16161C, 0xFF3A3A48, hot && enabled ? 1f : 0f), al * 0.9f));
-        ro(g, x, y, w, h, Math.min(7, h / 2), a(hot && enabled ? accent : 0x66FFFFFF, al));
+        rr(g, x, y, w, h, Math.min(7, h / 2), a(mix(btnFill, btnHot, hot && enabled ? 1f : 0f), al * 0.9f));
+        ro(g, x, y, w, h, Math.min(7, h / 2), a(hot && enabled ? accent : (border != 0 ? border : 0x66FFFFFF), al));
         float sc = Math.min(0.9f, (w - 6f) / Math.max(1, rw(label) * FS));
         textC(g, label, x + w / 2, y + ty(h, sc), a(text, al), sc, false);
     }

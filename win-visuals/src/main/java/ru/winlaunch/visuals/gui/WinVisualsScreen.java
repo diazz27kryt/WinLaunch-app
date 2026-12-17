@@ -47,7 +47,7 @@ public class WinVisualsScreen extends Screen {
     private static final Identifier SPACE = Ui.tex("space_bg");
 
     private static final String[] NAV_TOP = {"all", "world", "combat", "player", "style", "screen", "interface", "render", "misc"};
-    private static final String[] NAV_CLIENT = {"configs", "favorites", "uipage"};
+    private static final String[] NAV_CLIENT = {"configs", "favorites", "uipage", "xmas"};
 
     private final Kit kit = new Kit();
     private final VisualsConfig cfg = VisualsConfig.get();
@@ -61,6 +61,7 @@ public class WinVisualsScreen extends Screen {
     private Popups.Popup popup;
     private boolean closing;
     private long closeAt, navChangedAt = System.currentTimeMillis();
+    private boolean snowBurstDone;
     private float scale = 1f;
     private int px, py;
     private String toast = "";
@@ -195,6 +196,7 @@ public class WinVisualsScreen extends Screen {
     @Override
     public void removed() {
         releasePad();
+        XmasFx.close();
         super.removed();
     }
 
@@ -265,7 +267,12 @@ public class WinVisualsScreen extends Screen {
     // ================================================================= data
 
     private boolean isGridNav() {
-        return !nav.equals("configs") && !nav.equals("uipage");
+        return !nav.equals("configs") && !isPageNav();
+    }
+
+    /** The two pages made of setting rows: the colours page and the Christmas page. */
+    private boolean isPageNav() {
+        return nav.equals("uipage") || nav.equals("xmas");
     }
 
     private String textOf(Module m) {
@@ -417,6 +424,7 @@ public class WinVisualsScreen extends Screen {
             case "configs" -> "pencil";
             case "favorites" -> "star";
             case "uipage" -> "palette";
+            case "xmas" -> "snowflake";
             default -> Modules.CATEGORY_ICONS[java.util.Arrays.asList(Modules.CATEGORIES).indexOf(id)];
         };
     }
@@ -425,6 +433,7 @@ public class WinVisualsScreen extends Screen {
         return switch (id) {
             case "all", "configs", "favorites" -> t("nav." + id);
             case "uipage" -> t("nav.interface");
+            case "xmas" -> XmasText.t("nav.xmas");
             default -> t("c8." + id);
         };
     }
@@ -519,16 +528,41 @@ public class WinVisualsScreen extends Screen {
         int hy0 = cfg.uiParallax ? Math.round(-kit.parY * 5f * kit.parStr) : 0;
         kit.halo(g, px - 24 + hx0, py - 24 + hy0, PW + 48, PH + 48, Kit.a(kit.glow, vis * 0.16f));
         kit.glass(g, px, py, PW, PH, 12, 0.0f, vis, true);
+        if (!snowBurstDone) {
+            snowBurstDone = true;
+            SnowFx.burst();
+        }
+        float openT = Math.min(1f, (System.currentTimeMillis() - openedAt) / 800f);
+        if (kit.xmasDecor) {
+            if (cfg.uiAnimations && openT < 1f) {
+                // opening: a ring of frost spreads out from the panel
+                int e = Math.round((1f - openT) * 12f);
+                kit.ro(g, px - e, py - e, PW + 2 * e, PH + 2 * e, 12 + e, Kit.a(kit.border, (1f - openT) * vis * 0.7f));
+            }
+            float grow = cfg.uiAnimations ? 1f - (1f - openT) * (1f - openT) : 1f;
+            XmasDecor.icicles(kit, g, px + MX, py + 1, MW, vis, grow);
+            XmasDecor.garland(kit, g, px + SB_X + 4, py + 6, SB_W - 8, vis);
+        }
 
         boolean blocked = popup != null;
         double hx = blocked ? -9999 : mx, hy = blocked ? -9999 : my;
         renderSidebar(g, hx, hy, vis);
         renderTopbar(g, hx, hy, vis);
+        // switching pages: the page fades in and slides up a little
+        float pt = 1f;
+        if (cfg.uiAnimations && XmasSettings.get().transitions) {
+            pt = Math.min(1f, (System.currentTimeMillis() - navChangedAt) / 240f);
+            pt = 1f - (1f - pt) * (1f - pt);
+        }
+        g.pose().pushMatrix();
+        if (pt < 1f && !nav.equals("all") ) g.pose().translate(0f, Math.round((1f - pt) * 8f));
+        float pv = vis * (nav.equals("all") ? 1f : 0.25f + 0.75f * pt);
         switch (nav) {
-            case "configs" -> renderConfigs(g, hx, hy, vis);
-            case "uipage" -> renderPage(g, hx, hy, vis);
+            case "configs" -> renderConfigs(g, hx, hy, pv);
+            case "uipage", "xmas" -> renderPage(g, hx, hy, pv);
             default -> renderGrid(g, hx, hy, vis);
         }
+        g.pose().popMatrix();
         renderSheet(g, hx, hy, vis);
         renderPad(g, hx, hy, vis);
         if (cfg.uiAnimations) GlassFx.ripples(kit, g, px, py, PW, PH, vis);
@@ -538,6 +572,7 @@ public class WinVisualsScreen extends Screen {
             if (popup.closed) popup = null;
         }
         g.pose().popMatrix();
+        XmasFx.overlay(g, this.width, this.height, mouseX, mouseY, vis);
     }
 
     // ---------------------------------------------------------------- sidebar
@@ -595,14 +630,16 @@ public class WinVisualsScreen extends Screen {
         return switch (nav) {
             case "all", "configs", "favorites" -> t("nav." + nav);
             case "uipage" -> t("nav.interface");
+            case "xmas" -> XmasText.t("nav.xmas");
             default -> t("c8." + nav);
         };
     }
 
     private void renderTopbar(GuiGraphics g, double mx, double my, float vis) {
         int x = px + MX, y = topY();
-        kit.icon(g, nav.equals("favorites") ? "star" : (nav.equals("uipage") ? "palette" : "grid"), x + 2, y + 5, 10, Kit.a(kit.select, vis));
-        kit.text(g, titleText(), x + 17, y + 5, Kit.a(kit.text, vis), 1.1f, true);
+        kit.icon(g, nav.equals("favorites") ? "star" : (nav.equals("uipage") ? "palette" : (nav.equals("xmas") ? "snowflake" : "grid")), x + 2, y + 5, 10, Kit.a(kit.select, vis));
+        kit.text(g, titleText(), x + 17, y + 5, Kit.a(kit.title, vis), 1.1f, true);
+        if (kit.xmasDecor) XmasDecor.headingFlake(kit, g, x + 21 + kit.tw(titleText(), 1.1f) + 1 + (isGridNav() ? 36 : 0), y + 9, 3, vis, 1);
         if (isGridNav()) {
             int n = modulesShown().size(), total = Modules.all().size();
             String cnt = n + "/" + total;
@@ -838,6 +875,7 @@ public class WinVisualsScreen extends Screen {
             case HEADER -> 20;
             case INFO -> 16;
             case TOGGLE -> 19;
+            case THEMES -> 106;
             default -> 21;
         };
     }
@@ -884,10 +922,15 @@ public class WinVisualsScreen extends Screen {
     }
 
     private void renderRow(GuiGraphics g, Setting s, int x, int y, int w, int h, boolean hov, double mx, double my, float vis) {
-        String label = s.kind == Kind.HEADER ? t("ui.sec." + s.key) : labelOf(s);
+        String label = s.kind == Kind.HEADER ? (s.label != null ? s.label : t("ui.sec." + s.key)) : labelOf(s);
         switch (s.kind) {
             case HEADER -> {
-                kit.text(g, label.toUpperCase(Locale.ROOT), x, y + 9, Kit.a(kit.sub, vis), 0.68f, false);
+                if (kit.xmasDecor) {
+                    XmasDecor.headingFlake(kit, g, x + 3, y + 12, 2, vis, label.length());
+                    x += 9;
+                    w -= 9;
+                }
+                kit.text(g, label.toUpperCase(Locale.ROOT), x, y + 9, Kit.a(kit.xmas != null ? kit.title : kit.sub, vis), 0.68f, false);
                 g.fill(x + kit.tw(label.toUpperCase(Locale.ROOT), 0.68f) + 5, y + 12, x + w, y + 13, Kit.a(0xFFFFFFFF, vis * 0.08f));
             }
             case TOGGLE -> {
@@ -951,6 +994,7 @@ public class WinVisualsScreen extends Screen {
                 String val = s.info.get();
                 kit.text(g, kit.fit(val, w - 70, 0.85f), x + w - kit.tw(kit.fit(val, w - 70, 0.85f), 0.85f), y + kit.ty(h, 0.85f), Kit.a(kit.text, vis), 0.85f, false);
             }
+            case THEMES -> renderThemes(g, x, y, w, mx, my, vis);
             case ITEM -> {
                 if (hov) kit.rr(g, x - 4, y, w + 8, h - 1, 5, Kit.a(0xFFFFFFFF, vis * 0.05f));
                 kit.text(g, kit.fit(label, w - 80, 0.9f), x, y + kit.ty(h - 1, 0.9f), Kit.a(kit.text, vis), 0.9f, false);
@@ -995,6 +1039,9 @@ public class WinVisualsScreen extends Screen {
                 s.run.run();
                 cfg.save();
                 return true;
+            }
+            case THEMES -> {
+                return tapThemes(x, y, w, mx, my);
             }
             case ITEM -> {
                 int bw = 50;
@@ -1047,6 +1094,7 @@ public class WinVisualsScreen extends Screen {
 
     private List<Setting> pageRows() {
         if (pageRows != null) return pageRows;
+        if (nav.equals("xmas")) return pageRows = xmasRows();
         List<Setting> r = new ArrayList<>();
         r.add(Modules.header("colors"));
         UiColors.Slot[] slots = UiColors.Slot.values();
@@ -1102,6 +1150,133 @@ public class WinVisualsScreen extends Screen {
         }));
         pageRows = r;
         return r;
+    }
+
+
+    // ---------------------------------------------------------------- Christmas page
+
+    private static final XmasSettings.Theme[] THEME_ORDER = {
+        XmasSettings.Theme.OFF, XmasSettings.Theme.CLASSIC, XmasSettings.Theme.FROST,
+        XmasSettings.Theme.GOLDEN, XmasSettings.Theme.MIDNIGHT, XmasSettings.Theme.CANDY
+    };
+
+    private static Setting xl(Setting s, String key) {
+        s.label = XmasText.t("opt." + key);
+        return s;
+    }
+
+    private static Setting xh(String key) {
+        Setting s = Modules.header(key);
+        s.label = XmasText.t("sec." + key);
+        return s;
+    }
+
+    private List<Setting> xmasRows() {
+        List<Setting> r = new ArrayList<>();
+        r.add(xh("themes"));
+        r.add(new Setting(Kind.THEMES, "themes"));
+        r.add(xl(Modules.toggle("xdecor", () -> XmasSettings.get().decor, v -> XmasSettings.get().decor = v), "decor"));
+        r.add(xl(Modules.toggle("xtrans", () -> XmasSettings.get().transitions, v -> XmasSettings.get().transitions = v), "transitions"));
+        r.add(xh("snow"));
+        r.add(xl(Modules.toggle("snowon", () -> XmasSettings.get().snowOn, v -> {
+            XmasSettings.get().snowOn = v;
+            if (v) SnowFx.burst();
+        }), "snowon"));
+        r.add(xl(Modules.slider("snowcount", 10f, XmasSettings.SNOW_MAX, 10f, () -> (float) XmasSettings.get().snowCount,
+            v -> XmasSettings.get().snowCount = Math.round(v), Modules.Fmt.INT), "snowcount"));
+        r.add(xl(Modules.slider("snowspeed", 0.3f, 3f, 0.1f, () -> XmasSettings.get().snowSpeed, v -> XmasSettings.get().snowSpeed = v, Modules.Fmt.TIMES), "snowspeed"));
+        r.add(xl(Modules.slider("snowsize", 0.5f, 2.5f, 0.1f, () -> XmasSettings.get().snowSize, v -> XmasSettings.get().snowSize = v, Modules.Fmt.TIMES), "snowsize"));
+        r.add(xl(Modules.slider("snowalpha", 0.1f, 1f, 0.05f, () -> XmasSettings.get().snowAlpha, v -> XmasSettings.get().snowAlpha = v, Modules.Fmt.PERCENT), "snowalpha"));
+        r.add(xl(Modules.color("snowcolor", () -> XmasSettings.get().snowColor, v -> {
+            if (VisualsConfig.validColor(v)) XmasSettings.get().snowColor = v.startsWith("#") ? v.substring(1) : v;
+        }), "snowcolor"));
+        r.add(xl(Modules.slider("snowintensity", 0.2f, 2f, 0.1f, () -> XmasSettings.get().snowIntensity, v -> XmasSettings.get().snowIntensity = v, Modules.Fmt.TIMES), "snowintensity"));
+        r.add(xl(Modules.toggle("snowglow", () -> XmasSettings.get().snowGlow, v -> XmasSettings.get().snowGlow = v), "snowglow"));
+        r.add(xh("cursor"));
+        r.add(xl(Modules.choice("xcursor", XmasSettings.Cursor.values(), () -> XmasSettings.get().cursor, v -> XmasSettings.get().cursor = v, "xcursor"), "cursor"));
+        r.add(xl(Modules.slider("cursorsize", 0.6f, 2f, 0.1f, () -> XmasSettings.get().cursorSize, v -> XmasSettings.get().cursorSize = v, Modules.Fmt.TIMES), "cursorsize"));
+        r.add(xl(Modules.toggle("cursorcoloron", () -> XmasSettings.get().cursorColorOn, v -> XmasSettings.get().cursorColorOn = v), "cursorcoloron"));
+        r.add(xl(Modules.color("cursorcolor", () -> XmasSettings.get().cursorColor, v -> {
+            if (VisualsConfig.validColor(v)) XmasSettings.get().cursorColor = v.startsWith("#") ? v.substring(1) : v;
+        }), "cursorcolor").when(() -> XmasSettings.get().cursorColorOn));
+        r.add(xl(Modules.toggle("cursorglow", () -> XmasSettings.get().cursorGlow, v -> XmasSettings.get().cursorGlow = v), "cursorglow"));
+        r.add(xl(Modules.toggle("cursortrail", () -> XmasSettings.get().cursorTrail, v -> XmasSettings.get().cursorTrail = v), "cursortrail"));
+        r.add(xh("reset"));
+        r.add(xl(Modules.action("xreset", XmasText.t("do.reset"), () -> {
+            cfg.xmas = new XmasSettings();
+            XmasFx.close();
+            invalidatePage();
+            toast(XmasText.t("reset.done"), false);
+        }), "reset"));
+        return r;
+    }
+
+    private static int themeTileW(int w) {
+        return (w - 5 * 6) / 6;
+    }
+
+    /** The six theme tiles: each is a small preview window drawn in the colours of the theme. Pointing at one previews it on the whole menu. */
+    private void renderThemes(GuiGraphics g, int x, int y, int w, double mx, double my, float vis) {
+        XmasSettings xs = XmasSettings.get();
+        int tw = themeTileW(w), th = 80;
+        for (int i = 0; i < THEME_ORDER.length; i++) {
+            XmasSettings.Theme id = THEME_ORDER[i];
+            XmasThemes.Pal p = XmasThemes.of(id);
+            int tx = x + i * (tw + 6), ty = y + 4;
+            boolean hov = Kit.inside(mx, my, tx, ty, tw, th + 14);
+            boolean sel = xs.theme == id;
+            float hv = kit.an("xt:" + i, hov ? 1f : 0f, 16), sv = kit.an("xs:" + i, sel ? 1f : 0f, 14);
+            int bg = p != null ? p.main() : 0xFF0A0B10, ac = p != null ? p.accent() : 0xFFE8E8F2;
+            int tg = p != null ? p.toggle() : 0xFFF4F4FA, bd = p != null ? p.border() : 0x66FFFFFF;
+            int ttl = p != null ? p.title() : 0xFFF5F5F7, glw = p != null ? p.glow() : 0xFF8FA8FF;
+            int btn = p != null ? p.btn() : 0xFF16161C;
+            float lift = Math.max(sv, hv);
+            if (kit.glowOn) kit.halo(g, tx - 5, ty - 5, tw + 10, th + 10, Kit.a(glw, vis * (0.08f + 0.3f * lift)));
+            kit.rr(g, tx, ty, tw, th, 7, Kit.a(bg, vis));
+            kit.ro(g, tx, ty, tw, th, 7, Kit.a(Kit.mix(bd, kit.select, sv * 0.6f), vis * (0.55f + 0.45f * lift)));
+            // mini sidebar with the first item chosen
+            kit.rr(g, tx + 3, ty + 3, 16, th - 6, 4, Kit.a(0xFFFFFFFF, vis * 0.07f));
+            for (int j = 0; j < 5; j++) {
+                kit.rr(g, tx + 5, ty + 7 + j * 7, 12, 4, 2, Kit.a(j == 0 ? ac : 0xFFFFFFFF, vis * (j == 0 ? 0.9f : 0.2f)));
+            }
+            kit.text(g, "WinVisuals", tx + 22, ty + 5, Kit.a(ttl, vis), 0.5f, false);
+            int cw = (tw - 28) / 2;
+            kit.rr(g, tx + 22, ty + 16, cw, 15, 3, Kit.a(0xFFFFFFFF, vis * 0.09f));
+            kit.rr(g, tx + 24 + cw, ty + 16, cw, 15, 3, Kit.a(0xFFFFFFFF, vis * 0.09f));
+            // a switch (on), a slider and a button, as in the real menu
+            kit.rr(g, tx + 24, ty + 20, 10, 5, 2, Kit.a(tg, vis));
+            kit.circle(g, tx + 31, ty + 22, 2, Kit.a(0xFFFFFFFF, vis));
+            kit.rr(g, tx + 26 + cw, ty + 25, cw - 6, 2, 1, Kit.a(0xFFFFFFFF, vis * 0.2f));
+            kit.rr(g, tx + 26 + cw, ty + 25, (cw - 6) * 2 / 3, 2, 1, Kit.a(tg, vis));
+            kit.circle(g, tx + 26 + cw + (cw - 6) * 2 / 3, ty + 26, 2, Kit.a(p != null ? p.select() : 0xFFFFFFFF, vis));
+            kit.rr(g, tx + 22, ty + 36, tw - 28, 11, 4, Kit.a(btn, vis));
+            kit.ro(g, tx + 22, ty + 36, tw - 28, 11, 4, Kit.a(bd, vis * 0.8f));
+            kit.rr(g, tx + 22, ty + 52, tw - 28, 3, 1, Kit.a(0xFFFFFFFF, vis * 0.16f));
+            kit.rr(g, tx + 22, ty + 52, (tw - 28) * (i + 2) / 8, 3, 1, Kit.a(tg, vis));
+            if (p != null) {
+                XmasDecor.flake(g, tx + tw - 8, ty + 8, 3, Kit.a(p.snow(), vis), 0.55f + 0.45f * (float) Math.sin(kit.now / 700f + i));
+                XmasDecor.flake(g, tx + 29, ty + th - 10, 2, Kit.a(p.snow(), vis * 0.8f), 0.6f + 0.4f * (float) Math.sin(kit.now / 900f + i * 2f));
+            }
+            if (sel) kit.icon(g, "check", tx + tw - 12, ty + th - 12, 8, Kit.a(ac, vis));
+            String name = XmasText.t("theme." + (p != null ? p.key() : "off"));
+            kit.textC(g, kit.fit(name, tw + 4, 0.72f), tx + tw / 2, ty + th + 4, Kit.a(sel ? kit.select : (hov ? kit.text : kit.sub), vis), 0.72f, false);
+            if (hov) XmasThemes.setPreview(p, p == null);
+        }
+    }
+
+    private boolean tapThemes(int x, int y, int w, double mx, double my) {
+        int tw = themeTileW(w);
+        for (int i = 0; i < THEME_ORDER.length; i++) {
+            int tx = x + i * (tw + 6), ty = y + 4;
+            if (!Kit.inside(mx, my, tx, ty, tw, 94)) continue;
+            XmasSettings xs = XmasSettings.get();
+            xs.theme = THEME_ORDER[i];
+            cfg.save();
+            XmasThemes.clearPreview();
+            toast(String.format(XmasText.t("theme.applied"), XmasText.t("theme." + (xs.theme == XmasSettings.Theme.OFF ? "off" : xs.theme.name().toLowerCase(Locale.ROOT)))), false);
+            return true;
+        }
+        return false;
     }
 
     private void openThemePrompt() {
@@ -1347,7 +1522,7 @@ public class WinVisualsScreen extends Screen {
             if (Kit.inside(mx, my, viewX(), viewY() + 18, CFG_LIST_W - 4, VIEW_H - 20)) return Area.CFGLIST;
             return Area.NONE;
         }
-        if (nav.equals("uipage")) return Kit.inside(mx, my, viewX(), viewY(), MW, VIEW_H) ? Area.PAGE : Area.NONE;
+        if (isPageNav()) return Kit.inside(mx, my, viewX(), viewY(), MW, VIEW_H) ? Area.PAGE : Area.NONE;
         return Kit.inside(mx, my, viewX(), viewY(), gridW() + 4, VIEW_H) ? Area.GRID : Area.NONE;
     }
 
@@ -1473,7 +1648,7 @@ public class WinVisualsScreen extends Screen {
             }
             return true;
         }
-        if (nav.equals("uipage")) {
+        if (isPageNav()) {
             List<Setting> rows = visible(pageRows());
             int[] ry = new int[1];
             Setting s = rowAt(rows, viewY() + 4 - pageScroll, my, ry);
@@ -1596,7 +1771,7 @@ public class WinVisualsScreen extends Screen {
         }
         Area a = areaAt(mx, my);
         if (a == Area.NONE && sheet == null && nav.equals("configs")) a = Area.CFGLIST;
-        if (a == Area.NONE && sheet == null) a = nav.equals("uipage") ? Area.PAGE : (isGridNav() ? Area.GRID : Area.NONE);
+        if (a == Area.NONE && sheet == null) a = isPageNav() ? Area.PAGE : (isGridNav() ? Area.GRID : Area.NONE);
         if (a != Area.NONE) setScroll(a, scrollOf(a) - (int) Math.round(scrollY * 18));
         return true;
     }
@@ -1716,7 +1891,7 @@ public class WinVisualsScreen extends Screen {
         navChangedAt = System.currentTimeMillis();
         if (isGridNav()) query = query.trim().isEmpty() ? "" : query;
         if (id.equals("configs")) refreshConfigs();
-        if (id.equals("uipage")) invalidatePage();
+        if (id.equals("uipage") || id.equals("xmas")) invalidatePage();
         touch();
     }
 
