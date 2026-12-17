@@ -75,6 +75,7 @@ public final class HitEffects {
     /** Plays every enabled hit style. {@code crit} is true for a critical hit (needed by the CRIT style). */
     public static void hit(ClientLevel level, Entity target, boolean crit) {
         VisualsConfig cfg = VisualsConfig.get();
+        ru.winlaunch.visuals.christmas.XmasFx.hit(level, target);
         if (!cfg.hitEffects || cfg.hitParticles <= 0) return;
         Ctx c = null;
         for (HitStyle style : HitStyle.values()) {

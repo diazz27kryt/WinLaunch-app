@@ -434,6 +434,9 @@ public class VisualsConfig {
 
     /** Animated effect where an entity you hit has died. */
     public boolean killEffects = true;
+
+    /** Christmas effects (everything off by default); see the christmas package. */
+    public ru.winlaunch.visuals.christmas.XmasConfig xmas = new ru.winlaunch.visuals.christmas.XmasConfig();
     public KillMode killMode = KillMode.EXPLOSION;
     public boolean killSound = true;
     /** Only play the kill effect for players, not for mobs. */
@@ -520,6 +523,8 @@ public class VisualsConfig {
 
     private void sanitize() {
         sanitizeExtras();
+        if (xmas == null) xmas = new ru.winlaunch.visuals.christmas.XmasConfig();
+        xmas.sanitize();
         if (colorMode == null) colorMode = ColorMode.RAINBOW;
         if (killMode == null) killMode = KillMode.EXPLOSION;
         if (perfMode == null) perfMode = PerfMode.AUTO;
