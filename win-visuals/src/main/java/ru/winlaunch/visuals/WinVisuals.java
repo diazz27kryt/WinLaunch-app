@@ -106,6 +106,7 @@ public class WinVisuals implements ClientModInitializer {
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof AvatarRenderer<?> avatar) {
                 helper.register(new CosmeticsLayer(avatar));
+                helper.register(new ru.winlaunch.visuals.christmas.XmasCosmetics(avatar));
             }
         });
 
@@ -127,6 +128,7 @@ public class WinVisuals implements ClientModInitializer {
             Waypoints.renderHud(gui, client, cfg, tickDelta.getGameTimeDeltaPartialTick(true));
             Huds.render(gui, client, cfg);
             HudPlus.render(gui, client, cfg);
+            ru.winlaunch.visuals.christmas.XmasFx.hud(gui, client);
         });
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
@@ -206,6 +208,7 @@ public class WinVisuals implements ClientModInitializer {
         CombatTracker.tick(mc, level, cfg);
         KillEffects.tick(level);
         TotemEffects.tick(level);
+        ru.winlaunch.visuals.christmas.XmasFx.tick(level, mc);
 
         for (Player p : level.players()) {
             if (p != mc.player && !cfg.showOthers) continue;
