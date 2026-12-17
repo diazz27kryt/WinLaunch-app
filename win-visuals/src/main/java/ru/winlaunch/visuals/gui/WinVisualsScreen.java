@@ -47,15 +47,11 @@ public class WinVisualsScreen extends Screen {
     private static final Identifier SPACE = Ui.tex("space_bg");
 
     private static final String[] NAV_TOP = {"all", "world", "combat", "player", "style", "screen", "interface", "render", "misc"};
-    private static final String[] NAV_CLIENT = {"configs", "favorites", "uipage"};
+    private static final String[] NAV_CLIENT = {"configs", "favorites", "uipage", "xmas"};
 
     private final Kit kit = new Kit();
     private final VisualsConfig cfg = VisualsConfig.get();
     private final long openedAt = System.currentTimeMillis();
-    /** Parallax: the whole panel leans a little against the cursor, the glow behind it moves the other way. */
-    private float shX, shY, parX, parY;
-    /** Cursor in panel coordinates, used by the liquid-glass highlights. */
-    private double curX = -9999, curY = -9999;
 
     private String nav = "all";
     private String query = "";
@@ -70,6 +66,7 @@ public class WinVisualsScreen extends Screen {
     private Popups.Popup popup;
     private boolean closing;
     private long closeAt, navChangedAt = System.currentTimeMillis();
+    private boolean snowBurstDone;
     private float scale = 1f;
     private int px, py;
     private String toast = "";
@@ -118,6 +115,96 @@ public class WinVisualsScreen extends Screen {
         return Minecraft.getInstance();
     }
 
+    // ---------------------------------------------------------------- walk pad
+    // On a touch screen the launcher's stick is unusable while a menu is open, so the menu has its own latching pad:
+    // tap a key to start holding it, tap again to let go.
+
+    private boolean padOpen;
+    private final boolean[] padOn = new boolean[6];
+    private static final int PAD_BW = 34, PAD_BH = 18, PAD_GAP = 4;
+
+    private net.minecraft.client.KeyMapping padKey(int i) {
+        var o = mc().options;
+        return switch (i) {
+            case 0 -> o.keyUp;
+            case 1 -> o.keyLeft;
+            case 2 -> o.keyDown;
+            case 3 -> o.keyRight;
+            case 4 -> o.keyJump;
+            default -> o.keySprint;
+        };
+    }
+
+    private String padLabel(int i) {
+        return switch (i) {
+            case 0 -> "W";
+            case 1 -> "A";
+            case 2 -> "S";
+            case 3 -> "D";
+            case 4 -> t("walk.jump");
+            default -> t("walk.sprint");
+        };
+    }
+
+    private int padW() {
+        return 6 * PAD_BW + 5 * PAD_GAP + 12;
+    }
+
+    private int padX() {
+        return px + (PW - padW()) / 2;
+    }
+
+    private int padY() {
+        return py + PH - 30;
+    }
+
+    private void applyPad() {
+        if (mc().level == null) return;
+        for (int i = 0; i < padOn.length; i++) if (padOn[i]) padKey(i).setDown(true);
+    }
+
+    private void releasePad() {
+        for (int i = 0; i < padOn.length; i++) {
+            if (padOn[i] && mc().options != null) padKey(i).setDown(false);
+            padOn[i] = false;
+        }
+    }
+
+    private void renderPad(GuiGraphics g, double mx, double my, float vis) {
+        if (!padOpen || mc().level == null) return;
+        int x = padX(), y = padY(), w = padW();
+        kit.glass(g, x, y, w, 24, 10, 0.05f, vis, true);
+        for (int i = 0; i < 6; i++) {
+            int bx = x + 6 + i * (PAD_BW + PAD_GAP), by = y + 3;
+            boolean hov = Kit.inside(mx, my, bx, by, PAD_BW, PAD_BH);
+            float ov = kit.an("pad" + i, padOn[i] ? 1f : 0f, 16);
+            kit.rr(g, bx, by, PAD_BW, PAD_BH, 7, Kit.a(Kit.mix(0x33FFFFFF, kit.toggle, ov), vis * (0.55f + 0.25f * (hov ? 1 : 0) + 0.2f * ov)));
+            kit.ro(g, bx, by, PAD_BW, PAD_BH, 7, Kit.a(Kit.mix(0x66FFFFFF, kit.select, ov), vis));
+            float sc = Math.min(0.85f, (PAD_BW - 6f) / Math.max(1, kit.tw(padLabel(i), 1f)));
+            kit.textC(g, padLabel(i), bx + PAD_BW / 2, by + kit.ty(PAD_BH, sc), Kit.a(ov > 0.5f ? 0xFF101014 : kit.text, vis), sc, false);
+        }
+    }
+
+    private boolean tapPad(double mx, double my) {
+        if (!padOpen || mc().level == null) return false;
+        int x = padX(), y = padY();
+        if (!Kit.inside(mx, my, x, y, padW(), 24)) return false;
+        for (int i = 0; i < 6; i++) {
+            if (Kit.inside(mx, my, x + 6 + i * (PAD_BW + PAD_GAP), y + 3, PAD_BW, PAD_BH)) {
+                padOn[i] = !padOn[i];
+                if (!padOn[i]) padKey(i).setDown(false);
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public void removed() {
+        releasePad();
+        XmasFx.close();
+        super.removed();
+    }
+
     private float visibility() {
         if (!cfg.uiAnimations) return closing ? 0f : 1f;
         long now = System.currentTimeMillis();
@@ -127,31 +214,32 @@ public class WinVisualsScreen extends Screen {
         return Math.max(0f, in * out);
     }
 
-    /** Scale of the open and close animation: grows with a small overshoot, shrinks a little on close. */
-    private float popScale() {
+    /** Opening pops out with a small overshoot; closing shrinks back. */
+    private float popScale(float vis) {
         if (!cfg.uiAnimations) return 1f;
-        long now = System.currentTimeMillis();
-        float t = Math.min(1f, (now - openedAt) / 460f);
-        float c1 = 1.9f, c3 = c1 + 1f;
-        float back = 1f + c3 * (float) Math.pow(t - 1f, 3) + c1 * (float) Math.pow(t - 1f, 2);
-        float s = 0.9f + 0.1f * back;
-        if (closing) {
-            float o = Math.min(1f, (now - closeAt) / 160f);
-            s *= 1f - 0.04f * o;
-        }
-        return s;
+        if (closing) return 0.94f + 0.06f * vis;
+        float t = Math.min(1f, (System.currentTimeMillis() - openedAt) / 460f);
+        float c1 = 1.9f, c3 = c1 + 1f, u = t - 1f;
+        float back = 1f + c3 * u * u * u + c1 * u * u;
+        return 0.86f + 0.14f * back;
     }
 
+    /** Moves the parallax offset toward the cursor, with a slow drift so it lives on touch screens too. */
     private void updateParallax(int mouseX, int mouseY) {
         float tx = 0f, ty = 0f;
-        if (cfg.uiAnimations && popup == null) {
-            tx = Math.max(-1f, Math.min(1f, (mouseX / (float) Math.max(1, this.width) - 0.5f) * 2f));
-            ty = Math.max(-1f, Math.min(1f, (mouseY / (float) Math.max(1, this.height) - 0.5f) * 2f));
+        if (cfg.uiParallax) {
+            float t = System.currentTimeMillis() / 1000f;
+            float nx = this.width > 0 ? (mouseX / (float) this.width - 0.5f) * 2f : 0f;
+            float ny = this.height > 0 ? (mouseY / (float) this.height - 0.5f) * 2f : 0f;
+            tx = nx * 0.8f;
+            ty = ny * 0.8f;
+            if (cfg.uiAnimations) {
+                tx += (float) Math.sin(t * 0.35f) * 0.3f;
+                ty += (float) Math.cos(t * 0.27f) * 0.22f;
+            }
         }
-        parX = kit.an("parx", tx, 5f);
-        parY = kit.an("pary", ty, 5f);
-        shX = -parX * 2.5f;
-        shY = -parY * 2.0f;
+        kit.parX = kit.an("parx", tx, 5f);
+        kit.parY = kit.an("pary", ty, 5f);
     }
 
     private float fit() {
@@ -159,11 +247,11 @@ public class WinVisualsScreen extends Screen {
     }
 
     private double toX(double mx) {
-        return (mx - this.width / 2.0) / scale + this.width / 2.0 - shX;
+        return (mx - this.width / 2.0) / scale + this.width / 2.0;
     }
 
     private double toY(double my) {
-        return (my - this.height / 2.0) / scale + this.height / 2.0 - shY;
+        return (my - this.height / 2.0) / scale + this.height / 2.0;
     }
 
     private static String modVersion() {
@@ -184,7 +272,12 @@ public class WinVisualsScreen extends Screen {
     // ================================================================= data
 
     private boolean isGridNav() {
-        return !nav.equals("configs") && !nav.equals("uipage");
+        return !nav.equals("configs") && !isPageNav();
+    }
+
+    /** The two pages made of setting rows: the colours page and the Christmas page. */
+    private boolean isPageNav() {
+        return nav.equals("uipage") || nav.equals("xmas");
     }
 
     private String textOf(Module m) {
@@ -247,7 +340,7 @@ public class WinVisualsScreen extends Screen {
     }
 
     private int cardH() {
-        return 28;
+        return 26;
     }
 
     private int gridW() {
@@ -336,6 +429,7 @@ public class WinVisualsScreen extends Screen {
             case "configs" -> "pencil";
             case "favorites" -> "star";
             case "uipage" -> "palette";
+            case "xmas" -> "snowflake";
             default -> Modules.CATEGORY_ICONS[java.util.Arrays.asList(Modules.CATEGORIES).indexOf(id)];
         };
     }
@@ -344,6 +438,7 @@ public class WinVisualsScreen extends Screen {
         return switch (id) {
             case "all", "configs", "favorites" -> t("nav." + id);
             case "uipage" -> t("nav.interface");
+            case "xmas" -> XmasText.t("nav.xmas.short");
             default -> t("c8." + id);
         };
     }
@@ -357,7 +452,7 @@ public class WinVisualsScreen extends Screen {
     }
 
     private int searchX() {
-        return closeX() - 20 - 20 - 6 - 118;
+        return closeX() - 20 - 20 - 20 - 6 - 118;
     }
 
     // ================================================================= render
@@ -366,9 +461,16 @@ public class WinVisualsScreen extends Screen {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         float vis = visibility();
         int w = this.width, h = this.height;
+        kit.now = System.currentTimeMillis();
         if (mc().level != null) {
+            if (cfg.menuOverlay) {
+                // light overlay: no blur, so the game stays smooth and visible behind the menu
+                g.fill(0, 0, w, h, Kit.a(0xFF000000, 0.22f * vis));
+                return;
+            }
             renderBlurredBackground(g);
             g.fill(0, 0, w, h, Kit.a(0xFF000000, Math.min(0.7f, cfg.backgroundDim * 0.8f) * vis));
+            GlassFx.backdrop(kit, g, w, h, vis);
             return;
         }
         g.fill(0, 0, w, h, Kit.a(0xFA020309, vis));
@@ -387,7 +489,12 @@ public class WinVisualsScreen extends Screen {
             v = 0f;
             u = (tw - rw) / 2f;
         }
-        g.blit(RenderPipelines.GUI_TEXTURED, SPACE, 0, 0, u, v, w, h, rw, rh, tw, th, Kit.a(0xFFFFFFFF, vis));
+        // parallax: look at a slightly smaller part of the picture and slide it against the cursor
+        int sw = Math.round(rw * 0.92f), sh = Math.round(rh * 0.92f);
+        float par = cfg.uiParallax ? kit.parStr : 0f;
+        float uu = u + (rw - sw) / 2f * (1f - kit.parX * par);
+        float vv = v + (rh - sh) / 2f * (1f - kit.parY * par);
+        g.blit(RenderPipelines.GUI_TEXTURED, SPACE, 0, 0, uu, vv, w, h, sw, sh, tw, th, Kit.a(0xFFFFFFFF, vis));
         g.fill(0, 0, w, h, Kit.a(((int) (Math.min(0.7f, cfg.backgroundDim * 0.75f) * 255f) << 24), vis));
         float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
         Random rnd = new Random(4242);
@@ -396,6 +503,7 @@ public class WinVisualsScreen extends Screen {
             float tw2 = 0.35f + 0.65f * (float) Math.abs(Math.sin(t * (0.6f + rnd.nextFloat() * 1.8f) + rnd.nextFloat() * 20f));
             g.fill(sx, sy, sx + 1, sy + 1, Kit.a(0xFFDCE6FF, vis * tw2));
         }
+        GlassFx.backdrop(kit, g, w, h, vis);
     }
 
     @Override
@@ -405,73 +513,71 @@ public class WinVisualsScreen extends Screen {
         // Screen.renderWithTooltip() already renders the background before render().
         // Calling it again here runs renderBlurredBackground() twice in one frame on 1.21.11.
 
-        float pop = popScale();
-        scale = Math.max(0.3f, cfg.uiScale * fit()) * pop;
         updateParallax(mouseX, mouseY);
-        double mx = 0, my = 0;
+        scale = Math.max(0.3f, cfg.uiScale * fit()) * popScale(vis);
+        double mx = toX(mouseX), my = toY(mouseY);
+        kit.lx = mx;
+        kit.ly = my;
         g.pose().pushMatrix();
         g.pose().translate(this.width / 2.0f, this.height / 2.0f);
         g.pose().scale(scale, scale);
         g.pose().translate(-this.width / 2.0f, -this.height / 2.0f);
-        g.pose().translate(shX, shY);
-        mx = toX(mouseX);
-        my = toY(mouseY);
-        curX = mx;
-        curY = my;
 
-        px = (this.width - PW) / 2;
-        py = (this.height - PH) / 2 + (int) ((1f - vis) * 10);
+        int offX = cfg.uiParallax ? Math.round(kit.parX * 3.5f * kit.parStr) : 0;
+        int offY = cfg.uiParallax ? Math.round(kit.parY * 2.5f * kit.parStr) : 0;
+        px = (this.width - PW) / 2 + offX;
+        py = (this.height - PH) / 2 + (int) ((1f - vis) * 10) + offY;
 
-        // back layer: coloured light that drifts against the panel, so the glass seems to float above it
-        float tm = (System.currentTimeMillis() % 600_000L) / 1000f;
-        int bx = Math.round(parX * 9f), by = Math.round(parY * 7f);
-        kit.halo(g, px - 24 + bx, py - 24 + by, PW + 48, PH + 48, Kit.a(kit.glow, vis * 0.16f));
-        kit.halo(g, px - 40 + bx * 2 + (int) (Math.sin(tm * 0.35f) * 14), py - 30 + by * 2, 150, 110, Kit.a(kit.accent, vis * 0.11f));
-        kit.halo(g, px + PW - 110 + bx * 2, py + PH - 80 + by * 2 + (int) (Math.cos(tm * 0.3f) * 12), 160, 120, Kit.a(kit.select, vis * 0.08f));
+        // the halo sits one layer deeper than the panel, so it slides the other way
+        int hx0 = cfg.uiParallax ? Math.round(-kit.parX * 7f * kit.parStr) : 0;
+        int hy0 = cfg.uiParallax ? Math.round(-kit.parY * 5f * kit.parStr) : 0;
+        kit.halo(g, px - 24 + hx0, py - 24 + hy0, PW + 48, PH + 48, Kit.a(kit.glow, vis * 0.16f));
         kit.glass(g, px, py, PW, PH, 12, 0.0f, vis, true);
-        liquid(g, px, py, PW, PH, 12, vis, mx, my, 1f);
+        if (!snowBurstDone) {
+            snowBurstDone = true;
+            SnowFx.burst();
+        }
+        float openT = Math.min(1f, (System.currentTimeMillis() - openedAt) / 800f);
+        if (kit.xmasDecor) {
+            if (cfg.uiAnimations && openT < 1f) {
+                // opening: a ring of frost spreads out from the panel
+                int e = Math.round((1f - openT) * 12f);
+                kit.ro(g, px - e, py - e, PW + 2 * e, PH + 2 * e, 12 + e, Kit.a(kit.border, (1f - openT) * vis * 0.7f));
+            }
+            float grow = cfg.uiAnimations ? 1f - (1f - openT) * (1f - openT) : 1f;
+            XmasDecor.icicles(kit, g, px + MX, py + 1, MW, vis, grow);
+            XmasDecor.garland(kit, g, px + SB_X + 4, py + 6, SB_W - 8, vis);
+        }
 
         boolean blocked = popup != null;
         double hx = blocked ? -9999 : mx, hy = blocked ? -9999 : my;
         renderSidebar(g, hx, hy, vis);
         renderTopbar(g, hx, hy, vis);
+        // switching pages: the page fades in and slides up a little
+        float pt = 1f;
+        if (cfg.uiAnimations && XmasSettings.get().transitions) {
+            pt = Math.min(1f, (System.currentTimeMillis() - navChangedAt) / 240f);
+            pt = 1f - (1f - pt) * (1f - pt);
+        }
+        g.pose().pushMatrix();
+        if (pt < 1f && !nav.equals("all") ) g.pose().translate(0f, Math.round((1f - pt) * 8f));
+        float pv = vis * (nav.equals("all") ? 1f : 0.25f + 0.75f * pt);
         switch (nav) {
-            case "configs" -> renderConfigs(g, hx, hy, vis);
-            case "uipage" -> renderPage(g, hx, hy, vis);
+            case "configs" -> renderConfigs(g, hx, hy, pv);
+            case "uipage", "xmas" -> renderPage(g, hx, hy, pv);
             default -> renderGrid(g, hx, hy, vis);
         }
+        g.pose().popMatrix();
         renderSheet(g, hx, hy, vis);
+        renderPad(g, hx, hy, vis);
+        if (cfg.uiAnimations) GlassFx.ripples(kit, g, px, py, PW, PH, vis);
         renderToast(g, vis);
         if (popup != null) {
             popup.render(g, mx, my, vis, this.width, this.height);
             if (popup.closed) popup = null;
         }
         g.pose().popMatrix();
-    }
-
-    /**
-     * Liquid-glass light on top of a panel: a soft highlight that follows the cursor, a slow caustic that
-     * drifts across the surface and a bright edge on the lit side. Clipped to the panel.
-     */
-    private void liquid(GuiGraphics g, int x, int y, int w, int h, int r, float vis, double mx, double my, float strength) {
-        if (!cfg.uiAnimations || vis < 0.05f) return;
-        g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
-        float tm = (System.currentTimeMillis() % 600_000L) / 1000f;
-        float k = vis * strength;
-        // caustic sheens
-        int cx = x + (int) ((0.5 + 0.38 * Math.sin(tm * 0.21f)) * w);
-        int cy = y + (int) ((0.5 + 0.30 * Math.cos(tm * 0.17f)) * h);
-        kit.halo(g, cx - w / 3, cy - h / 3, w * 2 / 3, h * 2 / 3, Kit.a(0xFFFFFFFF, k * 0.035f));
-        // cursor light
-        if (mx > x - 60 && mx < x + w + 60 && my > y - 60 && my < y + h + 60) {
-            int rad = Math.max(70, Math.min(w, h) / 2);
-            kit.halo(g, (int) mx - rad, (int) my - rad, rad * 2, rad * 2, Kit.a(0xFFFFFFFF, k * 0.075f));
-            kit.halo(g, (int) mx - rad / 3, (int) my - rad / 3, rad * 2 / 3, rad * 2 / 3, Kit.a(0xFFFFFFFF, k * 0.06f));
-        }
-        g.disableScissor();
-        // the rim is brighter on the side facing the cursor
-        float side = (float) Math.max(0.0, Math.min(1.0, 0.5 + (mx - (x + w / 2.0)) / (w * 1.2)));
-        kit.ro(g, x, y, w, h, r, Kit.a(0xFFFFFFFF, k * (0.10f + 0.12f * (1f - side))));
+        XmasFx.overlay(g, this.width, this.height, mouseX, mouseY, vis);
     }
 
     // ---------------------------------------------------------------- sidebar
@@ -485,8 +591,14 @@ public class WinVisualsScreen extends Screen {
         kit.text(g, "v" + modVersion(), x + 34, y + 21, Kit.a(kit.sub, vis), 0.65f, false);
         kit.text(g, t("nav.categories"), x + 10, y + 34, Kit.a(kit.sub, vis * 0.8f), 0.62f, false);
         int total = NAV_TOP.length + NAV_CLIENT.length;
+        long since = System.currentTimeMillis() - openedAt;
         for (int i = 0; i < total; i++) {
-            if (i == NAV_TOP.length) kit.text(g, t("nav.client"), x + 10, navY(i) - 11, Kit.a(kit.sub, vis * 0.8f), 0.62f, false);
+            float ap = cfg.uiAnimations ? Math.max(0f, Math.min(1f, (since - 90 - i * 30L) / 260f)) : 1f;
+            ap = 1f - (1f - ap) * (1f - ap);
+            float va = vis * ap;
+            g.pose().pushMatrix();
+            g.pose().translate(Math.round((1f - ap) * -12f), 0f);
+            if (i == NAV_TOP.length) kit.text(g, t("nav.client"), x + 10, navY(i) - 11, Kit.a(kit.sub, va * 0.8f), 0.62f, false);
             String id = navId(i);
             int iy = navY(i);
             boolean hov = Kit.inside(mx, my, x + 4, iy, w - 8, 14);
@@ -494,17 +606,18 @@ public class WinVisualsScreen extends Screen {
             float sv = kit.an("n:" + id, sel ? 1f : 0f, 14);
             float hv = kit.an("nh:" + id, hov ? 1f : 0f, 16);
             if (sv > 0.01f || hv > 0.01f) {
-                kit.rr(g, x + 4, iy, w - 8, 14, 6, Kit.a(Kit.mix(0xFFFFFFFF, kit.accent, 0.4f), vis * (0.05f + 0.07f * hv + 0.12f * sv)));
+                kit.rr(g, x + 4, iy, w - 8, 14, 6, Kit.a(Kit.mix(0xFFFFFFFF, kit.accent, 0.4f), va * (0.05f + 0.07f * hv + 0.12f * sv)));
             }
-            if (sv > 0.01f) kit.rr(g, x + 4, iy + 3, 2, 8, 1, Kit.a(kit.select, vis * sv));
+            if (sv > 0.01f) kit.rr(g, x + 4, iy + 3, 2, 8, 1, Kit.a(kit.select, va * sv));
             int col = Kit.mix(kit.sub, kit.select, Math.max(sv, hv * 0.6f));
-            kit.icon(g, navIcon(id), x + 11, iy + 3, 8, Kit.a(col, vis));
-            kit.text(g, kit.fit(navLabel(id), w - 54, 0.85f), x + 24, iy + kit.ty(14, 0.85f), Kit.a(col, vis), 0.85f, false);
+            kit.icon(g, navIcon(id), x + 11, iy + 3, 8, Kit.a(col, va));
+            kit.text(g, kit.fit(navLabel(id), w - 54, 0.85f), x + 24, iy + kit.ty(14, 0.85f), Kit.a(col, va), 0.85f, false);
             String badge = null;
             if (id.equals("favorites")) badge = Integer.toString(cfg.favorites.size());
             else if (i < NAV_TOP.length) badge = Integer.toString(categoryCount(id));
             else if (id.equals("configs")) badge = Integer.toString(configs.size());
-            if (badge != null) kit.text(g, badge, x + w - 10 - kit.tw(badge, 0.7f), iy + kit.ty(14, 0.7f), Kit.a(kit.sub, vis * 0.9f), 0.7f, false);
+            if (badge != null) kit.text(g, badge, x + w - 10 - kit.tw(badge, 0.7f), iy + kit.ty(14, 0.7f), Kit.a(kit.sub, va * 0.9f), 0.7f, false);
+            g.pose().popMatrix();
         }
         String who = mc().getUser() == null ? "" : mc().getUser().getName();
         if (!who.isEmpty()) {
@@ -522,14 +635,16 @@ public class WinVisualsScreen extends Screen {
         return switch (nav) {
             case "all", "configs", "favorites" -> t("nav." + nav);
             case "uipage" -> t("nav.interface");
+            case "xmas" -> XmasText.t("nav.xmas");
             default -> t("c8." + nav);
         };
     }
 
     private void renderTopbar(GuiGraphics g, double mx, double my, float vis) {
         int x = px + MX, y = topY();
-        kit.icon(g, nav.equals("favorites") ? "star" : (nav.equals("uipage") ? "palette" : "grid"), x + 2, y + 5, 10, Kit.a(kit.select, vis));
-        kit.text(g, titleText(), x + 17, y + 5, Kit.a(kit.text, vis), 1.1f, true);
+        kit.icon(g, nav.equals("favorites") ? "star" : (nav.equals("uipage") ? "palette" : (nav.equals("xmas") ? "snowflake" : "grid")), x + 2, y + 5, 10, Kit.a(kit.select, vis));
+        kit.text(g, titleText(), x + 17, y + 5, Kit.a(kit.title, vis), 1.1f, true);
+        if (kit.xmasDecor) XmasDecor.headingFlake(kit, g, x + 21 + kit.tw(titleText(), 1.1f) + 1 + (isGridNav() ? 36 : 0), y + 9, 3, vis, 1);
         if (isGridNav()) {
             int n = modulesShown().size(), total = Modules.all().size();
             String cnt = n + "/" + total;
@@ -552,6 +667,7 @@ public class WinVisualsScreen extends Screen {
             g.fill(cx, sy + 4, cx + 1, sy + sh - 4, Kit.a(kit.text, vis));
         }
         // buttons: favourites, interface, close
+        if (mc().level != null) topButton(g, closeX() - 60, y + 1, "arrow_up", padOpen, mx, my, vis, 0xFF7BE0A0);
         topButton(g, closeX() - 40, y + 1, "star", nav.equals("favorites"), mx, my, vis, 0xFFFFD54A);
         topButton(g, closeX() - 20, y + 1, "palette", nav.equals("uipage"), mx, my, vis, kit.select);
         topButton(g, closeX(), y + 1, "close", false, mx, my, vis, 0xFFFF7B7B);
@@ -615,21 +731,19 @@ public class WinVisualsScreen extends Screen {
     private void renderCard(GuiGraphics g, Module m, int x, int y, int w, int h, boolean hover, float al) {
         boolean isOn = on(m);
         float hv = kit.an("h:" + m.id, hover ? 1f : 0f, 16);
-        y -= Math.round(hv * 1.2f);
         float ov = kit.an("o:" + m.id, isOn ? 1f : 0f, 12);
         float sv = kit.an("s:" + m.id, sheet == m ? 1f : 0f, 14);
         if (ov > 0.02f) kit.halo(g, x - 4, y - 4, w + 8, h + 8, Kit.a(kit.glow, al * 0.07f * ov));
-        kit.rr(g, x, y, w, h, 6, kit.body(0.03f + 0.05f * hv + 0.03f * ov, al * (0.7f + 0.2f * hv)));
-        kit.ro(g, x, y, w, h, 6, Kit.a(Kit.mix(0x2EFFFFFF, kit.accent, Math.max(ov * 0.35f, sv)), al * (0.55f + 0.35f * hv + 0.3f * ov)));
+        // a small pop when the card is switched
+        int inf = kit.animate ? Math.round(1.6f * (float) Math.sin(Math.PI * ov)) : 0;
+        if (kit.style == VisualsConfig.UiStyle.CLASSIC) {
+            kit.rr(g, x - inf, y - inf, w + 2 * inf, h + 2 * inf, 6, kit.body(0.03f + 0.05f * hv + 0.03f * ov, al * (0.7f + 0.2f * hv)));
+            kit.ro(g, x - inf, y - inf, w + 2 * inf, h + 2 * inf, 6, Kit.a(Kit.mix(0x2EFFFFFF, kit.accent, Math.max(ov * 0.35f, sv)), al * (0.55f + 0.35f * hv + 0.3f * ov)));
+        } else {
+            GlassFx.card(kit, g, x - inf, y - inf, w + 2 * inf, h + 2 * inf, 6, hv, ov, sv, al);
+        }
         // white bar of an enabled card
         if (ov > 0.02f) kit.rr(g, x, y + 4, 2, h - 8, 1, Kit.a(kit.select, al * ov));
-        // liquid lens: light that follows the cursor over a hovered card
-        if (hv > 0.04f) {
-            g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
-            kit.halo(g, (int) curX - 38, (int) curY - 26, 76, 52, Kit.a(0xFFFFFFFF, al * hv * 0.16f));
-            g.disableScissor();
-            kit.rr(g, x + 5, y + 1, w - 10, 1, 0, Kit.a(0xFFFFFFFF, al * hv * 0.25f));
-        }
 
         int mid = y + (h - 9) / 2;
         int iconCol = Kit.mix(kit.sub, kit.select, 0.4f + 0.6f * ov);
@@ -662,13 +776,14 @@ public class WinVisualsScreen extends Screen {
             kit.textC(g, key, rx + kw / 2, y + (h - 9) / 2 + 1, Kit.a(kit.sub, al), 0.6f, false);
         }
         int nameW = rx - (x + 20) - 3;
-        // the name may take two lines, so long names are readable instead of being cut to one
-        List<String> nameLines = wrap(m.name(), nameW, 0.8f, 2);
-        int lineH = 9;
-        int ny = y + (h - nameLines.size() * lineH) / 2 + 1;
         int nameCol = Kit.a(Kit.mix(kit.text, kit.select, ov), al);
-        for (int i = 0; i < nameLines.size(); i++) {
-            kit.text(g, kit.fit(nameLines.get(i), nameW, 0.8f), x + 20, ny + i * lineH, nameCol, 0.8f, false);
+        String[] lines = kit.wrap2(m.name(), nameW, 0.85f);
+        if (lines[1].isEmpty()) {
+            kit.text(g, lines[0], x + 20, y + kit.ty(h, 0.85f), nameCol, 0.85f, false);
+        } else {
+            int y0 = y + (h - 17) / 2;
+            kit.text(g, lines[0], x + 20, y0, nameCol, 0.85f, false);
+            kit.text(g, lines[1], x + 20, y0 + 9, nameCol, 0.85f, false);
         }
     }
 
@@ -719,7 +834,6 @@ public class WinVisualsScreen extends Screen {
         int x = sheetX(), y = sheetY(), w = SHEET_W, h = sheetH();
         kit.halo(g, x - 12, y - 12, w + 24, h + 24, Kit.a(kit.glow, vis * 0.14f * st));
         kit.glass(g, x, y, w, h, 10, 0.02f, vis, true);
-        liquid(g, x, y, w, h, 10, vis * st, curX, curY, 0.8f);
         boolean isOn = on(m);
         kit.icon(g, m.icon, x + 10, y + 9, 12, Kit.a(kit.select, vis));
         kit.text(g, kit.fit(m.name(), w - 90, 1f), x + 28, y + 8, Kit.a(kit.text, vis), 1f, true);
@@ -766,6 +880,7 @@ public class WinVisualsScreen extends Screen {
             case HEADER -> 20;
             case INFO -> 16;
             case TOGGLE -> 19;
+            case THEMES -> 106;
             default -> 21;
         };
     }
@@ -812,10 +927,15 @@ public class WinVisualsScreen extends Screen {
     }
 
     private void renderRow(GuiGraphics g, Setting s, int x, int y, int w, int h, boolean hov, double mx, double my, float vis) {
-        String label = s.kind == Kind.HEADER ? t("ui.sec." + s.key) : labelOf(s);
+        String label = s.kind == Kind.HEADER ? (s.label != null ? s.label : t("ui.sec." + s.key)) : labelOf(s);
         switch (s.kind) {
             case HEADER -> {
-                kit.text(g, label.toUpperCase(Locale.ROOT), x, y + 9, Kit.a(kit.sub, vis), 0.68f, false);
+                if (kit.xmasDecor) {
+                    XmasDecor.headingFlake(kit, g, x + 3, y + 12, 2, vis, label.length());
+                    x += 9;
+                    w -= 9;
+                }
+                kit.text(g, label.toUpperCase(Locale.ROOT), x, y + 9, Kit.a(kit.xmas != null ? kit.title : kit.sub, vis), 0.68f, false);
                 g.fill(x + kit.tw(label.toUpperCase(Locale.ROOT), 0.68f) + 5, y + 12, x + w, y + 13, Kit.a(0xFFFFFFFF, vis * 0.08f));
             }
             case TOGGLE -> {
@@ -879,6 +999,7 @@ public class WinVisualsScreen extends Screen {
                 String val = s.info.get();
                 kit.text(g, kit.fit(val, w - 70, 0.85f), x + w - kit.tw(kit.fit(val, w - 70, 0.85f), 0.85f), y + kit.ty(h, 0.85f), Kit.a(kit.text, vis), 0.85f, false);
             }
+            case THEMES -> renderThemes(g, x, y, w, mx, my, vis);
             case ITEM -> {
                 if (hov) kit.rr(g, x - 4, y, w + 8, h - 1, 5, Kit.a(0xFFFFFFFF, vis * 0.05f));
                 kit.text(g, kit.fit(label, w - 80, 0.9f), x, y + kit.ty(h - 1, 0.9f), Kit.a(kit.text, vis), 0.9f, false);
@@ -923,6 +1044,9 @@ public class WinVisualsScreen extends Screen {
                 s.run.run();
                 cfg.save();
                 return true;
+            }
+            case THEMES -> {
+                return tapThemes(x, y, w, mx, my);
             }
             case ITEM -> {
                 int bw = 50;
@@ -975,6 +1099,7 @@ public class WinVisualsScreen extends Screen {
 
     private List<Setting> pageRows() {
         if (pageRows != null) return pageRows;
+        if (nav.equals("xmas")) return pageRows = xmasRows();
         List<Setting> r = new ArrayList<>();
         r.add(Modules.header("colors"));
         UiColors.Slot[] slots = UiColors.Slot.values();
@@ -994,7 +1119,11 @@ public class WinVisualsScreen extends Screen {
         r.add(Modules.slider("menuopacity", 0.4f, 1f, 0.05f, () -> cfg.menuOpacity, v -> cfg.menuOpacity = v, Modules.Fmt.PERCENT));
         r.add(Modules.slider("dim", 0.2f, 0.9f, 0.05f, () -> cfg.backgroundDim, v -> cfg.backgroundDim = v, Modules.Fmt.PERCENT));
         r.add(Modules.slider("scale", 0.75f, 1.5f, 0.05f, () -> cfg.uiScale, v -> cfg.uiScale = v, Modules.Fmt.PERCENT));
+        r.add(Modules.choice("uistyle", VisualsConfig.UiStyle.values(), () -> cfg.uiStyle, v -> cfg.uiStyle = v, "uistyle"));
         r.add(Modules.toggle("animations", () -> cfg.uiAnimations, v -> cfg.uiAnimations = v));
+        r.add(Modules.toggle("overlay", () -> cfg.menuOverlay, v -> cfg.menuOverlay = v));
+        r.add(Modules.toggle("parallax", () -> cfg.uiParallax, v -> cfg.uiParallax = v));
+        r.add(Modules.slider("parallaxstr", 0.2f, 1.5f, 0.1f, () -> cfg.uiParallaxStrength, v -> cfg.uiParallaxStrength = v, Modules.Fmt.PERCENT));
         r.add(Modules.toggle("compact", () -> cfg.compactUi, v -> cfg.compactUi = v));
         r.add(Modules.header("themes"));
         r.add(Modules.action("ui_savetheme", t("do.save"), () -> openThemePrompt()));
@@ -1026,6 +1155,133 @@ public class WinVisualsScreen extends Screen {
         }));
         pageRows = r;
         return r;
+    }
+
+
+    // ---------------------------------------------------------------- Christmas page
+
+    private static final XmasSettings.Theme[] THEME_ORDER = {
+        XmasSettings.Theme.OFF, XmasSettings.Theme.CLASSIC, XmasSettings.Theme.FROST,
+        XmasSettings.Theme.GOLDEN, XmasSettings.Theme.MIDNIGHT, XmasSettings.Theme.CANDY
+    };
+
+    private static Setting xl(Setting s, String key) {
+        s.label = XmasText.t("opt." + key);
+        return s;
+    }
+
+    private static Setting xh(String key) {
+        Setting s = Modules.header(key);
+        s.label = XmasText.t("sec." + key);
+        return s;
+    }
+
+    private List<Setting> xmasRows() {
+        List<Setting> r = new ArrayList<>();
+        r.add(xh("themes"));
+        r.add(new Setting(Kind.THEMES, "themes"));
+        r.add(xl(Modules.toggle("xdecor", () -> XmasSettings.get().decor, v -> XmasSettings.get().decor = v), "decor"));
+        r.add(xl(Modules.toggle("xtrans", () -> XmasSettings.get().transitions, v -> XmasSettings.get().transitions = v), "transitions"));
+        r.add(xh("snow"));
+        r.add(xl(Modules.toggle("snowon", () -> XmasSettings.get().snowOn, v -> {
+            XmasSettings.get().snowOn = v;
+            if (v) SnowFx.burst();
+        }), "snowon"));
+        r.add(xl(Modules.slider("snowcount", 10f, XmasSettings.SNOW_MAX, 10f, () -> (float) XmasSettings.get().snowCount,
+            v -> XmasSettings.get().snowCount = Math.round(v), Modules.Fmt.INT), "snowcount"));
+        r.add(xl(Modules.slider("snowspeed", 0.3f, 3f, 0.1f, () -> XmasSettings.get().snowSpeed, v -> XmasSettings.get().snowSpeed = v, Modules.Fmt.TIMES), "snowspeed"));
+        r.add(xl(Modules.slider("snowsize", 0.5f, 2.5f, 0.1f, () -> XmasSettings.get().snowSize, v -> XmasSettings.get().snowSize = v, Modules.Fmt.TIMES), "snowsize"));
+        r.add(xl(Modules.slider("snowalpha", 0.1f, 1f, 0.05f, () -> XmasSettings.get().snowAlpha, v -> XmasSettings.get().snowAlpha = v, Modules.Fmt.PERCENT), "snowalpha"));
+        r.add(xl(Modules.color("snowcolor", () -> XmasSettings.get().snowColor, v -> {
+            if (VisualsConfig.validColor(v)) XmasSettings.get().snowColor = v.startsWith("#") ? v.substring(1) : v;
+        }), "snowcolor"));
+        r.add(xl(Modules.slider("snowintensity", 0.2f, 2f, 0.1f, () -> XmasSettings.get().snowIntensity, v -> XmasSettings.get().snowIntensity = v, Modules.Fmt.TIMES), "snowintensity"));
+        r.add(xl(Modules.toggle("snowglow", () -> XmasSettings.get().snowGlow, v -> XmasSettings.get().snowGlow = v), "snowglow"));
+        r.add(xh("cursor"));
+        r.add(xl(Modules.choice("xcursor", XmasSettings.Cursor.values(), () -> XmasSettings.get().cursor, v -> XmasSettings.get().cursor = v, "xcursor"), "cursor"));
+        r.add(xl(Modules.slider("cursorsize", 0.6f, 2f, 0.1f, () -> XmasSettings.get().cursorSize, v -> XmasSettings.get().cursorSize = v, Modules.Fmt.TIMES), "cursorsize"));
+        r.add(xl(Modules.toggle("cursorcoloron", () -> XmasSettings.get().cursorColorOn, v -> XmasSettings.get().cursorColorOn = v), "cursorcoloron"));
+        r.add(xl(Modules.color("cursorcolor", () -> XmasSettings.get().cursorColor, v -> {
+            if (VisualsConfig.validColor(v)) XmasSettings.get().cursorColor = v.startsWith("#") ? v.substring(1) : v;
+        }), "cursorcolor").when(() -> XmasSettings.get().cursorColorOn));
+        r.add(xl(Modules.toggle("cursorglow", () -> XmasSettings.get().cursorGlow, v -> XmasSettings.get().cursorGlow = v), "cursorglow"));
+        r.add(xl(Modules.toggle("cursortrail", () -> XmasSettings.get().cursorTrail, v -> XmasSettings.get().cursorTrail = v), "cursortrail"));
+        r.add(xh("reset"));
+        r.add(xl(Modules.action("xreset", XmasText.t("do.reset"), () -> {
+            cfg.xmasGui = new XmasSettings();
+            XmasFx.close();
+            invalidatePage();
+            toast(XmasText.t("reset.done"), false);
+        }), "reset"));
+        return r;
+    }
+
+    private static int themeTileW(int w) {
+        return (w - 5 * 6) / 6;
+    }
+
+    /** The six theme tiles: each is a small preview window drawn in the colours of the theme. Pointing at one previews it on the whole menu. */
+    private void renderThemes(GuiGraphics g, int x, int y, int w, double mx, double my, float vis) {
+        XmasSettings xs = XmasSettings.get();
+        int tw = themeTileW(w), th = 80;
+        for (int i = 0; i < THEME_ORDER.length; i++) {
+            XmasSettings.Theme id = THEME_ORDER[i];
+            XmasThemes.Pal p = XmasThemes.of(id);
+            int tx = x + i * (tw + 6), ty = y + 4;
+            boolean hov = Kit.inside(mx, my, tx, ty, tw, th + 14);
+            boolean sel = xs.theme == id;
+            float hv = kit.an("xt:" + i, hov ? 1f : 0f, 16), sv = kit.an("xs:" + i, sel ? 1f : 0f, 14);
+            int bg = p != null ? p.main() : 0xFF0A0B10, ac = p != null ? p.accent() : 0xFFE8E8F2;
+            int tg = p != null ? p.toggle() : 0xFFF4F4FA, bd = p != null ? p.border() : 0x66FFFFFF;
+            int ttl = p != null ? p.title() : 0xFFF5F5F7, glw = p != null ? p.glow() : 0xFF8FA8FF;
+            int btn = p != null ? p.btn() : 0xFF16161C;
+            float lift = Math.max(sv, hv);
+            if (kit.glowOn) kit.halo(g, tx - 5, ty - 5, tw + 10, th + 10, Kit.a(glw, vis * (0.08f + 0.3f * lift)));
+            kit.rr(g, tx, ty, tw, th, 7, Kit.a(bg, vis));
+            kit.ro(g, tx, ty, tw, th, 7, Kit.a(Kit.mix(bd, kit.select, sv * 0.6f), vis * (0.55f + 0.45f * lift)));
+            // mini sidebar with the first item chosen
+            kit.rr(g, tx + 3, ty + 3, 16, th - 6, 4, Kit.a(0xFFFFFFFF, vis * 0.07f));
+            for (int j = 0; j < 5; j++) {
+                kit.rr(g, tx + 5, ty + 7 + j * 7, 12, 4, 2, Kit.a(j == 0 ? ac : 0xFFFFFFFF, vis * (j == 0 ? 0.9f : 0.2f)));
+            }
+            kit.text(g, "WinVisuals", tx + 22, ty + 5, Kit.a(ttl, vis), 0.5f, false);
+            int cw = (tw - 28) / 2;
+            kit.rr(g, tx + 22, ty + 16, cw, 15, 3, Kit.a(0xFFFFFFFF, vis * 0.09f));
+            kit.rr(g, tx + 24 + cw, ty + 16, cw, 15, 3, Kit.a(0xFFFFFFFF, vis * 0.09f));
+            // a switch (on), a slider and a button, as in the real menu
+            kit.rr(g, tx + 24, ty + 20, 10, 5, 2, Kit.a(tg, vis));
+            kit.circle(g, tx + 31, ty + 22, 2, Kit.a(0xFFFFFFFF, vis));
+            kit.rr(g, tx + 26 + cw, ty + 25, cw - 6, 2, 1, Kit.a(0xFFFFFFFF, vis * 0.2f));
+            kit.rr(g, tx + 26 + cw, ty + 25, (cw - 6) * 2 / 3, 2, 1, Kit.a(tg, vis));
+            kit.circle(g, tx + 26 + cw + (cw - 6) * 2 / 3, ty + 26, 2, Kit.a(p != null ? p.select() : 0xFFFFFFFF, vis));
+            kit.rr(g, tx + 22, ty + 36, tw - 28, 11, 4, Kit.a(btn, vis));
+            kit.ro(g, tx + 22, ty + 36, tw - 28, 11, 4, Kit.a(bd, vis * 0.8f));
+            kit.rr(g, tx + 22, ty + 52, tw - 28, 3, 1, Kit.a(0xFFFFFFFF, vis * 0.16f));
+            kit.rr(g, tx + 22, ty + 52, (tw - 28) * (i + 2) / 8, 3, 1, Kit.a(tg, vis));
+            if (p != null) {
+                XmasDecor.flake(g, tx + tw - 8, ty + 8, 3, Kit.a(p.snow(), vis), 0.55f + 0.45f * (float) Math.sin(kit.now / 700f + i));
+                XmasDecor.flake(g, tx + 29, ty + th - 10, 2, Kit.a(p.snow(), vis * 0.8f), 0.6f + 0.4f * (float) Math.sin(kit.now / 900f + i * 2f));
+            }
+            if (sel) kit.icon(g, "check", tx + tw - 12, ty + th - 12, 8, Kit.a(ac, vis));
+            String name = XmasText.t("theme." + (p != null ? p.key() : "off"));
+            kit.textC(g, kit.fit(name, tw + 4, 0.72f), tx + tw / 2, ty + th + 4, Kit.a(sel ? kit.select : (hov ? kit.text : kit.sub), vis), 0.72f, false);
+            if (hov) XmasThemes.setPreview(p, p == null);
+        }
+    }
+
+    private boolean tapThemes(int x, int y, int w, double mx, double my) {
+        int tw = themeTileW(w);
+        for (int i = 0; i < THEME_ORDER.length; i++) {
+            int tx = x + i * (tw + 6), ty = y + 4;
+            if (!Kit.inside(mx, my, tx, ty, tw, 94)) continue;
+            XmasSettings xs = XmasSettings.get();
+            xs.theme = THEME_ORDER[i];
+            cfg.save();
+            XmasThemes.clearPreview();
+            toast(String.format(XmasText.t("theme.applied"), XmasText.t("theme." + (xs.theme == XmasSettings.Theme.OFF ? "off" : xs.theme.name().toLowerCase(Locale.ROOT)))), false);
+            return true;
+        }
+        return false;
     }
 
     private void openThemePrompt() {
@@ -1271,7 +1527,7 @@ public class WinVisualsScreen extends Screen {
             if (Kit.inside(mx, my, viewX(), viewY() + 18, CFG_LIST_W - 4, VIEW_H - 20)) return Area.CFGLIST;
             return Area.NONE;
         }
-        if (nav.equals("uipage")) return Kit.inside(mx, my, viewX(), viewY(), MW, VIEW_H) ? Area.PAGE : Area.NONE;
+        if (isPageNav()) return Kit.inside(mx, my, viewX(), viewY(), MW, VIEW_H) ? Area.PAGE : Area.NONE;
         return Kit.inside(mx, my, viewX(), viewY(), gridW() + 4, VIEW_H) ? Area.GRID : Area.NONE;
     }
 
@@ -1304,17 +1560,24 @@ public class WinVisualsScreen extends Screen {
         if (event.button() != 0) return super.mouseClicked(event, doubleClick);
         if (closing) return true;
         double mx = toX(event.x()), my = toY(event.y());
+        if (cfg.uiAnimations && Kit.inside(mx, my, px, py, PW, PH)) GlassFx.ripple(mx, my, kit.select);
         if (popup != null) {
             popup.click(mx, my);
             if (popup.closed) popup = null;
             return true;
         }
+        if (tapPad(mx, my)) return true;
         pressArea = Area.NONE;
         moved = false;
         pressX = mx;
         pressY = my;
 
         int ty = topY();
+        if (mc().level != null && Kit.inside(mx, my, closeX() - 60, ty + 1, 18, 18)) {
+            padOpen = !padOpen;
+            if (!padOpen) releasePad();
+            return true;
+        }
         if (Kit.inside(mx, my, closeX(), ty + 1, 18, 18)) {
             onClose();
             return true;
@@ -1390,7 +1653,7 @@ public class WinVisualsScreen extends Screen {
             }
             return true;
         }
-        if (nav.equals("uipage")) {
+        if (isPageNav()) {
             List<Setting> rows = visible(pageRows());
             int[] ry = new int[1];
             Setting s = rowAt(rows, viewY() + 4 - pageScroll, my, ry);
@@ -1513,7 +1776,7 @@ public class WinVisualsScreen extends Screen {
         }
         Area a = areaAt(mx, my);
         if (a == Area.NONE && sheet == null && nav.equals("configs")) a = Area.CFGLIST;
-        if (a == Area.NONE && sheet == null) a = nav.equals("uipage") ? Area.PAGE : (isGridNav() ? Area.GRID : Area.NONE);
+        if (a == Area.NONE && sheet == null) a = isPageNav() ? Area.PAGE : (isGridNav() ? Area.GRID : Area.NONE);
         if (a != Area.NONE) setScroll(a, scrollOf(a) - (int) Math.round(scrollY * 18));
         return true;
     }
@@ -1558,7 +1821,27 @@ public class WinVisualsScreen extends Screen {
                 return true;
             }
         }
+        if (cfg.menuOverlay && mc().level != null && !searchFocus && passToGame(event, true)) return true;
         return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean keyReleased(KeyEvent event) {
+        if (cfg.menuOverlay && mc().level != null) passToGame(event, false);
+        return super.keyReleased(event);
+    }
+
+    /** Walking keys keep working while the menu is open: they are handed to the game as if no screen was shown. */
+    private boolean passToGame(KeyEvent event, boolean down) {
+        var o = mc().options;
+        net.minecraft.client.KeyMapping[] keys = {o.keyUp, o.keyDown, o.keyLeft, o.keyRight, o.keyJump, o.keyShift, o.keySprint};
+        for (net.minecraft.client.KeyMapping k : keys) {
+            if (k.matches(event)) {
+                net.minecraft.client.KeyMapping.set(com.mojang.blaze3d.platform.InputConstants.getKey(event), down);
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -1595,6 +1878,7 @@ public class WinVisualsScreen extends Screen {
 
     @Override
     public void tick() {
+        applyPad();
         if (closing && System.currentTimeMillis() - closeAt > 170) {
             closing = false;
             super.onClose();
@@ -1612,7 +1896,7 @@ public class WinVisualsScreen extends Screen {
         navChangedAt = System.currentTimeMillis();
         if (isGridNav()) query = query.trim().isEmpty() ? "" : query;
         if (id.equals("configs")) refreshConfigs();
-        if (id.equals("uipage")) invalidatePage();
+        if (id.equals("uipage") || id.equals("xmas")) invalidatePage();
         touch();
     }
 
@@ -1644,6 +1928,13 @@ public class WinVisualsScreen extends Screen {
     }
 
     /** Opens a category (by number) of the sidebar. */
+    /** Shows the walk pad and latches the key with the given index (W, A, S, D, jump, sprint); used by the game test. */
+    public void latchPadKey(int i) {
+        padOpen = true;
+        padOn[i] = !padOn[i];
+        if (!padOn[i]) padKey(i).setDown(false);
+    }
+
     public void selectCategory(int index) {
         selectNav(Modules.CATEGORIES[Math.max(0, Math.min(Modules.CATEGORIES.length - 1, index))]);
     }

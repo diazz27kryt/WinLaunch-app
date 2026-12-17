@@ -44,7 +44,7 @@ public final class Modules {
 
     public enum Fmt { PERCENT, TIMES, INT }
 
-    public enum Kind { TOGGLE, SLIDER, CHOICE, COLOR, ACTION, INFO, HEADER, ITEM }
+    public enum Kind { TOGGLE, SLIDER, CHOICE, COLOR, ACTION, INFO, HEADER, ITEM, THEMES }
 
     /** One option inside the settings panel of a card. */
     public static final class Setting {
@@ -203,7 +203,7 @@ public final class Modules {
         return Minecraft.getInstance();
     }
 
-    private static Module mod(String id, String cat, String icon, BooleanSupplier on, Consumer<Boolean> setOn, Setting... settings) {
+    static Module mod(String id, String cat, String icon, BooleanSupplier on, Consumer<Boolean> setOn, Setting... settings) {
         Module m = new Module(id, cat, icon);
         m.on = on;
         m.setOn = setOn;
@@ -291,7 +291,9 @@ public final class Modules {
         out.add(mod("nightvision", "world", "sun", () -> c.nightVision, v -> c.nightVision = v));
         out.add(mod("fog", "world", "cloud", () -> c.fog, v -> c.fog = v,
             slider("fogdistance", 20, 150, 5, () -> c.fogDistance, v -> c.fogDistance = Math.round(v), Fmt.INT),
-            color("fogcolor", () -> c.fogColor, v -> c.fogColor = v)));
+            color("fogcolor", () -> c.fogColor, v -> c.fogColor = v),
+            toggle("fogtheme", () -> c.fogTheme, v -> c.fogTheme = v),
+            slider("fogsoft", 0.1f, 0.9f, 0.05f, () -> c.fogSoftness, v -> c.fogSoftness = v, Fmt.PERCENT)));
         out.add(mod("waypoints", "world", "pin", () -> c.waypoints, v -> c.waypoints = v,
             action("wplist", t("do.open"), () -> mc().setScreen(new WaypointScreen())),
             toggle("wpdistance", () -> c.wpDistance, v -> c.wpDistance = v),
@@ -399,7 +401,8 @@ public final class Modules {
         }
         out.add(quick);
         out.add(mod("jump", "player", "arrow_up", () -> c.jumpEffects, v -> c.jumpEffects = v));
-        out.add(mod("landing", "player", "ring", () -> c.landingEffects, v -> c.landingEffects = v));
+        out.add(mod("landing", "player", "ring", () -> c.landingEffects, v -> c.landingEffects = v,
+            choice("landingstyle", VisualsConfig.LandingStyle.values(), () -> c.landingStyle, v -> c.landingStyle = v, "landing")));
 
         // ---- Style (cosmetics)
         out.add(mod("halo", "style", "ring", () -> c.cosmeticHalo, v -> c.cosmeticHalo = v));
@@ -562,6 +565,7 @@ public final class Modules {
             toggle("animations", () -> c.uiAnimations, v -> c.uiAnimations = v),
             toggle("compact", () -> c.compactUi, v -> c.compactUi = v)));
         out.add(mod("titlewall", "misc", "moon", () -> c.titleWallpaper, v -> c.titleWallpaper = v));
+        XmasFxModules.addTo(out);
         return out;
     }
 
