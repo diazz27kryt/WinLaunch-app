@@ -433,7 +433,7 @@ public class WinVisualsScreen extends Screen {
         return switch (id) {
             case "all", "configs", "favorites" -> t("nav." + id);
             case "uipage" -> t("nav.interface");
-            case "xmas" -> XmasText.t("nav.xmas");
+            case "xmas" -> XmasText.t("nav.xmas.short");
             default -> t("c8." + id);
         };
     }
