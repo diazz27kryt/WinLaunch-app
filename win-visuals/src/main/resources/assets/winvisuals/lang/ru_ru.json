@@ -608,6 +608,8 @@
   "winvisuals.gui.moddesc.spearswap": "Одно нажатие: взять копьё, ударить один раз, вернуть обратно. Клавиша в управлении. На некоторых серверах запрещено",
   "winvisuals.spearswap.none": "Нет копья в хотбаре и инвентаре",
   "key.winvisuals.spearswap": "Спир свап",
+  "winvisuals.gui.esp.souls": "Души",
+  "winvisuals.gui.esp.rings": "Кольца",
   "winvisuals.gui.esp.helix": "Спираль",
   "winvisuals.gui.c8.world": "Мир",
   "winvisuals.gui.c8.combat": "Бой",

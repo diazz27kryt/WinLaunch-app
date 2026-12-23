@@ -64,7 +64,9 @@ public final class TargetEsp {
             case SPIRAL -> { EspShapes.begin(); EspShapes.spiral(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.4); }
             case WEB -> { EspShapes.begin(); EspShapes.web(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.15); }
             case CIRCLE -> { EspShapes.begin(); EspShapes.circle(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.3); }
-            case HELIX -> helix(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.45);
+            case HELIX -> { EspShapes.begin(); EspShapes.helix(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.45); }
+            case SOULS -> { EspShapes.begin(); EspShapes.souls(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.6); }
+            case RINGS -> { EspShapes.begin(); EspShapes.rings(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.4); }
             case LIGHTNING -> lightning(box, c, t, rgb, cfg.espAlpha, cfg.espThickness);
             case RUNE -> rune(c, box.minY + 0.03, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.7);
             case CRYSTALS -> crystals(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.5);
@@ -151,29 +153,6 @@ public final class TargetEsp {
             line(x0, y, z0, c.x, y - 0.3, c.z, color, width);
         }
         circle(c.x, b.minY + 0.03, c.z, ring, color, width);
-    }
-
-    /** Glowing blobs that wind around the body in two spirals and turn slowly. */
-    private static void helix(AABB b, Vec3 c, float time, int rgb, float alpha, float thickness, double radius) {
-        int perStrand = 9;
-        double height = b.getYsize() * 1.05;
-        for (int strand = 0; strand < 2; strand++) {
-            for (int k = 0; k < perStrand; k++) {
-                double f = (double) k / perStrand;
-                double a0 = time * 0.11 + strand * Math.PI + f * Math.PI * 3.2;
-                double rise = (f + time * 0.012) % 1.0;
-                double y = b.minY + 0.05 + rise * height;
-                double a1 = a0 + 0.30;
-                double x0 = c.x + Math.cos(a0) * radius, z0 = c.z + Math.sin(a0) * radius;
-                double x1 = c.x + Math.cos(a1) * radius, z1 = c.z + Math.sin(a1) * radius;
-                float edge = (float) Math.sin(rise * Math.PI);
-                float a = alpha * (0.25f + 0.75f * edge);
-                int white = Palette.lerp(rgb, 0xFFFFFF, 0.6f);
-                line(x0, y, z0, x1, y + 0.03, z1, argb(a * 0.18f, rgb), 11f * thickness);
-                line(x0, y, z0, x1, y + 0.03, z1, argb(a * 0.45f, rgb), 6f * thickness);
-                line(x0, y, z0, x1, y + 0.03, z1, argb(a, white), 2.4f * thickness);
-            }
-        }
     }
 
     /** A line with a wide soft glow under a thin white-ish core. */

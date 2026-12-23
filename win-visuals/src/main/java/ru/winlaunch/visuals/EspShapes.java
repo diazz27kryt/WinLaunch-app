@@ -196,6 +196,120 @@ public final class EspShapes {
         }
     }
 
+    // ------------------------------------------------------------------ soft round glow, always facing the camera
+
+    private static final int SIDES = 8;
+
+    private static void disc(Vec3 p, double r, int color) {
+        double vx = cam.x - p.x, vy = cam.y - p.y, vz = cam.z - p.z;
+        double h = Math.sqrt(vx * vx + vz * vz), len = Math.sqrt(h * h + vy * vy);
+        if (h < 1e-4 || len < 1e-4) return;
+        double rx = vz / h, rz = -vx / h;
+        double ux = vy * rz / len, uy = (vz * rx - vx * rz) / len, uz = -vy * rx / len;
+        Vec3[] v = new Vec3[SIDES];
+        for (int i = 0; i < SIDES; i++) {
+            double a = Math.PI * 2 * i / SIDES, cs = Math.cos(a) * r, sn = Math.sin(a) * r;
+            v[i] = new Vec3(p.x + rx * cs + ux * sn, p.y + uy * sn, p.z + rz * cs + uz * sn);
+        }
+        for (int i = 0; i < SIDES; i += 2) rect(p, v[i], v[i + 1], v[(i + 2) % SIDES], color);
+    }
+
+    /** A glowing ball: faint wide halo, denser body, white-hot core. */
+    private static void orb(Vec3 p, double r, int rgb, float alpha) {
+        if (alpha < 0.02f) return;
+        disc(p, r * 2.6, argb(alpha * 0.07f, rgb));
+        disc(p, r * 1.7, argb(alpha * 0.16f, rgb));
+        disc(p, r, argb(alpha * 0.55f, Palette.lerp(rgb, 0xFFFFFF, 0.25f)));
+        disc(p, r * 0.48, argb(alpha, Palette.lerp(rgb, 0xFFFFFF, 0.85f)));
+    }
+
+    // ------------------------------------------------------------------ souls: glowing orbs with smoky tails
+
+    private static Vec3 soulAt(AABB b, Vec3 c, double time, int i, double radius) {
+        int pair = i / 2;
+        double a = time * 0.16 + (i % 2) * Math.PI + pair * Math.PI / 3.0;
+        double tilt = (pair - 1) * 0.55;
+        double r = radius * (1.0 + 0.06 * Math.sin(time * 0.09 + i));
+        double y = c.y + b.getYsize() * ((pair - 1) * 0.2 + 0.22 * Math.sin(a) * Math.sin(tilt)
+            + 0.04 * Math.sin(time * 0.13 + i * 2.0));
+        return new Vec3(c.x + Math.cos(a) * r, y, c.z + Math.sin(a) * r);
+    }
+
+    public static void souls(AABB b, Vec3 c, float time, int rgb, float alpha, float thick, double radius) {
+        int n = 22;
+        for (int s = 0; s < 6; s++) {
+            for (int i = 0; i < n; i++) {
+                double f = (double) i / (n - 1);
+                Vec3 p = soulAt(b, c, time - i * 0.42, s, radius);
+                X[i] = p.x;
+                Y[i] = p.y;
+                Z[i] = p.z;
+                W[i] = (0.008 + 0.075 * (1.0 - f)) * thick;
+                A[i] = (float) Math.pow(1.0 - f, 1.4);
+            }
+            ribbon(n, rgb, SOFT, alpha * 0.85f);
+            orb(soulAt(b, c, time, s, radius), 0.085 * thick, rgb, alpha);
+            // two embers left behind
+            for (int k = 1; k <= 2; k++) {
+                Vec3 p = soulAt(b, c, time - 6.0 - k * 3.0, s, radius);
+                double wob = 0.05 * k;
+                orb(p.add(Math.sin(time * 0.3 + s + k) * wob, Math.cos(time * 0.23 + s * 2 + k) * wob, 0),
+                    0.022 * thick, rgb, alpha * (0.6f - 0.2f * k));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ rings: thin halos sliding up and down the body
+
+    public static void rings(AABB b, Vec3 c, float time, int rgb, float alpha, float thick, double radius) {
+        double height = b.getYsize();
+        for (int k = 0; k < 3; k++) {
+            double phase = time * 0.085 - k * 0.55;
+            float a = alpha * (1.0f - 0.28f * k);
+            double r = radius * (1.0 + 0.1 * k);
+            int n = 49;
+            for (int i = 0; i < n; i++) {
+                double f = (double) i / (n - 1);
+                double ang = f * Math.PI * 2;
+                X[i] = c.x + Math.cos(ang) * r;
+                Y[i] = b.minY + height * (0.5 + 0.5 * Math.sin(phase));
+                Z[i] = c.z + Math.sin(ang) * r;
+                W[i] = 0.016 * thick;
+                // a bright arc runs around each ring
+                A[i] = (float) (0.55 + 0.45 * Math.sin(ang + time * 0.12 * (k == 1 ? -1 : 1) + k * 2.0));
+            }
+            ribbon(n, rgb, SOFT, a);
+            orb(new Vec3(c.x + Math.cos(time * 0.14 + k * 2.1) * r, Y[0], c.z + Math.sin(time * 0.14 + k * 2.1) * r),
+                0.035 * thick, rgb, a);
+        }
+    }
+
+    // ------------------------------------------------------------------ helix: comets climbing the body
+
+    public static void helix(AABB b, Vec3 c, float time, int rgb, float alpha, float thick, double radius) {
+        double height = b.getYsize() * 1.05;
+        for (int s = 0; s < 4; s++) {
+            double offset = (s / 2) * 0.5;
+            double head = (time * 0.016 + offset) % 1.0;
+            int n = 0;
+            for (int i = 0; i < 26; i++) {
+                double t = time - i * 0.7;
+                double rise = ((t * 0.016 + offset) % 1.0 + 1.0) % 1.0;
+                if (rise > head) break; // the tail must not jump back to the top
+                double f = i / 25.0;
+                double ang = t * 0.14 + (s % 2) * Math.PI + offset * Math.PI;
+                X[n] = c.x + Math.cos(ang) * radius;
+                Y[n] = b.minY + 0.02 + rise * height;
+                Z[n] = c.z + Math.sin(ang) * radius;
+                W[n] = (0.008 + 0.07 * (1.0 - f)) * thick;
+                A[n] = (float) (Math.pow(1.0 - f, 1.2) * Math.sin(Math.PI * rise));
+                n++;
+            }
+            ribbon(n, rgb, SOFT, alpha);
+            if (n > 0) orb(new Vec3(X[0], Y[0], Z[0]), 0.07 * thick, rgb, alpha * (float) Math.sin(Math.PI * head));
+        }
+    }
+
     // ------------------------------------------------------------------ crystals
 
     public static void crystals(AABB b, Vec3 c, float time, int rgb, float alpha, float thick, double radius) {
