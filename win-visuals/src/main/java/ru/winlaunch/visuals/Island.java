@@ -71,8 +71,6 @@ public final class Island {
 
         long t = mc.level == null ? 0L : mc.level.getGameTime();
         int accent = 0xFF000000 | Palette.rgb(t, 0f);
-        int soft = 0xFF8A90A2;
-        int ty = y + (h - 8) / 2;
 
         String win = "Win", vis = "Visuals";
         int logoH = 11, logoW = Math.round(logoH * 256f / 104f);
