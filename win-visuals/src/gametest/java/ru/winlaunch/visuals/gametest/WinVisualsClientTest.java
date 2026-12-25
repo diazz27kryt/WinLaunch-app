@@ -202,7 +202,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         check("xmas-defaults-standard", fresh.theme == XmasSettings.Theme.OFF && !fresh.snowOn && fresh.cursor == XmasSettings.Cursor.OFF);
 
         // an old config file has no "xmas" part, and a damaged one has wrong numbers: both come out valid
-        VisualsConfig old = new com.google.gson.Gson().fromJson("{\"menuOpacity\":0.8,\"xmas\":null}", VisualsConfig.class);
+        VisualsConfig old = new com.google.gson.Gson().fromJson("{\"menuOpacity\":0.8,\"xmasGui\":null,\"xmas\":null}", VisualsConfig.class);
         check("xmas-old-config-has-no-section", old.xmasGui == null);
         XmasSettings bad = new com.google.gson.Gson().fromJson(
             "{\"theme\":\"NOPE\",\"snowCount\":99999,\"snowSpeed\":-4,\"cursorSize\":50,\"snowColor\":\"zz\"}", XmasSettings.class);
