@@ -490,12 +490,14 @@ public final class Modules {
             toggle("nametaghead", () -> c.nametagHead, v -> c.nametagHead = v),
             toggle("nametaghealth", () -> c.nametagHealth, v -> c.nametagHealth = v)));
         out.add(mod("friends", "player", "users", () -> c.friendsOn, v -> c.friendsOn = v,
+            action("friendmenu", t("do.apply"), () -> mc().setScreen(new FriendScreen())),
             action("friendlook", t("do.apply"), () -> ru.winlaunch.visuals.Friends.toggleLooked(mc(), false)),
             action("friendnear", t("do.apply"), () -> ru.winlaunch.visuals.Friends.toggleLooked(mc(), true)),
             toggle("friendquiet", () -> c.friendsQuiet, v -> c.friendsQuiet = v),
             info("friendlist", () -> ru.winlaunch.visuals.Friends.names().isEmpty() ? "-" : String.join(", ", ru.winlaunch.visuals.Friends.names())),
             action("friendclear", t("do.apply"), () -> {
                 c.friends.clear();
+                c.friendData.clear();
                 c.save();
             })));
         out.add(mod("effectcolor", "style", "palette", () -> c.globalColorOn, v -> c.globalColorOn = v,

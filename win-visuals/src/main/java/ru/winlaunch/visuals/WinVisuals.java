@@ -38,6 +38,11 @@ public class WinVisuals implements ClientModInitializer {
     private static KeyMapping freeLookKey;
     private static KeyMapping waypointAddKey;
     private static KeyMapping waypointListKey;
+    private static KeyMapping friendsKey;
+
+    public static KeyMapping friendsKey() {
+        return friendsKey;
+    }
 
     public static KeyMapping freeLookKey() {
         return freeLookKey;
@@ -74,11 +79,14 @@ public class WinVisuals implements ClientModInitializer {
             "key.winvisuals.waypoint_add", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, category));
         waypointListKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.winvisuals.waypoint_list", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
+        friendsKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+            "key.winvisuals.friends", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, category));
         SpearSwap.init(KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.winvisuals.spearswap", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, category)));
         TitleWallpaper.init();
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
         Friends.registerCommands();
+        FriendTracker.init();
 
         // Touch screens have no Right Shift: the pause menu gets a button that opens the same screen.
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
@@ -87,6 +95,8 @@ public class WinVisuals implements ClientModInitializer {
                     b -> client.setScreen(new WinVisualsScreen())).bounds(6, 6, 90, 20).build());
                 Screens.getButtons(screen).add(Button.builder(Component.literal("Вейпоинты"),
                     b -> client.setScreen(new WaypointScreen())).bounds(6, 30, 90, 20).build());
+                Screens.getButtons(screen).add(Button.builder(Component.literal("Друзья"),
+                    b -> client.setScreen(new ru.winlaunch.visuals.gui.FriendScreen())).bounds(6, 54, 90, 20).build());
             }
         });
 
@@ -127,6 +137,7 @@ public class WinVisuals implements ClientModInitializer {
             CombatTracker.renderHud(gui, client, cfg);
             Waypoints.renderHud(gui, client, cfg, tickDelta.getGameTimeDeltaPartialTick(true));
             Huds.render(gui, client, cfg);
+            FriendHud.render(gui, client, cfg, tickDelta.getGameTimeDeltaPartialTick(true));
             HudPlus.render(gui, client, cfg);
             ru.winlaunch.visuals.christmas.XmasFx.hud(gui, client);
         });
@@ -169,6 +180,10 @@ public class WinVisuals implements ClientModInitializer {
         while (waypointListKey.consumeClick()) {
             if (mc.screen == null && mc.player != null) mc.setScreen(new WaypointScreen());
         }
+        while (friendsKey.consumeClick()) {
+            if (mc.screen == null && mc.player != null) mc.setScreen(new ru.winlaunch.visuals.gui.FriendScreen());
+        }
+        FriendTracker.tick(mc);
         while (waypointAddKey.consumeClick()) {
             if (mc.screen == null && mc.player != null) {
                 Waypoints.Waypoint w = Waypoints.addHere(mc, null);

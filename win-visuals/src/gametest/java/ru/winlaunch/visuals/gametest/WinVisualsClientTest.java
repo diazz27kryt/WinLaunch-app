@@ -8,6 +8,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Screenshot;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import ru.winlaunch.visuals.FriendTracker;
 import ru.winlaunch.visuals.HudPlus;
 import ru.winlaunch.visuals.VisualsConfig;
 import ru.winlaunch.visuals.WinVisuals;
@@ -1147,7 +1148,82 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             checkOverlays(context, world, cfg);
             checkKillModes(context, world, cfg);
             checkLimit(context, cfg);
+            checkFriends(context, world, cfg);
             System.out.println("WVTEST done");
         }
+    }
+
+    /** Friend waypoints: K opens the list, linking needs both sides, only linked coordinates are accepted. */
+    private static void checkFriends(ClientGameTestContext context,
+                                     net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext world,
+                                     VisualsConfig cfg) {
+        context.runOnClient(client -> client.setScreen(null));
+        world.getServer().runCommand("tp @p ~ ~ ~ 0 0");
+        context.waitTicks(10);
+        VisualsConfig defaults = new VisualsConfig();
+        check("friend-features-off-by-default", !defaults.friendWaypoints && !defaults.friendMap && !defaults.friendAutoShare);
+        check("friend-status-ages",
+            FriendTracker.statusForAge(1_000, false) == FriendTracker.Status.ONLINE
+                && FriendTracker.statusForAge(20_000, false) == FriendTracker.Status.STALE
+                && FriendTracker.statusForAge(20_000, true) == FriendTracker.Status.ONLINE
+                && FriendTracker.statusForAge(10 * 60_000, true) == FriendTracker.Status.LOST);
+        double[] spread = ru.winlaunch.visuals.FriendHud.spread(new double[] {0.0, 0.01, 0.02}, 0.3);
+        check("friend-arrows-spread", spread[1] - spread[0] > 0.29 && spread[2] - spread[1] > 0.29);
+
+        String[] names = {"Frostik", "_Winner_", "dem1x1", "Nova"};
+        double[][] offsets = {{8, 30}, {-600, 250}, {-640, 260}, {-20, -10}};
+        context.runOnClient(client -> {
+            cfg.friends.clear();
+            cfg.friendData.clear();
+            for (int i = 0; i < names.length; i++) {
+                java.util.UUID id = java.util.UUID.nameUUIDFromBytes(names[i].getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                com.mojang.authlib.GameProfile who = new com.mojang.authlib.GameProfile(id, names[i]);
+                ru.winlaunch.visuals.Friends.add(id, names[i]);
+                String at = (int) (client.player.getX() + offsets[i][0]) + " " + (int) client.player.getY() + " "
+                    + (int) (client.player.getZ() + offsets[i][1]) + " overworld";
+                // Not linked yet: coordinates are ignored.
+                FriendTracker.receive(who, "wvf1 pos aaaaaabbbbbb " + at);
+                if (FriendTracker.data(id.toString()).seen != 0) throw new AssertionError("unlinked position accepted");
+                FriendTracker.data(id.toString()).mine = "aaaaaa";
+                FriendTracker.receive(who, "wvf1 acc ffffff bbbbbb");
+                if (FriendTracker.linked(id.toString())) throw new AssertionError("linked with a wrong code");
+                FriendTracker.receive(who, "wvf1 acc aaaaaa bbbbbb");
+                FriendTracker.receive(who, "wvf1 pos 000000000000 " + at);
+                if (FriendTracker.data(id.toString()).seen != 0) throw new AssertionError("wrong code accepted");
+                FriendTracker.receive(who, "wvf1 pos aaaaaabbbbbb " + at);
+            }
+        });
+        check("friend-linked-positions-stored", context.computeOnClient(client -> cfg.friendData.values().stream()
+            .allMatch(d -> d.seen > 0 && d.shared && !d.code.isEmpty())));
+        check("friend-offline-status", context.computeOnClient(client -> cfg.friends.keySet().stream()
+            .allMatch(id -> FriendTracker.status(client, id) == FriendTracker.Status.OFFLINE)));
+        cfg.friendWaypoints = true;
+        cfg.friendMap = true;
+        context.waitTicks(20);
+        shot(context, "wv_friends_hud");
+        check("friend-markers-and-map-drawn", ru.winlaunch.visuals.FriendHud.markers() > 0
+            && ru.winlaunch.visuals.FriendHud.mapDots() > 0);
+        context.getInput().pressKey(WinVisuals.friendsKey());
+        context.waitTicks(10);
+        check("k-opens-friends", context.computeOnClient(client -> client.screen instanceof ru.winlaunch.visuals.gui.FriendScreen));
+        shot(context, "wv_friends_menu");
+        context.getInput().pressKey(WinVisuals.friendsKey());
+        context.waitTicks(5);
+        check("k-closes-friends", context.computeOnClient(client -> client.screen == null));
+        cfg.save();
+        check("friend-settings-saved", context.computeOnClient(client -> {
+            try {
+                String saved = Files.readString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("winvisuals.json"));
+                return saved.contains("\"friendMap\": true") && saved.contains("Frostik");
+            } catch (IOException e) {
+                return false;
+            }
+        }));
+        context.runOnClient(client -> {
+            for (String id : new java.util.ArrayList<>(cfg.friends.keySet())) FriendTracker.remove(client, id);
+        });
+        check("friend-list-cleared", cfg.friends.isEmpty() && cfg.friendData.isEmpty());
+        cfg.friendWaypoints = false;
+        cfg.friendMap = false;
     }
 }

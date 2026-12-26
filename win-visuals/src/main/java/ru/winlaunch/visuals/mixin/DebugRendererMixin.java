@@ -21,5 +21,6 @@ public abstract class DebugRendererMixin {
         ru.winlaunch.visuals.RibbonTrails.render(partialTick);
         ru.winlaunch.visuals.WorldExtras.render();
         ru.winlaunch.visuals.Waypoints.renderWorld(partialTick);
+        ru.winlaunch.visuals.FriendHud.renderWorld(partialTick);
     }
 }

@@ -41,6 +41,7 @@ public final class Friends {
     public static boolean remove(UUID id) {
         VisualsConfig cfg = VisualsConfig.get();
         boolean had = cfg.friends.remove(id.toString()) != null;
+        cfg.friendData.remove(id.toString());
         if (had) cfg.save();
         return had;
     }
@@ -139,7 +140,10 @@ public final class Friends {
                         String n = StringArgumentType.getString(ctx, "who");
                         VisualsConfig cfg = VisualsConfig.get();
                         boolean gone = cfg.friends.values().removeIf(v -> v.equalsIgnoreCase(n));
-                        if (gone) cfg.save();
+                        if (gone) {
+                            cfg.friendData.keySet().retainAll(cfg.friends.keySet());
+                            cfg.save();
+                        }
                         say(mc, n + " - " + net.minecraft.client.resources.language.I18n.get(gone ? "winvisuals.gui.friends.removed" : "winvisuals.gui.friends.unknown"));
                         return gone ? 1 : 0;
                     })))
@@ -149,6 +153,7 @@ public final class Friends {
                 }))
                 .then(ClientCommandManager.literal("clear").executes(ctx -> {
                     VisualsConfig.get().friends.clear();
+                    VisualsConfig.get().friendData.clear();
                     VisualsConfig.get().save();
                     return 1;
                 })));

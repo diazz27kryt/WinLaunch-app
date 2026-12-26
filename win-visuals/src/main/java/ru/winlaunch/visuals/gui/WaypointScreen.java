@@ -204,6 +204,10 @@ public class WaypointScreen extends Screen {
         if (hotAdd) glow(g, x0 - 6, by2 - 6, bw + 12, bh2 + 12, 0x309B6BFF);
         icon(g, "plus", x0 + 10, by2 + 5, 12, TEXT);
         g.drawString(font, t("add"), x0 + 28, by2 + 7, TEXT, false);
+        int frx = x0 + bw + 6, frw = Math.min(70, w - bw - 66);
+        button(g, frx, by2, frw, 22, inside(mx, my, frx, by2, frw, 22), 0);
+        String friendsLabel = I18n.get("winvisuals.gui.fr.tab.friends");
+        g.drawString(font, friendsLabel, frx + (frw - font.width(friendsLabel)) / 2, by2 + 7, TEXT, false);
         int gx = x0 + w - 2 * 26 - 4, gy = by2;
         button(g, gx, gy, 24, 22, inside(mx, my, gx, gy, 24, 22), 0);
         icon(g, "gear", gx + 6, gy + 5, 12, TEXT);
@@ -323,6 +327,10 @@ public class WaypointScreen extends Screen {
                     }
                 }
             }
+            return true;
+        }
+        if (inside(mx, my, x0 + bw + 6, by2, Math.min(70, w - bw - 66), 22)) {
+            minecraft.setScreen(new FriendScreen());
             return true;
         }
         if (inside(mx, my, x0 + w - 2 * 26 - 4, by2, 24, 22)) {

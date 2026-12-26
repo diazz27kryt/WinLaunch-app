@@ -236,6 +236,9 @@ public class VisualsConfig {
         if (favorites == null) favorites = new java.util.LinkedHashSet<>();
         if (hudLayout == null) hudLayout = new LinkedHashMap<>();
         if (friends == null) friends = new LinkedHashMap<>();
+        if (friendData == null) friendData = new LinkedHashMap<>();
+        friendData.values().removeIf(java.util.Objects::isNull);
+        friendMapRange = Math.max(32, Math.min(friendMapRange, 512));
         if (!validColor(globalColor)) globalColor = "FF5CC8";
         if (recentColors == null) recentColors = new java.util.ArrayList<>();
         recentColors.removeIf(c -> c == null || !c.matches("[0-9A-Fa-f]{6}"));
@@ -316,6 +319,33 @@ public class VisualsConfig {
     public boolean friendsOn = false;
     public boolean friendsQuiet = true;
     public java.util.Map<String, String> friends = new LinkedHashMap<>();
+    // ---- friend waypoints and the friends-only minimap (off by default)
+    public boolean friendWaypoints = false;
+    public boolean friendMap = false;
+    public boolean friendMapNames = true;
+    public boolean friendMapDistance = true;
+    public int friendMapRange = 128;
+    /** Answer a confirmed friend's position request without asking. */
+    public boolean friendAutoShare = false;
+    public java.util.Map<String, FriendData> friendData = new LinkedHashMap<>();
+
+    /** What is kept about one friend besides the name. */
+    public static class FriendData {
+        public boolean track = true;
+        public boolean onMap = true;
+        /** Shared secret after both sides agreed to link; empty otherwise. */
+        public String code = "";
+        /** My half of the code while my request (or my acceptance) waits for an answer. */
+        public String mine = "";
+        /** The friend's half while their request waits for me. */
+        public String theirs = "";
+        public String world = "";
+        public String dim = "overworld";
+        public double x, y, z;
+        /** When the position was last seen (epoch millis); 0 = never. */
+        public long seen;
+        public boolean shared;
+    }
     public boolean globalColorOn = false;
     public String globalColor = "FF5CC8";
     public boolean motionBlur = false;
