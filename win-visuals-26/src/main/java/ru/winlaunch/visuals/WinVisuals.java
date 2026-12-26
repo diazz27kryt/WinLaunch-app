@@ -94,10 +94,10 @@ public class WinVisuals implements ClientModInitializer {
             PerfGovernor.frame();
             Minecraft client = Minecraft.getInstance();
             VisualsConfig cfg = VisualsConfig.get();
-            if (cfg.enabled && cfg.showIsland && client.player != null && client.screen == null) {
+            if (cfg.enabled && cfg.showIsland && client.player != null && client.gui.screen() == null) {
                 Island.render(gui, client);
             }
-            if (!cfg.enabled || !cfg.showFps || client.player == null || client.screen != null) return;
+            if (!cfg.enabled || !cfg.showFps || client.player == null || client.gui.screen() != null) return;
             String label = "FPS " + Math.round(PerfGovernor.fps()) + "  Q" + (PerfGovernor.MAX_LEVEL - PerfGovernor.level());
             gui.text(client.font, label, 8, cfg.showIsland ? 28 : (cfg.showHud ? 30 : 8), 0xFFE8ECF6, true);
         });
@@ -112,7 +112,7 @@ public class WinVisuals implements ClientModInitializer {
         HudRenderCallback.EVENT.register((gui, tickDelta) -> {
             Minecraft client = Minecraft.getInstance();
             VisualsConfig cfg = VisualsConfig.get();
-            if (!cfg.enabled || !cfg.showHud || client.player == null || client.screen != null) return;
+            if (!cfg.enabled || !cfg.showHud || client.player == null || client.gui.screen() != null) return;
             int accent = 0xFF000000 | Palette.rgb(client.level == null ? 0L : client.level.getGameTime(), 0f);
             gui.fill(8, 8, 112, 26, 0xB20B0E18);
             gui.fill(8, 8, 10, 26, accent);
@@ -122,7 +122,7 @@ public class WinVisuals implements ClientModInitializer {
         HudRenderCallback.EVENT.register((gui, tickDelta) -> {
             Minecraft client = Minecraft.getInstance();
             VisualsConfig cfg = VisualsConfig.get();
-            if (!cfg.enabled || client.player == null || client.screen != null) return;
+            if (!cfg.enabled || client.player == null || client.gui.screen() != null) return;
             CombatTracker.renderHud(gui, client, cfg);
             Waypoints.renderHud(gui, client, cfg, tickDelta.getGameTimeDeltaPartialTick(true));
             Huds.render(gui, client, cfg);
@@ -152,13 +152,13 @@ public class WinVisuals implements ClientModInitializer {
     private void onTick(Minecraft mc) {
         HudPlus.tick();
         while (openKey.consumeClick()) {
-            if (mc.screen == null && mc.player != null) {
+            if (mc.gui.screen() == null && mc.player != null) {
                 mc.setScreenAndShow(new WinVisualsScreen());
             }
         }
 
         while (nightKey.consumeClick()) {
-            if (mc.screen == null && mc.player != null) {
+            if (mc.gui.screen() == null && mc.player != null) {
                 VisualsConfig c = VisualsConfig.get();
                 c.nightVision = !c.nightVision;
                 c.save();
@@ -166,13 +166,13 @@ public class WinVisuals implements ClientModInitializer {
         }
 
         while (waypointListKey.consumeClick()) {
-            if (mc.screen == null && mc.player != null) mc.setScreenAndShow(new WaypointScreen());
+            if (mc.gui.screen() == null && mc.player != null) mc.setScreenAndShow(new WaypointScreen());
         }
         while (waypointAddKey.consumeClick()) {
-            if (mc.screen == null && mc.player != null) {
+            if (mc.gui.screen() == null && mc.player != null) {
                 Waypoints.Waypoint w = Waypoints.addHere(mc, null);
                 if (w != null) {
-                    mc.player.displayClientMessage(Component.literal("Вейпоинт «" + w.name + "» добавлен"), true);
+                    mc.player.sendOverlayMessage(Component.literal("Вейпоинт «" + w.name + "» добавлен"));
                     if (VisualsConfig.get().wpScreenshot) Waypoints.requestShot(w, null);
                 }
             }

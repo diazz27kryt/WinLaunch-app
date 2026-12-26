@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -71,7 +71,7 @@ public final class Friends {
     }
 
     private static void say(Minecraft mc, String text) {
-        if (mc.player != null) mc.player.displayClientMessage(Component.literal("[WinVisuals] " + text), false);
+        if (mc.player != null) mc.player.sendSystemMessage(Component.literal("[WinVisuals] " + text));
     }
 
     /** Toggles the friend under the crosshair (or the closest player); used by the menu buttons. */
@@ -110,15 +110,15 @@ public final class Friends {
 
     public static void registerCommands() {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) -> {
-            var nameArg = ClientCommandManager.argument("name", StringArgumentType.word()).suggests((ctx, builder) -> {
+            var nameArg = ClientCommands.argument("name", StringArgumentType.word()).suggests((ctx, builder) -> {
                 String start = builder.getRemaining().toLowerCase(Locale.ROOT);
                 for (String n : onlineNames(Minecraft.getInstance())) {
                     if (n.toLowerCase(Locale.ROOT).startsWith(start)) builder.suggest(n);
                 }
                 return builder.buildFuture();
             });
-            dispatcher.register(ClientCommandManager.literal("wvfriend")
-                .then(ClientCommandManager.literal("add").then(nameArg.executes(ctx -> {
+            dispatcher.register(ClientCommands.literal("wvfriend")
+                .then(ClientCommands.literal("add").then(nameArg.executes(ctx -> {
                     Minecraft mc = Minecraft.getInstance();
                     String n = StringArgumentType.getString(ctx, "name");
                     UUID id = idOf(mc, n);
@@ -130,7 +130,7 @@ public final class Friends {
                     say(mc, n + " - " + net.minecraft.client.resources.language.I18n.get("winvisuals.gui.friends.added"));
                     return 1;
                 })))
-                .then(ClientCommandManager.literal("remove").then(ClientCommandManager.argument("who", StringArgumentType.word())
+                .then(ClientCommands.literal("remove").then(ClientCommands.argument("who", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
                         for (String n : names()) builder.suggest(n);
                         return builder.buildFuture();
@@ -143,11 +143,11 @@ public final class Friends {
                         say(mc, n + " - " + net.minecraft.client.resources.language.I18n.get(gone ? "winvisuals.gui.friends.removed" : "winvisuals.gui.friends.unknown"));
                         return gone ? 1 : 0;
                     })))
-                .then(ClientCommandManager.literal("list").executes(ctx -> {
+                .then(ClientCommands.literal("list").executes(ctx -> {
                     say(Minecraft.getInstance(), names().isEmpty() ? "-" : String.join(", ", names()));
                     return 1;
                 }))
-                .then(ClientCommandManager.literal("clear").executes(ctx -> {
+                .then(ClientCommands.literal("clear").executes(ctx -> {
                     VisualsConfig.get().friends.clear();
                     VisualsConfig.get().save();
                     return 1;

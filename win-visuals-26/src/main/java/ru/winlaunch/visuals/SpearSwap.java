@@ -12,7 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import ru.winlaunch.visuals.mixin.MinecraftInvoker;
 
@@ -40,13 +40,13 @@ public final class SpearSwap {
         VisualsConfig cfg = VisualsConfig.get();
         boolean pressed = false;
         while (key.consumeClick()) pressed = true; // a held key counts once
-        if (mc.screen != null) {
+        if (mc.gui.screen() != null) {
             // With an inventory or our menu open the game does not feed the key to the key binding, so read the key
             // itself and react to the moment it goes down.
             boolean down = keyDown(mc);
             pressed = down && !wasDown;
             wasDown = down;
-            if (!allowedScreen(mc.screen)) pressed = false;
+            if (!allowedScreen(mc.gui.screen())) pressed = false;
         } else {
             wasDown = false;
         }
@@ -60,7 +60,7 @@ public final class SpearSwap {
         for (int i = 0; i < 9 && hot < 0; i++) if (isSpear(player.getInventory().getItem(i))) hot = i;
         if (hot < 0) for (int i = 9; i < 36 && inv < 0; i++) if (isSpear(player.getInventory().getItem(i))) inv = i;
         if (hot < 0 && inv < 0) {
-            player.displayClientMessage(Component.translatable("winvisuals.spearswap.none"), true);
+            player.sendOverlayMessage(Component.translatable("winvisuals.spearswap.none"));
             cooldown = COOLDOWN_TICKS;
             return;
         }
@@ -71,14 +71,14 @@ public final class SpearSwap {
         } else {
             // the inventory-slot swap is only valid while the player's own inventory is the open container
             if (player.containerMenu != player.inventoryMenu || !player.containerMenu.getCarried().isEmpty()) {
-                player.displayClientMessage(Component.translatable("winvisuals.spearswap.none"), true);
+                player.sendOverlayMessage(Component.translatable("winvisuals.spearswap.none"));
                 cooldown = COOLDOWN_TICKS;
                 return;
             }
             int id = player.inventoryMenu.containerId;
-            mc.gameMode.handleInventoryMouseClick(id, inv, sel, ClickType.SWAP, player);
+            mc.gameMode.handleInventoryMouseClick(id, inv, sel, ContainerInput.SWAP, player);
             ((MinecraftInvoker) mc).winvisuals$startAttack();
-            mc.gameMode.handleInventoryMouseClick(id, inv, sel, ClickType.SWAP, player);
+            mc.gameMode.handleInventoryMouseClick(id, inv, sel, ContainerInput.SWAP, player);
         }
         cooldown = COOLDOWN_TICKS;
     }
@@ -93,10 +93,10 @@ public final class SpearSwap {
     private static boolean keyDown(Minecraft mc) {
         InputConstants.Key bound = KeyBindingHelper.getBoundKeyOf(key);
         if (bound.getType() == InputConstants.Type.KEYSYM) {
-            return InputConstants.isKeyDown(mc.getWindow(), bound.getValue());
+            return InputConstants.isKeyDown(bound.getValue());
         }
         if (bound.getType() == InputConstants.Type.MOUSE) {
-            return bound.getValue() == 0 ? mc.mouseHandler.isLeftPressed() : bound.getValue() == 1 ? mc.mouseHandler.isRightPressed() : bound.getValue() == 2 && mc.mouseHandler.isMiddlePressed();
+            return false; // mouse-button binds are not readable without GLFW on 26.x;
         }
         return false;
     }

@@ -67,7 +67,7 @@ public final class XmasFx {
         if (!cfg.enabled || !x.any() || mc.player == null) return;
         budget = Math.round(70 * x.q());
         long t = level.getGameTime();
-        RandomSource r = level.random;
+        RandomSource r = level.getRandom();
         Player me = mc.player;
 
         Opt o = on("fx_snowfall");
@@ -213,7 +213,7 @@ public final class XmasFx {
             if (o == null) continue;
             int n = Math.min(60, Math.round(o.count * o.intensity * q()));
             for (int i = 0; i < n; i++) burst(level, id, o, x, y, z, i, 0.18 * o.speed, 0.09f * o.size,
-                Math.round((16 + level.random.nextInt(8)) * o.lifetime), o.opacity);
+                Math.round((16 + level.getRandom().nextInt(8)) * o.lifetime), o.opacity);
         }
     }
 
@@ -228,7 +228,7 @@ public final class XmasFx {
             if (o == null) continue;
             int n = Math.min(90, Math.round(o.count * 3 * o.intensity * q()));
             for (int i = 0; i < n; i++) burst(level, id.equals("kill_star") ? "hit_stars" : id.replace("kill_", "hit_"), o, x, y + h * 0.5, z, i, 0.32,
-                0.13f * o.size, Math.round((26 + level.random.nextInt(14)) * o.lifetime), o.opacity);
+                0.13f * o.size, Math.round((26 + level.getRandom().nextInt(14)) * o.lifetime), o.opacity);
         }
         Opt st = on("kill_statue");
         if (st != null) statue(level, st, x, y, z, h, e.getBbWidth());
@@ -236,7 +236,7 @@ public final class XmasFx {
 
     private static void burst(ClientLevel level, String id, Opt o, double x, double y, double z, int i, double speed,
                               float size, int life, float opacity) {
-        RandomSource r = level.random;
+        RandomSource r = level.getRandom();
         double[] d = ru.winlaunch.visuals.Fx.sphere(r);
         double sp = speed * (0.5 + r.nextDouble() * 0.7);
         Shape shape;
@@ -276,7 +276,7 @@ public final class XmasFx {
     /** Frost on the edges of the screen. Called from the HUD callback. */
     public static void hud(GuiGraphicsExtractor gui, Minecraft mc) {
         VisualsConfig cfg = VisualsConfig.get();
-        if (!cfg.enabled || mc.player == null || mc.screen != null || mc.options.hideGui) return;
+        if (!cfg.enabled || mc.player == null || mc.gui.screen() != null || mc.options.hideGui) return;
         Opt o = on("fx_frost");
         if (o == null) return;
         frames++;

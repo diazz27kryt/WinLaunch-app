@@ -48,7 +48,7 @@ public final class TrailEffects {
             this.p = p;
             this.dx = dx;
             this.dz = dz;
-            this.r = level.random;
+            this.r = level.getRandom();
             this.t = level.getGameTime();
             this.d = Fx.count(cfg.trailDensity);
         }

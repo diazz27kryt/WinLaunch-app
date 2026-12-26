@@ -37,7 +37,7 @@ public final class FreeLook {
     /** Called every client tick. */
     public static void tick(Minecraft mc, VisualsConfig cfg, KeyMapping key) {
         boolean want = false;
-        if (cfg.enabled && cfg.freeLook && mc.player != null && mc.screen == null) {
+        if (cfg.enabled && cfg.freeLook && mc.player != null && mc.gui.screen() == null) {
             if (cfg.freeLookMode == VisualsConfig.FreeLookMode.TOGGLE) {
                 while (key.consumeClick()) toggled = !toggled;
                 want = toggled;
@@ -50,7 +50,7 @@ public final class FreeLook {
             while (key.consumeClick()) { }
             toggled = false;
         }
-        want |= testHold && mc.player != null && mc.screen == null;
+        want |= testHold && mc.player != null && mc.gui.screen() == null;
         if (want && !active) begin(mc, cfg);
         else if (!want && active) end(mc);
     }

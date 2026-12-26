@@ -42,7 +42,7 @@ public final class Effects {
     }
 
     private static void sparks(ClientLevel level, Player p, int count, double speed) {
-        RandomSource r = level.random;
+        RandomSource r = level.getRandom();
         long t = level.getGameTime();
         for (int i = 0; i < count; i++) {
             double a = (Math.PI * 2.0 * i) / count;

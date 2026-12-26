@@ -89,7 +89,7 @@ public final class TotemEffects {
 
     private static void step(Scene s, VisualsConfig cfg) {
         int a = s.age;
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         boolean fixed = s.entity == null;
         double x = fixed ? s.px : s.entity.getX(), y = fixed ? s.py : s.entity.getY(), z = fixed ? s.pz : s.entity.getZ();
         double yaw = Math.toRadians(fixed ? s.pyaw : s.entity.getYRot());
@@ -203,14 +203,14 @@ public final class TotemEffects {
     private static void burst(Scene s, VisualsConfig cfg, double x, double y, double z, Shape shape, int rgb, int base,
                               double speed) {
         for (int i = 0; i < count(cfg, base); i++) {
-            double[] d = Fx.sphere(s.level.random);
+            double[] d = Fx.sphere(s.level.getRandom());
             p(s, cfg, shape, x, y, z, d[0] * speed, d[1] * speed, d[2] * speed, rgb, 0.13f, 18);
         }
     }
 
     private static void rise(Scene s, VisualsConfig cfg, double x, double y, double z, Shape shape, int rgb, int base,
                              double radius) {
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         for (int i = 0; i < count(cfg, base); i++) {
             p(s, cfg, shape, x + (r.nextDouble() - 0.5) * 2 * radius, y + r.nextDouble(),
                 z + (r.nextDouble() - 0.5) * 2 * radius, 0, 0.09, 0, rgb, 0.09f, 14);

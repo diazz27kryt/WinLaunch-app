@@ -177,7 +177,7 @@ public final class Waypoints {
             after = null;
             return;
         }
-        if (mc.screen != null) return;
+        if (mc.gui.screen() != null) return;
         if (shotWait < 0) {
             prevHideGui = mc.options.hideGui;
             mc.options.hideGui = true;

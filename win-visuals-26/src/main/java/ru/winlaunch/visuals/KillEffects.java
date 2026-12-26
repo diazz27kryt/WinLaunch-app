@@ -68,7 +68,7 @@ public final class KillEffects {
             this.z = z;
             this.h = Math.max(0.6, h);
             Player p = Minecraft.getInstance().player;
-            this.facing = p == null ? level.random.nextDouble() * Math.PI * 2.0
+            this.facing = p == null ? level.getRandom().nextDouble() * Math.PI * 2.0
                 : Math.atan2(p.getZ() - z, p.getX() - x);
         }
 
@@ -88,7 +88,7 @@ public final class KillEffects {
         VisualsConfig cfg = VisualsConfig.get();
         List<KillMode> on = cfg.killRandom ? cfg.enabledKills() : List.of(cfg.killEdit);
         if (on.isEmpty()) return;
-        start(level, e.getX(), e.getY(), e.getZ(), e.getBbHeight(), on.get(level.random.nextInt(on.size())));
+        start(level, e.getX(), e.getY(), e.getZ(), e.getBbHeight(), on.get(level.getRandom().nextInt(on.size())));
     }
 
     /** The newest running effect (used by the game test). */
@@ -275,7 +275,7 @@ public final class KillEffects {
 
     private static void shahed(Scene s) {
         int a = s.age;
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         double cx = s.x, cy = s.cy(), cz = s.z;
         if (a == 0) sound(s, SHAHED_ALARM, 0.9f, 1f);
 
@@ -367,7 +367,7 @@ public final class KillEffects {
 
     private static void freeze(Scene s) {
         int a = s.age;
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         double cx = s.x, cy = s.cy(), cz = s.z;
         if (a == 0) {
             glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, FROST, 0f, 1.5f, 5, 0.7f);
@@ -488,7 +488,7 @@ public final class KillEffects {
 
     private static void singularity(Scene s) {
         int a = s.age;
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         double cx = s.x, cy = s.cy(), cz = s.z;
         if (a == 0) sound(s, SoundEvents.BEACON_DEACTIVATE, 0.9f, 0.5f);
         if (a < SG_COLLAPSE) {
@@ -585,7 +585,7 @@ public final class KillEffects {
 
     private static void duel(Scene s) {
         int a = s.age;
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         double cx = s.x, cy = s.cy(), cz = s.z;
         double rx = -Math.sin(s.facing), rz = Math.cos(s.facing);
         if (a == 0) {
@@ -632,7 +632,7 @@ public final class KillEffects {
 
     private static void explosion(Scene s) {
         int a = s.age;
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         double cx = s.x, cy = s.cy(), cz = s.z;
         if (a == 0) {
             explode(s, 1f, false);
@@ -699,7 +699,7 @@ public final class KillEffects {
 
     private static void ufo(Scene s) {
         int a = s.age;
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         double[] p = ufoPos(s, a);
         double ux = s.x + p[0], uy = s.y + p[1], uz = s.z + p[2];
         if (a == 0) {
@@ -821,7 +821,7 @@ public final class KillEffects {
     /** A jagged bolt strikes from the sky. No lightning entity is created: it is only particles. */
     private static void lightning(Scene s) {
         int a = s.age;
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         if (a == 0 || a == 4) {
             double x = s.x + (r.nextDouble() - 0.5) * 2.0, y = s.y + 9.0, z = s.z + (r.nextDouble() - 0.5) * 2.0;
             for (int i = 1; i <= 9; i++) {
@@ -889,7 +889,7 @@ public final class KillEffects {
     /** A heart outline appears facing the player and little hearts float up. */
     private static void heart(Scene s) {
         int a = s.age;
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         int pink = 0xFF4D7D;
         if (a == 0 || a == 8) {
             double rx = -Math.sin(s.facing), rz = Math.cos(s.facing);
@@ -958,7 +958,7 @@ public final class KillEffects {
     /** A small snow storm swirls around the spot. */
     private static void snow(Scene s) {
         int a = s.age;
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         if (a == 0) {
             ring(s, 0, 2.0f, 16, FROST);
             sound(s, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 1.5f);
@@ -998,7 +998,7 @@ public final class KillEffects {
     /** Short arcs crackle over the body and end in a discharge. */
     private static void electric(Scene s) {
         int a = s.age;
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         int blue = 0x58B8FF;
         if (a <= 14) {
             for (int k = 0; k < 2; k++) {
@@ -1033,7 +1033,7 @@ public final class KillEffects {
                 glow(s, Shape.GLOW, s.x + rx * u, cy + v, s.z + rz * u, 0, 0, 0, i % 2 == 0 ? VIOLET : 0xFF6CC8, i / 10f, 0.13f, 3, 1f);
             }
             for (int i = 0; i < n(s, 2); i++) {
-                double ang = s.level.random.nextDouble() * Math.PI * 2.0;
+                double ang = s.level.getRandom().nextDouble() * Math.PI * 2.0;
                 double u = Math.cos(ang) * 1.8, v = Math.sin(ang) * 1.8;
                 glow(s, Shape.SPARKLE, s.x + rx * u, cy + v, s.z + rz * u, -rx * u * 0.16, -v * 0.16, -rz * u * 0.16,
                     VIOLET, 0.1f * i, 0.09f, 9, 1f);
@@ -1049,7 +1049,7 @@ public final class KillEffects {
     /** Player-built effect: the chosen sprite in one of four patterns. */
     private static void custom(Scene s) {
         int a = s.age;
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         DecorShape decor;
         try {
             decor = DecorShape.valueOf(s.fx.shape);
@@ -1403,15 +1403,15 @@ public final class KillEffects {
     private static void sprites(Scene s, Shape shape, double x, double y, double z, int count, double speed, int rgb,
                                 float size, int life) {
         for (int i = 0; i < count; i++) {
-            double[] d = Fx.sphere(s.level.random);
-            double v = speed * (0.5 + 0.5 * s.level.random.nextDouble());
+            double[] d = Fx.sphere(s.level.getRandom());
+            double v = speed * (0.5 + 0.5 * s.level.getRandom().nextDouble());
             glow(s, shape, x, y, z, d[0] * v, d[1] * v, d[2] * v, rgb, (float) i / Math.max(1, count), size,
-                life + s.level.random.nextInt(6), 1f);
+                life + s.level.getRandom().nextInt(6), 1f);
         }
     }
 
     private static void explode(Scene s, float scale, boolean fire) {
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         double cx = s.x, cy = s.cy(), cz = s.z;
         glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, WHITE, 0f, 1.4f * scale, 6, 0.9f);
         glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, ORANGE, 0.05f, 0.9f * scale, 9, 0.8f);
@@ -1435,7 +1435,7 @@ public final class KillEffects {
     }
 
     private static void embers(Scene s, int count) {
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         for (int i = 0; i < n(s, count); i++) {
             glow(s, Shape.GLOW, s.x + (r.nextDouble() - 0.5), s.y + 0.2, s.z + (r.nextDouble() - 0.5),
                 (r.nextDouble() - 0.5) * 0.04, 0.08 + r.nextDouble() * 0.06, (r.nextDouble() - 0.5) * 0.04,
@@ -1445,7 +1445,7 @@ public final class KillEffects {
 
     /** Stars and sparkles flying out of a point in every direction. */
     private static void burst(Scene s, double cx, double cy, double cz, int count, double speed, int rgb, float sz, int life) {
-        RandomSource r = s.level.random;
+        RandomSource r = s.level.getRandom();
         for (int i = 0; i < count; i++) {
             double th = r.nextDouble() * Math.PI * 2.0;
             double cp = r.nextDouble() * 2.0 - 1.0;

@@ -17,7 +17,7 @@ public abstract class GuiMixin {
     private void winvisuals$colorGrade(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         VisualsConfig cfg = VisualsConfig.get();
-        if (!cfg.enabled || mc.player == null || mc.screen != null) return;
+        if (!cfg.enabled || mc.player == null || mc.gui.screen() != null) return;
 
         int width = mc.getWindow().getGuiScaledWidth();
         int height = mc.getWindow().getGuiScaledHeight();

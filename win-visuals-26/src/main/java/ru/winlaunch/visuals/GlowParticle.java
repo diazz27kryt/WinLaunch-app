@@ -52,10 +52,10 @@ public final class GlowParticle extends SingleQuadParticle {
         this.yd = 0;
         this.zd = 0;
         this.quadSize = size;
-        this.phase = level.random.nextFloat() * 6.2832f;
+        this.phase = level.getRandom().nextFloat() * 6.2832f;
         boolean spins = shape == Shape.STAR || shape == Shape.SPARKLE || shape == Shape.CROSS
             || shape == Shape.CRYSTAL || shape == Shape.SNOWFLAKE;
-        this.spin = spins ? (level.random.nextFloat() - 0.5f) * (shape == Shape.SPARKLE || shape == Shape.STAR ? 0.25f : 0.12f) : 0f;
+        this.spin = spins ? (level.getRandom().nextFloat() - 0.5f) * (shape == Shape.SPARKLE || shape == Shape.STAR ? 0.25f : 0.12f) : 0f;
         // Bolts keep a random fixed angle so a burst of them looks like scattered sparks.
         this.roll = spins ? phase : (shape == Shape.BOLT ? phase : 0f);
         this.oRoll = this.roll;
@@ -83,7 +83,7 @@ public final class GlowParticle extends SingleQuadParticle {
         double far = cfg.effectDistance;
         if (mc.gameRenderer.getMainCamera().position().distanceToSqr(x, y, z) > far * far) return;
         // Rings are few and cheap; everything else is thinned out when the game is struggling.
-        if (shape == Shape.RING ? PerfGovernor.particles() >= cfg.maxParticles : !PerfGovernor.allowParticle(level.random)) return;
+        if (shape == Shape.RING ? PerfGovernor.particles() >= cfg.maxParticles : !PerfGovernor.allowParticle(level.getRandom())) return;
         if (shape != Shape.RING) size *= cfg.particleSize;
         life = Math.max(2, Math.round(life * cfg.particleLifetime));
         TextureAtlasSprite sprite = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES).getSprite(shape.id);

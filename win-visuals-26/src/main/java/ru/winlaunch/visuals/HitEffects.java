@@ -39,7 +39,7 @@ public final class HitEffects {
 
         Ctx(ClientLevel level, double x, double y, double z, double height, double width) {
             this.level = level;
-            this.r = level.random;
+            this.r = level.getRandom();
             this.t = level.getGameTime();
             this.cx = x;
             this.cy = y + height * 0.55;

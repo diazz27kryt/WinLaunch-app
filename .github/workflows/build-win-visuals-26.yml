@@ -38,24 +38,23 @@ jobs:
         run: |
           set +e +o pipefail
           J=$(find ~/.gradle -name 'minecraft-merged-deobf-26.4.1.jar' | head -1)
-          cl() { javap -cp "$J" -public "$1" 2>&1 | sed 's/^/  /'; }
-          echo "#### MC screen"; cl net.minecraft.client.Minecraft | grep -iE " screen|Screen\(|getScreen|camera|mouseHandler|gameRenderer|options|player;|level;|hitResult" | cut -c1-160
-          echo "#### Gui"; cl net.minecraft.client.gui.Gui | grep -iE "screen|hide|hud|chat|overlay|subtitle|extract" | cut -c1-160 | head -25
-          echo "#### MouseHandler"; cl net.minecraft.client.MouseHandler | cut -c1-140 | head -40
-          echo "#### InputConstants"; cl com.mojang.blaze3d.platform.InputConstants | grep -E "isKeyDown|getKey|Type|KEY_RSHIFT|KEY_N\b" | cut -c1-160
-          echo "#### Player msgs"; cl net.minecraft.world.entity.player.Player | grep -iE "message|Overlay" | cut -c1-160
-          cl net.minecraft.client.player.LocalPlayer | grep -iE "message|Overlay|chat" | cut -c1-160
-          echo "#### Entity random"; cl net.minecraft.world.level.Level | grep -iE "random" | cut -c1-120
-          echo "#### class locations (minecraft)"
-          for c in ClickType ContainerInput DynamicTexture Camera GameRenderer LevelRenderer FogRenderer SkyRenderer PostChain PostPass ItemRenderer KeyMapping; do
-            echo -n "$c: "; unzip -l "$J" | awk '{print $4}' | grep -E "/$c\.class$" | tr '\n' ' '; echo
-          done
-          echo "#### screens/gui methods"
-          cl net.minecraft.client.gui.screens.Screen | grep -E "extract|render|Blur|getButtons|children|keyPressed|charTyped|mouse" | cut -c1-170 | head -30
-          echo "#### fabric jars"
-          FJ=$(find ~/.gradle/caches/modules-2 -path '*net.fabricmc.fabric-api*' -name '*.jar' ! -name '*sources*' | head -300)
-          echo "$FJ" | wc -l
-          for f in $FJ; do unzip -l "$f" 2>/dev/null | awk '{print $4}' | grep -E "client/(keybinding|keymapping|command|rendering|hud|event/lifecycle)/.*\.class$" | grep -vE '\$|/impl/|/mixin/' | sed "s|^|$(basename $f | cut -c1-30): |"; done | head -60
+          FJ=$(find ~/.gradle/caches/modules-2 -path '*net.fabricmc.fabric-api*' -name '*.jar' ! -name '*sources*')
+          CP="$J:$(echo $FJ | tr ' ' ':')"
+          jp() { echo "#### $1"; javap -cp "$CP" -public "$1" 2>&1 | grep -vE "^Compiled|^$" | cut -c1-200 | head -${2:-30}; }
+          jp net.minecraft.client.gui.GuiPipeline 20
+          jp net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
+          jp net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
+          jp net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
+          jp net.fabricmc.fabric.api.client.command.v2.ClientCommands
+          jp net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback
+          jp net.minecraft.client.gui.Hud 25
+          echo "#### Screens/ScreenEvents locations"
+          for f in $FJ; do unzip -l "$f" 2>/dev/null | awk '{print $4}' | grep -E "(Screens|ScreenEvents|ScreenMouseEvents)\.class$" ; done
+          echo "#### Screen background methods"
+          javap -cp "$CP" -public net.minecraft.client.gui.screens.Screen | grep -iE "blur|background" | cut -c1-170
+          echo "#### blit variants with Identifier"
+          javap -cp "$CP" -public net.minecraft.client.gui.GuiGraphicsExtractor | grep -E "blit\(" | cut -c1-200
+          javap -cp "$CP" -public net.minecraft.client.renderer.pipeline.RenderPipelines | grep -iE "gui" | cut -c1-160
         shell: bash
       - uses: actions/upload-artifact@v4
         with:

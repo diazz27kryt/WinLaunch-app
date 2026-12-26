@@ -157,7 +157,7 @@ public final class Huds {
         begin(g, "armor", x, y, w, worn.size() * 18 + 2);
         panel(g, x, y, w, worn.size() * 18 + 2, accent);
         for (ItemStack stack : worn) {
-            g.renderItem(stack, x + 4, y + 2);
+            g.item(stack, x + 4, y + 2);
             if (stack.isDamageableItem()) {
                 float left = 1f - (float) stack.getDamageValue() / Math.max(1, stack.getMaxDamage());
                 g.text(mc.font, Math.round(left * 100f) + "%", x + 23, y + 6, fade(durabilityColor(left)), false);
@@ -248,7 +248,7 @@ public final class Huds {
         }
         begin(g, "item", x, y, w, 22);
         panel(g, x, y, w, 22, accent);
-        g.renderItem(stack, x + 5, y + 3);
+        g.item(stack, x + 5, y + 3);
         g.text(mc.font, name, x + 25, y + 3, fade(TEXT), false);
         g.text(mc.font, detail, x + 25, y + 13, fade(color), false);
         end(g);

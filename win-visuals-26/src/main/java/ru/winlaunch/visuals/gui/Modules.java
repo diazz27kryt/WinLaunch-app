@@ -440,7 +440,7 @@ public final class Modules {
 
         // ---- Interface
         out.add(mod("hud", "interface", "grid", () -> c.showHud, v -> c.showHud = v,
-            action("hudedit", t("do.open"), () -> mc().setScreenAndShow(new HudEditorScreen(mc().screen)))));
+            action("hudedit", t("do.open"), () -> mc().setScreenAndShow(new HudEditorScreen(mc().gui.screen())))));
         out.add(mod("armorhud", "interface", "cube", () -> c.armorHud, v -> c.armorHud = v));
         out.add(mod("keystrokes", "interface", "grid", () -> c.keystrokes, v -> c.keystrokes = v));
         out.add(mod("potionhud", "interface", "sparkle", () -> c.potionHud, v -> c.potionHud = v));

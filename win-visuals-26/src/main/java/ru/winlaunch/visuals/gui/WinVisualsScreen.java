@@ -1868,7 +1868,7 @@ public class WinVisualsScreen extends Screen {
         }
         cfg.save();
         if (closing) return;
-        if (!cfg.uiAnimations || minecraft == null || minecraft.screen != this) {
+        if (!cfg.uiAnimations || minecraft == null || minecraft.gui.screen() != this) {
             super.onClose();
             return;
         }
