@@ -36,12 +36,19 @@ jobs:
       - name: Minecraft API probe
         if: always()
         run: |
-          J=$(find ~/.gradle -name 'minecraft-*client*.jar' -o -name 'minecraft-merged*.jar' 2>/dev/null | grep -v sources | head -3)
-          echo "JARS: $J"
-          for j in $J; do
-            echo "== $j"
-            unzip -l "$j" | awk '{print $4}' | grep -E '^net/minecraft/client/gui/(GuiGraphics|render|Gui)[A-Za-z]*\.class$|^net/minecraft/client/gui/Gui' | head -40
-            unzip -l "$j" | awk '{print $4}' | grep -E 'RenderPipelines|DynamicTexture|TextureAtlas|GuiRender|GuiExtract|Extractor' | head -40
+          J=$(find ~/.gradle -name 'minecraft-merged-deobf-26.4.1.jar' | head -1)
+          echo "JAR $J"
+          cl() { javap -cp "$J" -public "$1" 2>&1 | sed 's/^/  /'; }
+          echo "#### GuiGraphicsExtractor"; cl net.minecraft.client.gui.GuiGraphicsExtractor | grep -E "\(" | cut -c1-170
+          echo "#### Minecraft screen/camera"; cl net.minecraft.client.Minecraft | grep -iE "screen|camera|hideGui|renderTarget|getWindow|gui\b|Gui " | cut -c1-170
+          echo "#### MouseHandler"; cl net.minecraft.client.MouseHandler | grep -E "Pressed|pos|x\(|y\(" | cut -c1-170
+          echo "#### class locations"
+          for c in GpuBuffer GpuBufferSlice RenderPass DynamicTexture HudRenderCallback ClientCommandManager ClickType LivingEntityFeatureRendererRegistrationCallback RenderTarget Camera; do
+            echo -n "$c: "; unzip -l "$J" | awk '{print $4}' | grep -E "/$c\.class$" | tr '\n' ' '; echo
+          done
+          F=$(find ~/.gradle -name 'fabric-*api*.jar' | grep -v sources | head -400)
+          for c in HudRenderCallback ClientCommandManager LivingEntityFeatureRendererRegistrationCallback HudElementRegistry KeyBindingHelper; do
+            echo -n "fabric $c: "; for f in $F; do unzip -l "$f" 2>/dev/null | awk '{print $4}' | grep -E "/$c\.class$" | sed "s|^|$(basename $f):|"; done | head -2 | tr '\n' ' '; echo
           done
         shell: bash
       - uses: actions/upload-artifact@v4
