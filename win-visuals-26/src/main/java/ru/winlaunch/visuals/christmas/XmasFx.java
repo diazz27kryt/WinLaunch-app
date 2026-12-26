@@ -1,7 +1,7 @@
 package ru.winlaunch.visuals.christmas;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -274,7 +274,7 @@ public final class XmasFx {
     // ------------------------------------------------------------------ screen frost
 
     /** Frost on the edges of the screen. Called from the HUD callback. */
-    public static void hud(GuiGraphics gui, Minecraft mc) {
+    public static void hud(GuiGraphicsExtractor gui, Minecraft mc) {
         VisualsConfig cfg = VisualsConfig.get();
         if (!cfg.enabled || mc.player == null || mc.screen != null || mc.options.hideGui) return;
         Opt o = on("fx_frost");

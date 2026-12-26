@@ -1,7 +1,8 @@
 package ru.winlaunch.visuals.gui;
 
+import ru.winlaunch.visuals.Keys;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -9,7 +10,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 import ru.winlaunch.visuals.VisualsConfig;
 import ru.winlaunch.visuals.Waypoints;
 import ru.winlaunch.visuals.Waypoints.Waypoint;
@@ -119,12 +119,12 @@ public class WaypointScreen extends Screen {
     // ------------------------------------------------------------------ rendering
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         g.fill(0, 0, width, height, 0x90000000);
     }
 
     @Override
-    public void render(GuiGraphics g, int mx, int my, float pt) {
+    public void render(GuiGraphicsExtractor g, int mx, int my, float pt) {
         renderBackground(g, mx, my, pt);
         int x0 = x0(), w = w();
         boolean comp = compact();
@@ -218,7 +218,7 @@ public class WaypointScreen extends Screen {
             if (shot != null) {
                 int prw = Math.min(width - 24, (height - 40) * 16 / 9), prh = prw * 9 / 16;
                 int pxx2 = (width - prw) / 2, pyy2 = (height - prh) / 2;
-                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, shot, pxx2, pyy2, 0f, 0f, prw, prh, prw, prh, prw, prh, 0xFFFFFFFF);
+                g.blit(net.minecraft.client.renderer.pipeline.RenderPipelines.GUI_TEXTURED, shot, pxx2, pyy2, 0f, 0f, prw, prh, prw, prh, prw, prh, 0xFFFFFFFF);
                 g.renderOutline(pxx2 - 1, pyy2 - 1, prw + 2, prh + 2, 0x88FFFFFF);
                 g.drawString(font, preview.name, pxx2, pyy2 - 12, TEXT, true);
             }
@@ -226,7 +226,7 @@ public class WaypointScreen extends Screen {
         super.render(g, mx, my, pt);
     }
 
-    private void drawRow(GuiGraphics g, Waypoint wp, int index, int x, int y, int w, int mx, int my,
+    private void drawRow(GuiGraphicsExtractor g, Waypoint wp, int index, int x, int y, int w, int mx, int my,
                          LocalPlayer p, String dim, float partial) {
         float alpha = wp.visible ? 1f : 0.45f;
         int h = rowH();
@@ -244,7 +244,7 @@ public class WaypointScreen extends Screen {
             int tw = thumbW(), th = thumbH(), ty = y + 4;
             net.minecraft.resources.Identifier shot = Waypoints.shotTexture(wp);
             if (shot != null) {
-                g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, shot, tx, ty, 0f, 0f, tw, th, tw, th, tw, th, a(0xFFFFFFFF, alpha));
+                g.blit(net.minecraft.client.renderer.pipeline.RenderPipelines.GUI_TEXTURED, shot, tx, ty, 0f, 0f, tw, th, tw, th, tw, th, a(0xFFFFFFFF, alpha));
             } else {
                 g.fill(tx, ty, tx + tw, ty + th, a(0xFF0A0B10, alpha));
                 icon(g, "pin", tx + tw / 2 - 5, ty + th / 2 - 5, 10, a(0x55FFFFFF, alpha));
@@ -407,7 +407,7 @@ public class WaypointScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        if (searching && event.key() == GLFW.GLFW_KEY_BACKSPACE) {
+        if (searching && event.key() == Keys.BACKSPACE) {
             if (!query.isEmpty()) query = query.substring(0, query.length() - 1);
             scroll = 0;
             return true;

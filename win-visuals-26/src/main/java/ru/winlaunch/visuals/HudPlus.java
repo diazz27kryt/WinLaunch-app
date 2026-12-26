@@ -7,7 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import ru.winlaunch.visuals.gui.Modules;
 
@@ -84,7 +84,7 @@ public final class HudPlus {
 
     // ------------------------------------------------------------------ drawing
 
-    public static void render(GuiGraphics g, Minecraft mc, VisualsConfig cfg) {
+    public static void render(GuiGraphicsExtractor g, Minecraft mc, VisualsConfig cfg) {
         int w = mc.getWindow().getGuiScaledWidth();
         if (cfg.infoLine) infoLine(g, mc, cfg, w);
         if (cfg.moduleList) moduleList(g, mc, w);
@@ -102,7 +102,7 @@ public final class HudPlus {
         return info == null ? -1 : info.getLatency();
     }
 
-    private static void infoLine(GuiGraphics g, Minecraft mc, VisualsConfig cfg, int w) {
+    private static void infoLine(GuiGraphicsExtractor g, Minecraft mc, VisualsConfig cfg, int w) {
         List<String> parts = new ArrayList<>();
         if (cfg.infoFps) parts.add(Math.round(PerfGovernor.fps()) + " FPS");
         if (cfg.infoCoords && mc.player != null) {
@@ -144,7 +144,7 @@ public final class HudPlus {
         return names;
     }
 
-    private static void moduleList(GuiGraphics g, Minecraft mc, int w) {
+    private static void moduleList(GuiGraphicsExtractor g, Minecraft mc, int w) {
         List<String> names = enabledNames();
         int y = 4;
         int acc = accent(mc);
@@ -159,7 +159,7 @@ public final class HudPlus {
         }
     }
 
-    private static void notes(GuiGraphics g, Minecraft mc, int w, int h) {
+    private static void notes(GuiGraphicsExtractor g, Minecraft mc, int w, int h) {
         int y = h - 46;
         for (int i = NOTES.size() - 1; i >= 0; i--) {
             Note n = NOTES.get(i);

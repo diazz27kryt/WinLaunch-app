@@ -1,17 +1,17 @@
 package ru.winlaunch.visuals.gui;
 
+import ru.winlaunch.visuals.Keys;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 import ru.winlaunch.visuals.ConfigStore;
 import ru.winlaunch.visuals.VisualsConfig;
 import ru.winlaunch.visuals.WinVisuals;
@@ -170,7 +170,7 @@ public class WinVisualsScreen extends Screen {
         }
     }
 
-    private void renderPad(GuiGraphics g, double mx, double my, float vis) {
+    private void renderPad(GuiGraphicsExtractor g, double mx, double my, float vis) {
         if (!padOpen || mc().level == null) return;
         int x = padX(), y = padY(), w = padW();
         kit.glass(g, x, y, w, 24, 10, 0.05f, vis, true);
@@ -458,7 +458,7 @@ public class WinVisualsScreen extends Screen {
     // ================================================================= render
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         float vis = visibility();
         int w = this.width, h = this.height;
         kit.now = System.currentTimeMillis();
@@ -507,7 +507,7 @@ public class WinVisualsScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         kit.refresh();
         float vis = visibility();
         // Screen.renderWithTooltip() already renders the background before render().
@@ -582,7 +582,7 @@ public class WinVisualsScreen extends Screen {
 
     // ---------------------------------------------------------------- sidebar
 
-    private void renderSidebar(GuiGraphics g, double mx, double my, float vis) {
+    private void renderSidebar(GuiGraphicsExtractor g, double mx, double my, float vis) {
         int x = px + SB_X, y = py + 6, w = SB_W, h = PH - 12;
         kit.glass(g, x, y, w, h, 9, -0.02f, vis, false);
         kit.halo(g, x + 2, y + 2, 36, 36, Kit.a(kit.glow, vis * 0.3f));
@@ -640,7 +640,7 @@ public class WinVisualsScreen extends Screen {
         };
     }
 
-    private void renderTopbar(GuiGraphics g, double mx, double my, float vis) {
+    private void renderTopbar(GuiGraphicsExtractor g, double mx, double my, float vis) {
         int x = px + MX, y = topY();
         kit.icon(g, nav.equals("favorites") ? "star" : (nav.equals("uipage") ? "palette" : (nav.equals("xmas") ? "snowflake" : "grid")), x + 2, y + 5, 10, Kit.a(kit.select, vis));
         kit.text(g, titleText(), x + 17, y + 5, Kit.a(kit.title, vis), 1.1f, true);
@@ -673,7 +673,7 @@ public class WinVisualsScreen extends Screen {
         topButton(g, closeX(), y + 1, "close", false, mx, my, vis, 0xFFFF7B7B);
     }
 
-    private void topButton(GuiGraphics g, int x, int y, String icon, boolean active, double mx, double my, float vis, int tint) {
+    private void topButton(GuiGraphicsExtractor g, int x, int y, String icon, boolean active, double mx, double my, float vis, int tint) {
         boolean hov = Kit.inside(mx, my, x, y, 18, 18);
         float hv = kit.an("tb:" + icon, hov ? 1f : 0f, 16);
         kit.rr(g, x, y, 18, 18, 8, Kit.a(0xFFFFFFFF, vis * (0.05f + 0.1f * hv + (active ? 0.12f : 0f))));
@@ -683,7 +683,7 @@ public class WinVisualsScreen extends Screen {
 
     // ---------------------------------------------------------------- card grid
 
-    private void renderGrid(GuiGraphics g, double mx, double my, float vis) {
+    private void renderGrid(GuiGraphicsExtractor g, double mx, double my, float vis) {
         int vx = viewX(), vy = viewY();
         int maxScroll = maxGridScroll();
         gridScroll = Math.max(0, Math.min(maxScroll, gridScroll));
@@ -728,7 +728,7 @@ public class WinVisualsScreen extends Screen {
         }
     }
 
-    private void renderCard(GuiGraphics g, Module m, int x, int y, int w, int h, boolean hover, float al) {
+    private void renderCard(GuiGraphicsExtractor g, Module m, int x, int y, int w, int h, boolean hover, float al) {
         boolean isOn = on(m);
         float hv = kit.an("h:" + m.id, hover ? 1f : 0f, 16);
         float ov = kit.an("o:" + m.id, isOn ? 1f : 0f, 12);
@@ -824,7 +824,7 @@ public class WinVisualsScreen extends Screen {
         return sheetY() + 34 + lines * 9 + 6;
     }
 
-    private void renderSheet(GuiGraphics g, double mx, double my, float vis) {
+    private void renderSheet(GuiGraphicsExtractor g, double mx, double my, float vis) {
         float st = kit.an("sheet", sheet != null ? 1f : 0f, 14);
         if (sheet != null) sheetLast = sheet;
         if (st < 0.01f || sheetLast == null) return;
@@ -904,7 +904,7 @@ public class WinVisualsScreen extends Screen {
         };
     }
 
-    private void renderRows(GuiGraphics g, List<Setting> rows, int x, int top, int w, int clipTop, int clipBottom,
+    private void renderRows(GuiGraphicsExtractor g, List<Setting> rows, int x, int top, int w, int clipTop, int clipBottom,
                             double mx, double my, float vis) {
         int y = top;
         for (Setting s : rows) {
@@ -926,7 +926,7 @@ public class WinVisualsScreen extends Screen {
         return Math.max(46, Math.min(w / 2, kit.tw(label, 0.85f) + 16));
     }
 
-    private void renderRow(GuiGraphics g, Setting s, int x, int y, int w, int h, boolean hov, double mx, double my, float vis) {
+    private void renderRow(GuiGraphicsExtractor g, Setting s, int x, int y, int w, int h, boolean hov, double mx, double my, float vis) {
         String label = s.kind == Kind.HEADER ? (s.label != null ? s.label : t("ui.sec." + s.key)) : labelOf(s);
         switch (s.kind) {
             case HEADER -> {
@@ -1221,7 +1221,7 @@ public class WinVisualsScreen extends Screen {
     }
 
     /** The six theme tiles: each is a small preview window drawn in the colours of the theme. Pointing at one previews it on the whole menu. */
-    private void renderThemes(GuiGraphics g, int x, int y, int w, double mx, double my, float vis) {
+    private void renderThemes(GuiGraphicsExtractor g, int x, int y, int w, double mx, double my, float vis) {
         XmasSettings xs = XmasSettings.get();
         int tw = themeTileW(w), th = 80;
         for (int i = 0; i < THEME_ORDER.length; i++) {
@@ -1294,7 +1294,7 @@ public class WinVisualsScreen extends Screen {
         });
     }
 
-    private void renderPage(GuiGraphics g, double mx, double my, float vis) {
+    private void renderPage(GuiGraphicsExtractor g, double mx, double my, float vis) {
         int x = viewX(), y = viewY(), w = MW;
         kit.glass(g, x - 2, y - 2, w + 2, VIEW_H + 4, 9, 0.0f, vis * 0.9f, false);
         List<Setting> rows = visible(pageRows());
@@ -1331,7 +1331,7 @@ public class WinVisualsScreen extends Screen {
         };
     }
 
-    private void renderConfigs(GuiGraphics g, double mx, double my, float vis) {
+    private void renderConfigs(GuiGraphicsExtractor g, double mx, double my, float vis) {
         int x = viewX(), y = viewY();
         // list
         kit.glass(g, x - 2, y - 2, CFG_LIST_W, VIEW_H + 4, 9, 0.0f, vis * 0.9f, false);
@@ -1506,7 +1506,7 @@ public class WinVisualsScreen extends Screen {
 
     // ---------------------------------------------------------------- toast
 
-    private void renderToast(GuiGraphics g, float vis) {
+    private void renderToast(GuiGraphicsExtractor g, float vis) {
         long left = toastUntil - System.currentTimeMillis();
         if (left <= 0 || toast.isEmpty()) return;
         float al = Math.min(1f, left / 400f) * vis;
@@ -1807,11 +1807,11 @@ public class WinVisualsScreen extends Screen {
             return true;
         }
         if (searchFocus) {
-            if (event.key() == GLFW.GLFW_KEY_BACKSPACE) {
+            if (event.key() == Keys.BACKSPACE) {
                 if (!query.isEmpty()) setQuery(query.substring(0, query.length() - 1));
                 return true;
             }
-            if (event.key() == GLFW.GLFW_KEY_V && event.hasControlDown()) {
+            if (event.key() == Keys.V && event.hasControlDown()) {
                 String clip = mc().keyboardHandler.getClipboard();
                 if (clip != null) setQuery((query + clip.replace('\n', ' ')).substring(0, Math.min(40, query.length() + clip.length())));
                 return true;

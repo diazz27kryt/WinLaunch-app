@@ -20,7 +20,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import ru.winlaunch.visuals.gui.WinVisualsScreen;
 import ru.winlaunch.visuals.gui.WaypointScreen;
@@ -65,17 +64,17 @@ public class WinVisuals implements ClientModInitializer {
 
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("winvisuals", "main"));
         openKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key.winvisuals.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
+            "key.winvisuals.open", InputConstants.Type.KEYSYM, Keys.RIGHT_SHIFT, category));
         nightKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key.winvisuals.nightvision", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, category));
+            "key.winvisuals.nightvision", InputConstants.Type.KEYSYM, Keys.N, category));
         freeLookKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key.winvisuals.freelook", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, category));
+            "key.winvisuals.freelook", InputConstants.Type.KEYSYM, Keys.LEFT_ALT, category));
         waypointAddKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key.winvisuals.waypoint_add", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, category));
+            "key.winvisuals.waypoint_add", InputConstants.Type.KEYSYM, Keys.G, category));
         waypointListKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key.winvisuals.waypoint_list", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
+            "key.winvisuals.waypoint_list", InputConstants.Type.KEYSYM, Keys.H, category));
         SpearSwap.init(KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key.winvisuals.spearswap", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, category)));
+            "key.winvisuals.spearswap", InputConstants.Type.KEYSYM, Keys.B, category)));
         TitleWallpaper.init();
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
         Friends.registerCommands();

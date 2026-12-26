@@ -1,7 +1,7 @@
 package ru.winlaunch.visuals;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -60,7 +60,7 @@ public final class Huds {
     }
 
     /** Moves and scales everything drawn until {@link #end}; the rectangle is the panel's usual one. */
-    static void begin(GuiGraphics g, String id, int x, int y, int w, int h) {
+    static void begin(GuiGraphicsExtractor g, String id, int x, int y, int w, int h) {
         VisualsConfig.HudLayout l = VisualsConfig.get().hud(id);
         alpha = l.alpha;
         g.pose().pushMatrix();
@@ -72,7 +72,7 @@ public final class Huds {
         }
     }
 
-    static void end(GuiGraphics g) {
+    static void end(GuiGraphicsExtractor g) {
         g.pose().popMatrix();
         alpha = 1f;
     }
@@ -122,7 +122,7 @@ public final class Huds {
         lastHurtTime = p.hurtTime;
     }
 
-    public static void render(GuiGraphics g, Minecraft mc, VisualsConfig cfg) {
+    public static void render(GuiGraphicsExtractor g, Minecraft mc, VisualsConfig cfg) {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null || p.isSpectator()) return;
         int accent = 0xFF000000 | Palette.rgb(mc.level.getGameTime(), 0f);
@@ -134,7 +134,7 @@ public final class Huds {
         if (cfg.damageIndicator) damage(g, mc, p);
     }
 
-    private static void panel(GuiGraphics g, int x, int y, int w, int h, int accent) {
+    private static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int accent) {
         g.fill(x, y, x + w, y + h, fade(BACK));
         g.fill(x, y, x + 2, y + h, fade(accent));
         panels++;
@@ -144,7 +144,7 @@ public final class Huds {
         return left > 0.5f ? 0xFF55E08A : left > 0.2f ? 0xFFF2C94C : 0xFFEB5757;
     }
 
-    private static void armor(GuiGraphics g, Minecraft mc, LocalPlayer p, int accent) {
+    private static void armor(GuiGraphicsExtractor g, Minecraft mc, LocalPlayer p, int accent) {
         List<ItemStack> worn = new ArrayList<>();
         for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack stack = p.getItemBySlot(slot);
@@ -167,7 +167,7 @@ public final class Huds {
         end(g);
     }
 
-    private static void potions(GuiGraphics g, Minecraft mc, LocalPlayer p, int accent) {
+    private static void potions(GuiGraphicsExtractor g, Minecraft mc, LocalPlayer p, int accent) {
         // Below the vanilla effect icons in the top right corner.
         int y = 56;
         int shown = 0;
@@ -191,7 +191,7 @@ public final class Huds {
         end(g);
     }
 
-    private static void keys(GuiGraphics g, Minecraft mc, int accent) {
+    private static void keys(GuiGraphicsExtractor g, Minecraft mc, int accent) {
         int x = 6;
         // High enough to stay clear of the chat lines in the lower left corner.
         int y = Math.max(48, g.guiHeight() / 2 - 48);
@@ -207,12 +207,12 @@ public final class Huds {
         panels++;
     }
 
-    private static void key(GuiGraphics g, Minecraft mc, int x, int y, int w, String label, boolean down, int accent) {
+    private static void key(GuiGraphicsExtractor g, Minecraft mc, int x, int y, int w, String label, boolean down, int accent) {
         g.fill(x, y, x + w, y + 17, fade(down ? (accent & 0x00FFFFFF) | 0xD0000000 : BACK));
         g.drawString(mc.font, label, x + (w - mc.font.width(label)) / 2 + 1, y + 5, fade(down ? 0xFF101014 : TEXT), false);
     }
 
-    private static void combat(GuiGraphics g, Minecraft mc, VisualsConfig cfg, int accent) {
+    private static void combat(GuiGraphicsExtractor g, Minecraft mc, VisualsConfig cfg, int accent) {
         String line = "Удары " + hits + "  Победы " + kills + "  Урон по мне " + taken;
         if (!mc.getLanguageManager().getSelected().startsWith("ru")) {
             line = "Hits " + hits + "  Kills " + kills + "  Hurt " + taken;
@@ -224,7 +224,7 @@ public final class Huds {
         end(g);
     }
 
-    private static void item(GuiGraphics g, Minecraft mc, LocalPlayer p, int accent) {
+    private static void item(GuiGraphicsExtractor g, Minecraft mc, LocalPlayer p, int accent) {
         ItemStack stack = p.getMainHandItem();
         if (stack.isEmpty()) return;
         String name = stack.getHoverName().getString();
@@ -255,7 +255,7 @@ public final class Huds {
     }
 
     /** A fading red arc on the side the damage came from; without a known side, red screen edges. */
-    private static void damage(GuiGraphics g, Minecraft mc, LocalPlayer p) {
+    private static void damage(GuiGraphicsExtractor g, Minecraft mc, LocalPlayer p) {
         long age = mc.level.getGameTime() - damageAt;
         if (age < 0 || age >= DAMAGE_TICKS) return;
         int alpha = (int) (220 * (1f - (float) age / DAMAGE_TICKS));

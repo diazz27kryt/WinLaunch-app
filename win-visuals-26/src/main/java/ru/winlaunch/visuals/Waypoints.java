@@ -6,7 +6,7 @@ import com.google.gson.reflect.TypeToken;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.player.LocalPlayer;
@@ -300,7 +300,7 @@ public final class Waypoints {
     }
 
     /** Fills a triangle with the given corners (screen units, scanline fill). */
-    public static void fillTriangle(GuiGraphics g, float x0, float y0, float x1, float y1, float x2, float y2, int color) {
+    public static void fillTriangle(GuiGraphicsExtractor g, float x0, float y0, float x1, float y1, float x2, float y2, int color) {
         float minY = Math.min(y0, Math.min(y1, y2)), maxY = Math.max(y0, Math.max(y1, y2));
         float[] xs = {x0, x1, x2}, ys = {y0, y1, y2};
         for (int y = (int) Math.floor(minY); y <= (int) Math.ceil(maxY); y++) {
@@ -319,7 +319,7 @@ public final class Waypoints {
     }
 
     /** An arrow that points along the angle (0 = up, positive = right). */
-    public static void arrow(GuiGraphics g, float cx, float cy, float size, double angle, int color) {
+    public static void arrow(GuiGraphicsExtractor g, float cx, float cy, float size, double angle, int color) {
         float dx = (float) Math.sin(angle), dy = (float) -Math.cos(angle);
         float px = -dy, py = dx;
         fillTriangle(g, cx + dx * size, cy + dy * size,
@@ -331,7 +331,7 @@ public final class Waypoints {
     }
 
     /** A filled diamond. */
-    public static void diamond(GuiGraphics g, int cx, int cy, int r, int color) {
+    public static void diamond(GuiGraphicsExtractor g, int cx, int cy, int r, int color) {
         for (int dy = -r; dy <= r; dy++) {
             int half = r - Math.abs(dy);
             g.fill(cx - half, cy + dy, cx + half + 1, cy + dy + 1, color);
@@ -371,7 +371,7 @@ public final class Waypoints {
         return new double[] {sw / 2.0 * (1.0 + nx), sh / 2.0 * (1.0 - ny), depth, camX, camY};
     }
 
-    public static void renderHud(GuiGraphics gui, Minecraft mc, VisualsConfig cfg, float partial) {
+    public static void renderHud(GuiGraphicsExtractor gui, Minecraft mc, VisualsConfig cfg, float partial) {
         if (!cfg.waypoints || mc.player == null || mc.level == null || mc.options.hideGui) return;
         List<Waypoint> list = inWorld(mc);
         if (list.isEmpty()) return;

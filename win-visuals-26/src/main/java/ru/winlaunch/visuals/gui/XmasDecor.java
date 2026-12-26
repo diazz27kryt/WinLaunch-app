@@ -1,13 +1,13 @@
 package ru.winlaunch.visuals.gui;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** Small Christmas decorations of the menu: snowflakes by the headings, icicles, a garland. Only drawn with a theme on. */
 final class XmasDecor {
     private XmasDecor() {}
 
     /** A small six-armed snowflake of the given radius (1..6 px), twinkling with the phase. */
-    static void flake(GuiGraphics g, int cx, int cy, int r, int color, float twinkle) {
+    static void flake(GuiGraphicsExtractor g, int cx, int cy, int r, int color, float twinkle) {
         int al = color >>> 24;
         int c = ((int) (al * Math.max(0f, Math.min(1f, twinkle))) << 24) | (color & 0xFFFFFF);
         if ((c >>> 24) < 6) return;
@@ -23,13 +23,13 @@ final class XmasDecor {
     }
 
     /** A flake that sits by a heading: slow twinkle, different phase for each place. */
-    static void headingFlake(Kit k, GuiGraphics g, int cx, int cy, int r, float vis, int seed) {
+    static void headingFlake(Kit k, GuiGraphicsExtractor g, int cx, int cy, int r, float vis, int seed) {
         float tw = 0.55f + 0.45f * (float) Math.sin(k.now / 1000f * (1.1f + k.xmas.twinkle() * 0.6f) + seed * 1.7f);
         flake(g, cx, cy, r, Kit.a(k.xmas.snow(), vis * 0.9f), tw);
     }
 
     /** Icicles hanging from the top edge of a panel between x and x + w. */
-    static void icicles(Kit k, GuiGraphics g, int x, int y, int w, float vis, float grow) {
+    static void icicles(Kit k, GuiGraphicsExtractor g, int x, int y, int w, float vis, float grow) {
         int col = Kit.a(k.xmas.border(), vis * 0.85f);
         int hi = Kit.a(0xFFFFFFFF, vis * 0.8f);
         int step = 14;
@@ -46,7 +46,7 @@ final class XmasDecor {
     }
 
     /** A string of coloured lights along the top of the sidebar; the bulbs twinkle one after another. */
-    static void garland(Kit k, GuiGraphics g, int x, int y, int w, float vis) {
+    static void garland(Kit k, GuiGraphicsExtractor g, int x, int y, int w, float vis) {
         int[] bulbs = k.xmas.bulbs();
         int n = Math.max(3, w / 13);
         float t = k.now / 1000f * k.xmas.twinkle();
@@ -65,7 +65,7 @@ final class XmasDecor {
     }
 
     /** A frost line under a heading. */
-    static void frostLine(Kit k, GuiGraphics g, int x, int y, int w, float vis) {
+    static void frostLine(Kit k, GuiGraphicsExtractor g, int x, int y, int w, float vis) {
         g.fill(x, y, x + w, y + 1, Kit.a(k.xmas.border(), vis * 0.35f));
         g.fill(x, y, x + Math.min(w, 22), y + 1, Kit.a(0xFFFFFFFF, vis * 0.7f));
     }

@@ -3,7 +3,7 @@ package ru.winlaunch.visuals.mixin;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -14,7 +14,7 @@ import ru.winlaunch.visuals.VisualsConfig;
 @Mixin(Gui.class)
 public abstract class GuiMixin {
     @Inject(method = "render", at = @At("HEAD"))
-    private void winvisuals$colorGrade(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
+    private void winvisuals$colorGrade(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         VisualsConfig cfg = VisualsConfig.get();
         if (!cfg.enabled || mc.player == null || mc.screen != null) return;
@@ -36,7 +36,7 @@ public abstract class GuiMixin {
     }
 
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
-    private void winvisuals$crosshair(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
+    private void winvisuals$crosshair(GuiGraphicsExtractor graphics, DeltaTracker delta, CallbackInfo ci) {
         if (Crosshair.render(graphics)) ci.cancel();
     }
 }

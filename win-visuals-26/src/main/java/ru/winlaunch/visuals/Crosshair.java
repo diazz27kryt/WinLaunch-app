@@ -1,7 +1,7 @@
 package ru.winlaunch.visuals;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** A configurable crosshair drawn in place of the vanilla one. It never moves or aims anything. */
 public final class Crosshair {
@@ -14,7 +14,7 @@ public final class Crosshair {
     }
 
     /** Returns true when the vanilla crosshair must be hidden because this one was drawn. */
-    public static boolean render(GuiGraphics g) {
+    public static boolean render(GuiGraphicsExtractor g) {
         VisualsConfig cfg = VisualsConfig.get();
         Minecraft mc = Minecraft.getInstance();
         if (!cfg.enabled || !cfg.crosshair || mc.player == null || mc.player.isSpectator()
@@ -36,7 +36,7 @@ public final class Crosshair {
         return true;
     }
 
-    private static void draw(GuiGraphics g, VisualsConfig cfg, int cx, int cy, int color) {
+    private static void draw(GuiGraphicsExtractor g, VisualsConfig cfg, int cx, int cy, int color) {
         int len = cfg.crosshairSize, gap = cfg.crosshairGap, t = cfg.crosshairThickness;
         int h = t / 2;
         switch (cfg.crosshairStyle) {

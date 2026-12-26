@@ -1,6 +1,6 @@
 package ru.winlaunch.visuals.gui;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import ru.winlaunch.visuals.VisualsConfig;
 
 /**
@@ -67,7 +67,7 @@ public final class SnowFx {
     }
 
     /** Draws and advances the snow. Call at the end of the frame of a menu screen, in screen coordinates. */
-    public static void render(GuiGraphics g, int w, int h, float vis) {
+    public static void render(GuiGraphicsExtractor g, int w, int h, float vis) {
         XmasSettings s = XmasSettings.get();
         if (!s.snowOn || w <= 0 || h <= 0 || vis <= 0.01f) {
             lastNanos = 0;

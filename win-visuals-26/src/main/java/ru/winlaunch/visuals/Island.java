@@ -1,7 +1,7 @@
 package ru.winlaunch.visuals;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import ru.winlaunch.visuals.gui.HudKit;
 
 import java.nio.file.Files;
@@ -60,7 +60,7 @@ public final class Island {
     }
 
     /** Top-centre watermark: a glass pill with the logo, name, FPS and ping, and a small one with time and nickname. */
-    public static void render(GuiGraphics gui, Minecraft mc) {
+    public static void render(GuiGraphicsExtractor gui, Minecraft mc) {
         final float sc = 0.82f;
         final int h = 18, y = 6, pad = 8, gap = 6;
         String nick = mc.player == null ? mc.getUser().getName() : mc.player.getName().getString();
@@ -116,7 +116,7 @@ public final class Island {
     }
 
     /** Filled rectangle with fully rounded ends. */
-    private static void pill(GuiGraphics gui, int x, int y, int w, int h, int color) {
+    private static void pill(GuiGraphicsExtractor gui, int x, int y, int w, int h, int color) {
         int r = h / 2;
         for (int i = 0; i < h; i++) {
             double dy = (i + 0.5) - r;

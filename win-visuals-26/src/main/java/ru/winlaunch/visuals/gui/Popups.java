@@ -1,14 +1,14 @@
 package ru.winlaunch.visuals.gui;
 
+import ru.winlaunch.visuals.Keys;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 import ru.winlaunch.visuals.VisualsConfig;
 
 import java.awt.Color;
@@ -34,7 +34,7 @@ final class Popups {
             this.kit = kit;
         }
 
-        abstract void render(GuiGraphics g, double mx, double my, float vis, int sw, int sh);
+        abstract void render(GuiGraphicsExtractor g, double mx, double my, float vis, int sw, int sh);
 
         /** Returns true when the click was used (every click is used: popups are modal). */
         abstract boolean click(double mx, double my);
@@ -63,7 +63,7 @@ final class Popups {
             return false;
         }
 
-        void scrim(GuiGraphics g, float vis, int sw, int sh) {
+        void scrim(GuiGraphicsExtractor g, float vis, int sw, int sh) {
             g.fill(-4000, -4000, 4000, 4000, Kit.a(0x99000000, vis));
         }
     }
@@ -102,7 +102,7 @@ final class Popups {
             return sb.toString();
         }
 
-        void draw(Kit k, GuiGraphics g, int x, int y, int w, int h, boolean focus, String hint, float vis) {
+        void draw(Kit k, GuiGraphicsExtractor g, int x, int y, int w, int h, boolean focus, String hint, float vis) {
             k.rr(g, x, y, w, h, 5, Kit.a(0xFF050508, vis * 0.9f));
             k.ro(g, x, y, w, h, 5, Kit.a(focus ? k.accent : 0x66FFFFFF, vis));
             float sc = 0.9f;
@@ -153,7 +153,7 @@ final class Popups {
         }
 
         @Override
-        void render(GuiGraphics g, double mx, double my, float vis, int sw, int sh) {
+        void render(GuiGraphicsExtractor g, double mx, double my, float vis, int sw, int sh) {
             Kit k = kit;
             k.halo(g, x - 8, y - 8, w + 16, height + 16, Kit.a(k.glow, vis * 0.12f));
             k.rr(g, x, y, w, height, 7, Kit.a(0xF2090A10, vis));
@@ -241,7 +241,7 @@ final class Popups {
         private int sw = 480, sh = 270;
 
         @Override
-        void render(GuiGraphics g, double mx, double my, float vis, int sw, int sh) {
+        void render(GuiGraphicsExtractor g, double mx, double my, float vis, int sw, int sh) {
             this.sw = sw;
             this.sh = sh;
             scrim(g, vis, sw, sh);
@@ -313,7 +313,7 @@ final class Popups {
         }
 
         @Override
-        void render(GuiGraphics g, double mx, double my, float vis, int sw, int sh) {
+        void render(GuiGraphicsExtractor g, double mx, double my, float vis, int sw, int sh) {
             this.sw = sw;
             this.sh = sh;
             scrim(g, vis, sw, sh);
@@ -390,12 +390,12 @@ final class Popups {
                 submit();
                 return true;
             }
-            if (e.key() == GLFW.GLFW_KEY_BACKSPACE) {
+            if (e.key() == Keys.BACKSPACE) {
                 field.back();
                 error = "";
                 return true;
             }
-            if (e.key() == GLFW.GLFW_KEY_V && e.hasControlDown()) {
+            if (e.key() == Keys.V && e.hasControlDown()) {
                 String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
                 if (clip != null) field.type(clip.trim());
                 return true;
@@ -534,7 +534,7 @@ final class Popups {
         }
 
         @Override
-        void render(GuiGraphics g, double mx, double my, float vis, int sw, int sh) {
+        void render(GuiGraphicsExtractor g, double mx, double my, float vis, int sw, int sh) {
             this.sw = sw;
             this.sh = sh;
             scrim(g, vis, sw, sh);
@@ -750,12 +750,12 @@ final class Popups {
                 focus = null;
                 return true;
             }
-            if (focus != null && e.key() == GLFW.GLFW_KEY_BACKSPACE) {
+            if (focus != null && e.key() == Keys.BACKSPACE) {
                 focus.back();
                 fieldEdited();
                 return true;
             }
-            if (focus != null && e.key() == GLFW.GLFW_KEY_V && e.hasControlDown()) {
+            if (focus != null && e.key() == Keys.V && e.hasControlDown()) {
                 String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
                 if (clip != null) {
                     focus.type(clip.trim().replace("#", ""));

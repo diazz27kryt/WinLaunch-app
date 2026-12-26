@@ -1,7 +1,7 @@
 package ru.winlaunch.visuals.gui;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
@@ -128,12 +128,12 @@ public class WaypointEditScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         g.fill(0, 0, width, height, 0xA0000000);
     }
 
     @Override
-    public void render(GuiGraphics g, int mx, int my, float pt) {
+    public void render(GuiGraphicsExtractor g, int mx, int my, float pt) {
         renderBackground(g, mx, my, pt);
         int x = px(), y = py(), w = pw();
         int ph = VisualsConfig.get().wpScreenshot ? 182 : 160;

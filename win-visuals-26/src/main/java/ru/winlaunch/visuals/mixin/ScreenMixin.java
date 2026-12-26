@@ -1,6 +1,6 @@
 package ru.winlaunch.visuals.mixin;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,7 +13,7 @@ import ru.winlaunch.visuals.TitleWallpaper;
 @Mixin(Screen.class)
 public abstract class ScreenMixin {
     @Inject(method = "renderPanorama", at = @At("HEAD"), cancellable = true)
-    private void winvisuals$wallpaper(GuiGraphics graphics, float partial, CallbackInfo ci) {
+    private void winvisuals$wallpaper(GuiGraphicsExtractor graphics, float partial, CallbackInfo ci) {
         if (!TitleWallpaper.active()) return;
         Screen self = (Screen) (Object) this;
         TitleWallpaper.drawBackground(graphics, self.width, self.height, self instanceof TitleScreen);

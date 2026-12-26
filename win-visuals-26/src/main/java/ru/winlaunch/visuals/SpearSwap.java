@@ -6,7 +6,6 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import org.lwjgl.glfw.GLFW;
 import ru.winlaunch.visuals.gui.WinVisualsScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -97,7 +96,7 @@ public final class SpearSwap {
             return InputConstants.isKeyDown(mc.getWindow(), bound.getValue());
         }
         if (bound.getType() == InputConstants.Type.MOUSE) {
-            return GLFW.glfwGetMouseButton(mc.getWindow().handle(), bound.getValue()) == GLFW.GLFW_PRESS;
+            return bound.getValue() == 0 ? mc.mouseHandler.isLeftPressed() : bound.getValue() == 1 ? mc.mouseHandler.isRightPressed() : bound.getValue() == 2 && mc.mouseHandler.isMiddlePressed();
         }
         return false;
     }

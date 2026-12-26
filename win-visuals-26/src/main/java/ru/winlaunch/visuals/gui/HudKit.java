@@ -1,8 +1,8 @@
 package ru.winlaunch.visuals.gui;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
@@ -25,7 +25,7 @@ public final class HudKit {
         return (int) Math.ceil(Minecraft.getInstance().font.width(inter(s)) * sc * FS);
     }
 
-    public static void text(GuiGraphics g, String s, int x, int y, int color, float sc) {
+    public static void text(GuiGraphicsExtractor g, String s, int x, int y, int color, float sc) {
         if (s == null || s.isEmpty() || (color >>> 24) < 6) return;
         g.pose().pushMatrix();
         g.pose().translate(x, y);
@@ -39,20 +39,20 @@ public final class HudKit {
         return Math.round((boxH - 8 * sc) / 2f);
     }
 
-    public static void fill(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+    public static void fill(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
         Ui.panel(g, Ui.FILL, x, y, w, h, r, color);
     }
 
-    public static void outline(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+    public static void outline(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
         Ui.panel(g, Ui.STROKE, x, y, w, h, r, color);
     }
 
-    public static void glow(GuiGraphics g, int x, int y, int w, int h, int color) {
+    public static void glow(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
         Ui.glow(g, x, y, w, h, color);
     }
 
     /** Dark frosted pill: soft shadow, body, a lighter sheen on the top half and a thin light edge. */
-    public static void glass(GuiGraphics g, int x, int y, int w, int h) {
+    public static void glass(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         int r = h / 2;
         glow(g, x - 6, y - 4, w + 12, h + 10, 0x30000000);
         fill(g, x, y, w, h, r, 0xD40B0D14);
@@ -60,11 +60,11 @@ public final class HudKit {
         outline(g, x, y, w, h, r, 0x40FFFFFF);
     }
 
-    public static void dot(GuiGraphics g, int cx, int cy, int color) {
+    public static void dot(GuiGraphicsExtractor g, int cx, int cy, int color) {
         fill(g, cx - 1, cy - 1, 2, 2, 1, color);
     }
 
-    public static void image(GuiGraphics g, Identifier tex, int x, int y, int w, int h, int texW, int texH, int color) {
+    public static void image(GuiGraphicsExtractor g, Identifier tex, int x, int y, int w, int h, int texW, int texH, int color) {
         g.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, 0f, 0f, w, h, texW, texH, texW, texH, color);
     }
 }

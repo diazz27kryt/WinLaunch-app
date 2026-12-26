@@ -8,7 +8,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.PlainTextButton;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,7 +18,7 @@ import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -255,7 +255,7 @@ public final class TitleWallpaper {
     }
 
     /** Draws the wallpaper behind a menu. The title screen gets the full picture, other menus a darker one. */
-    public static void drawBackground(GuiGraphics g, int width, int height, boolean title) {
+    public static void drawBackground(GuiGraphicsExtractor g, int width, int height, boolean title) {
         Minecraft mc = Minecraft.getInstance();
         int index = index();
         if (index != loadedIndex) load(mc, index);
@@ -295,7 +295,7 @@ public final class TitleWallpaper {
     }
 
     /** Buttons on top of the title screen: highlights on the still picture, the full set on animated ones. */
-    public static void drawUi(GuiGraphics g, Screen screen, int mx, int my) {
+    public static void drawUi(GuiGraphicsExtractor g, Screen screen, int mx, int my) {
         Minecraft mc = Minecraft.getInstance();
         int w = screen.width, h = screen.height;
         boolean still = index() == 0;

@@ -1,6 +1,6 @@
 package ru.winlaunch.visuals.gui;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import ru.winlaunch.visuals.VisualsConfig;
 
 import java.util.ArrayList;
@@ -41,7 +41,7 @@ final class GlassFx {
     // ---------------------------------------------------------------- glass panel
 
     /** A liquid-glass panel (LIQUID and PRISM styles). */
-    static void panel(Kit k, GuiGraphics g, int x, int y, int w, int h, int r, float lift, float alpha, boolean outer) {
+    static void panel(Kit k, GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float lift, float alpha, boolean outer) {
         boolean prism = k.style == VisualsConfig.UiStyle.PRISM;
         boolean big = w >= 200 && h >= 150;
         float ph = k.now / 1000f;
@@ -103,7 +103,7 @@ final class GlassFx {
     }
 
     /** Outline with colour dispersion and specular highlights on two opposite corners. */
-    private static void rim(Kit k, GuiGraphics g, int x, int y, int w, int h, int r, float alpha, boolean prism, float ph) {
+    private static void rim(Kit k, GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float alpha, boolean prism, float ph) {
         int cyan = prism ? Kit.a(hsv(ph * 0.08f, 0.7f, 1f), alpha * 0.5f) : Kit.a(0x4400E5FF, alpha);
         int pink = prism ? Kit.a(hsv(ph * 0.08f + 0.5f, 0.7f, 1f), alpha * 0.5f) : Kit.a(0x44FF4FD8, alpha);
         // dispersion: two tinted copies of the outline slightly off to opposite sides
@@ -125,7 +125,7 @@ final class GlassFx {
     }
 
     /** A small glass card with the same rim; {@code on} and {@code hot} are animated 0..1 values. */
-    static void card(Kit k, GuiGraphics g, int x, int y, int w, int h, int r, float hot, float on, float sel, float alpha) {
+    static void card(Kit k, GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float hot, float on, float sel, float alpha) {
         boolean prism = k.style == VisualsConfig.UiStyle.PRISM;
         float ph = k.now / 1000f;
         int base = Kit.mix(k.main, 0xFFFFFFFF, 0.08f + 0.06f * hot + 0.03f * on);
@@ -152,7 +152,7 @@ final class GlassFx {
     // ---------------------------------------------------------------- parallax background
 
     /** Floating glow orbs and dust on several depth layers; they shift against the cursor. */
-    static void backdrop(Kit k, GuiGraphics g, int w, int h, float vis) {
+    static void backdrop(Kit k, GuiGraphicsExtractor g, int w, int h, float vis) {
         float ph = k.now / 1000f;
         float str = k.parallax ? k.parStr : 0f;
         // soft vignette for depth
@@ -213,7 +213,7 @@ final class GlassFx {
     }
 
     /** Expanding rings where the menu was tapped, clipped to the given area. */
-    static void ripples(Kit k, GuiGraphics g, int cx, int cy, int cw, int ch, float vis) {
+    static void ripples(Kit k, GuiGraphicsExtractor g, int cx, int cy, int cw, int ch, float vis) {
         if (RIPPLES.isEmpty()) return;
         long now = System.currentTimeMillis();
         k.scissor(g, cx, cy, cw, ch);

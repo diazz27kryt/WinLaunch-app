@@ -2,8 +2,8 @@ package ru.winlaunch.visuals.gui;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import ru.winlaunch.visuals.VisualsConfig;
 
@@ -125,37 +125,37 @@ final class Kit {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
 
-    void rr(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+    void rr(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
         Ui.panel(g, fill, x, y, w, h, r, color);
     }
 
-    void ro(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+    void ro(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
         Ui.panel(g, stroke, x, y, w, h, r, color);
     }
 
-    void circle(GuiGraphics g, int cx, int cy, int r, int color) {
+    void circle(GuiGraphicsExtractor g, int cx, int cy, int r, int color) {
         Ui.panel(g, fill, cx - r, cy - r, r * 2, r * 2, r, color);
     }
 
-    void ring(GuiGraphics g, int cx, int cy, int r, int color) {
+    void ring(GuiGraphicsExtractor g, int cx, int cy, int r, int color) {
         Ui.panel(g, stroke, cx - r, cy - r, r * 2, r * 2, r, color);
     }
 
-    void halo(GuiGraphics g, int x, int y, int w, int h, int color) {
+    void halo(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
         if (!glowOn) return;
         Ui.glow(g, x, y, w, h, color);
     }
 
     /** A frosted glass panel: soft outer ring, body, a lighter sheen on top and a fine outline. */
-    void scissor(GuiGraphics g, int x, int y, int w, int h) {
+    void scissor(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         g.enableScissor(x, y, x + Math.max(1, w), y + Math.max(1, h));
     }
 
-    void unscissor(GuiGraphics g) {
+    void unscissor(GuiGraphicsExtractor g) {
         g.disableScissor();
     }
 
-    void glass(GuiGraphics g, int x, int y, int w, int h, int r, float lift, float alpha, boolean outer) {
+    void glass(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float lift, float alpha, boolean outer) {
         glassBase(g, x, y, w, h, r, lift, alpha, outer);
         if (border != 0) {
             // Christmas theme: a frosty outline in the colour of the theme, brighter on the big panels
@@ -164,7 +164,7 @@ final class Kit {
         }
     }
 
-    private void glassBase(GuiGraphics g, int x, int y, int w, int h, int r, float lift, float alpha, boolean outer) {
+    private void glassBase(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float lift, float alpha, boolean outer) {
         if (style != VisualsConfig.UiStyle.CLASSIC) {
             GlassFx.panel(this, g, x, y, w, h, r, lift, alpha, outer);
             return;
@@ -185,14 +185,14 @@ final class Kit {
         }
     }
 
-    void icon(GuiGraphics g, String name, int x, int y, int size, int color) {
+    void icon(GuiGraphicsExtractor g, String name, int x, int y, int size, int color) {
         if (xmasDecor) name = XmasThemes.iconFor(name);
         if (iconTint != 0) color = mix(color, (color & 0xFF000000) | (iconTint & 0xFFFFFF), 0.55f);
         Ui.icon(g, name, x, y, size, color);
     }
 
     /** A small downward or upward chevron built from pixels. */
-    void chevron(GuiGraphics g, int x, int y, int color, boolean down) {
+    void chevron(GuiGraphicsExtractor g, int x, int y, int color, boolean down) {
         if ((color >>> 24) < 4) return;
         for (int i = 0; i < 3; i++) {
             int yy = down ? y + i : y + 2 - i;
@@ -222,7 +222,7 @@ final class Kit {
         return (int) Math.ceil(rw(s) * sc * FS);
     }
 
-    void text(GuiGraphics g, String s, int x, int y, int color, float sc, boolean shadow) {
+    void text(GuiGraphicsExtractor g, String s, int x, int y, int color, float sc, boolean shadow) {
         if (s == null || s.isEmpty() || (color >>> 24) < 6) return;
         g.pose().pushMatrix();
         g.pose().translate(x, y);
@@ -231,7 +231,7 @@ final class Kit {
         g.pose().popMatrix();
     }
 
-    void textC(GuiGraphics g, String s, int cx, int y, int color, float sc, boolean shadow) {
+    void textC(GuiGraphicsExtractor g, String s, int cx, int y, int color, float sc, boolean shadow) {
         text(g, s, cx - tw(s, sc) / 2, y, color, sc, shadow);
     }
 
@@ -273,7 +273,7 @@ final class Kit {
     // ---------------------------------------------------------------- controls
 
     /** A pill switch; {@code on} is the animated position 0..1. */
-    void switchPill(GuiGraphics g, int x, int y, float on, float alpha, boolean hot) {
+    void switchPill(GuiGraphicsExtractor g, int x, int y, float on, float alpha, boolean hot) {
         int w = 20, h = 10;
         int off = a(0x66FFFFFF, alpha * 0.55f);
         int onC = a(toggle, alpha);
@@ -295,7 +295,7 @@ final class Kit {
         if (off == 0) return;
     }
 
-    void button(GuiGraphics g, int x, int y, int w, int h, String label, boolean hot, boolean enabled, float alpha) {
+    void button(GuiGraphicsExtractor g, int x, int y, int w, int h, String label, boolean hot, boolean enabled, float alpha) {
         float al = enabled ? alpha : alpha * 0.4f;
         rr(g, x, y, w, h, Math.min(7, h / 2), a(mix(btnFill, btnHot, hot && enabled ? 1f : 0f), al * 0.9f));
         ro(g, x, y, w, h, Math.min(7, h / 2), a(hot && enabled ? accent : (border != 0 ? border : 0x66FFFFFF), al));

@@ -1,6 +1,6 @@
 package ru.winlaunch.visuals.gui;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
@@ -68,12 +68,12 @@ public class ColorPickerScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         g.fill(0, 0, width, height, 0x90000000);
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
         int x = left(), y = top();
         g.fill(x, y, x + W, y + H, 0xF20C0C0F);
@@ -111,7 +111,7 @@ public class ColorPickerScreen extends Screen {
         button(g, x + W - 76, y + H - 24, 68, I18n.get("winvisuals.gui.picker.done"), mouseX, mouseY);
     }
 
-    private void button(GuiGraphics g, int x, int y, int w, String label, int mx, int my) {
+    private void button(GuiGraphicsExtractor g, int x, int y, int w, String label, int mx, int my) {
         boolean hov = mx >= x && mx < x + w && my >= y && my < y + 18;
         g.fill(x, y, x + w, y + 18, hov ? 0xFF33333A : 0xFF1B1B20);
         g.renderOutline(x, y, w, 18, 0x88FFFFFF);

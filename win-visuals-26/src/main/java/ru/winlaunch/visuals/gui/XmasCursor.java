@@ -1,7 +1,7 @@
 package ru.winlaunch.visuals.gui;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import ru.winlaunch.visuals.VisualsConfig;
 
 /**
@@ -74,9 +74,7 @@ public final class XmasCursor {
     private static void setNativeHidden(boolean hide) {
         if (hide == hidden) return;
         try {
-            long win = Minecraft.getInstance().getWindow().handle();
-            org.lwjgl.glfw.GLFW.glfwSetInputMode(win, org.lwjgl.glfw.GLFW.GLFW_CURSOR,
-                hide ? org.lwjgl.glfw.GLFW.GLFW_CURSOR_HIDDEN : org.lwjgl.glfw.GLFW.GLFW_CURSOR_NORMAL);
+            // 26.x windows run on SDL: the native pointer cannot be toggled through GLFW any more.
             hidden = hide;
         } catch (Throwable ignored) {
             // a window that cannot hide its pointer simply shows both: the menu stays usable
@@ -134,7 +132,7 @@ public final class XmasCursor {
     // ---------------------------------------------------------------- drawing
 
     /** Draws the cursor and its particles; mouseX/mouseY are the integer position the screen got. */
-    public static void render(GuiGraphics g, int mouseX, int mouseY, float vis) {
+    public static void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float vis) {
         XmasSettings s = XmasSettings.get();
         if (s.cursor == XmasSettings.Cursor.OFF) {
             if (hidden) setNativeHidden(false);
@@ -215,7 +213,7 @@ public final class XmasCursor {
         g.pose().popMatrix();
     }
 
-    private static void snowflake(GuiGraphics g, Look l, float vis) {
+    private static void snowflake(GuiGraphicsExtractor g, Look l, float vis) {
         int hi = Kit.a(l.lite(), vis), body = Kit.a(l.dark(), vis), edge = Kit.a(l.edge(), vis * 0.7f);
         for (int k = 0; k < 6; k++) {
             g.pose().pushMatrix();
@@ -240,7 +238,7 @@ public final class XmasCursor {
         g.fill(-1, -1, 2, 2, hi);
     }
 
-    private static void arrow(GuiGraphics g, XmasSettings.Cursor style, Look l, float vis, float t) {
+    private static void arrow(GuiGraphicsExtractor g, XmasSettings.Cursor style, Look l, float vis, float t) {
         int edge = Kit.a(l.edge(), vis);
         for (int r = 0; r < AH; r++) {
             g.fill(RUN_X[r] - 1, r - 1, RUN_X[r] + RUN_W[r] + 1, r + 2, edge);
@@ -296,7 +294,7 @@ public final class XmasCursor {
         }
     }
 
-    private static void diamond(GuiGraphics g, int cx, int cy, int r, int c) {
+    private static void diamond(GuiGraphicsExtractor g, int cx, int cy, int r, int c) {
         if ((c >>> 24) < 4) return;
         for (int d = -r; d <= r; d++) {
             int w = r - Math.abs(d);
@@ -304,7 +302,7 @@ public final class XmasCursor {
         }
     }
 
-    private static void disc(GuiGraphics g, int cx, int cy, int r, int c) {
+    private static void disc(GuiGraphicsExtractor g, int cx, int cy, int r, int c) {
         for (int d = -r; d <= r; d++) {
             int w = (int) Math.round(Math.sqrt(r * r - d * d));
             g.fill(cx - w, cy + d, cx + w + 1, cy + d + 1, c);
@@ -312,7 +310,7 @@ public final class XmasCursor {
     }
 
     /** A four-pointed star. */
-    private static void star(GuiGraphics g, int cx, int cy, int r, int c) {
+    private static void star(GuiGraphicsExtractor g, int cx, int cy, int r, int c) {
         if ((c >>> 24) < 4) return;
         g.fill(cx - r, cy, cx + r + 1, cy + 1, c);
         g.fill(cx, cy - r, cx + 1, cy + r + 1, c);

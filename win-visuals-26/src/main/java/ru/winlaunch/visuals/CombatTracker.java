@@ -1,7 +1,7 @@
 package ru.winlaunch.visuals;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -106,7 +106,7 @@ public final class CombatTracker {
     }
 
     /** Small card with name and health bar, placed next to the crosshair. */
-    public static void renderHud(GuiGraphics gui, Minecraft mc, VisualsConfig cfg) {
+    public static void renderHud(GuiGraphicsExtractor gui, Minecraft mc, VisualsConfig cfg) {
         LivingEntity e = visibleTarget(mc);
         if (e == null || !cfg.targetHud || mc.level == null) return;
 

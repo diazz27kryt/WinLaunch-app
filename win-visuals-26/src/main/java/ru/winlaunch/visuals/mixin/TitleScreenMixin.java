@@ -1,6 +1,6 @@
 package ru.winlaunch.visuals.mixin;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,12 +13,12 @@ import ru.winlaunch.visuals.TitleWallpaper;
 @Mixin(TitleScreen.class)
 public abstract class TitleScreenMixin {
     @Inject(method = "render", at = @At("HEAD"))
-    private void winvisuals$begin(GuiGraphics graphics, int mx, int my, float partial, CallbackInfo ci) {
+    private void winvisuals$begin(GuiGraphicsExtractor graphics, int mx, int my, float partial, CallbackInfo ci) {
         TitleWallpaper.setInTitle(true);
     }
 
     @Inject(method = "render", at = @At("TAIL"))
-    private void winvisuals$end(GuiGraphics graphics, int mx, int my, float partial, CallbackInfo ci) {
+    private void winvisuals$end(GuiGraphicsExtractor graphics, int mx, int my, float partial, CallbackInfo ci) {
         TitleWallpaper.setInTitle(false);
         if (TitleWallpaper.active()) TitleWallpaper.drawUi(graphics, (TitleScreen) (Object) this, mx, my);
     }

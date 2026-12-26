@@ -1,13 +1,13 @@
 package ru.winlaunch.visuals.gui;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** The layer drawn over a menu screen: the falling snow and the Christmas cursor. */
 final class XmasFx {
     private XmasFx() {}
 
     /** Draw last in a frame, in screen coordinates (outside any scaling of the menu). */
-    static void overlay(GuiGraphics g, int w, int h, int mouseX, int mouseY, float vis) {
+    static void overlay(GuiGraphicsExtractor g, int w, int h, int mouseX, int mouseY, float vis) {
         SnowFx.render(g, w, h, vis);
         XmasCursor.render(g, mouseX, mouseY, vis);
     }
