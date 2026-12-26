@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "winvisuals",
+  "version": "${version}",
+  "name": "Win Visuals",
+  "description": "Client-side visual effects for WinLaunch: animated night sky, aurora, stars, nebulae, movement trails and cosmetic effects. Purely cosmetic.",
+  "authors": ["WinLaunch"],
+  "license": "MIT",
+  "environment": "client",
+  "mixins": ["winvisuals.mixins.json"],
+  "entrypoints": {
+    "client": ["ru.winlaunch.visuals.WinVisuals"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~26.4",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
