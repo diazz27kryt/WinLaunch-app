@@ -1,5 +1,6 @@
 package ru.winlaunch.visuals;
 
+import net.minecraft.client.gui.GuiPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.textures.AddressMode;
@@ -18,7 +19,6 @@ import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -271,7 +271,7 @@ public final class TitleWallpaper {
         float s = (index == 0 && title) ? Math.min(width / (float) tw, height / (float) th)
             : Math.max(width / (float) tw, height / (float) th);
         int dw = Math.round(tw * s), dh = Math.round(th * s);
-        g.blit(RenderPipelines.GUI_TEXTURED, TEX, (width - dw) / 2, (height - dh) / 2, 0f, 0f, dw, dh, tw, th, tw, th);
+        g.blit(GuiPipeline.TEXTURED, TEX, (width - dw) / 2, (height - dh) / 2, 0f, 0f, dw, dh, tw, th, tw, th);
         if (!title) g.fill(0, 0, width, height, 0x99000000);
         else if (index > 0) g.fill(0, 0, width, height, 0x33000000);
         drawn++;

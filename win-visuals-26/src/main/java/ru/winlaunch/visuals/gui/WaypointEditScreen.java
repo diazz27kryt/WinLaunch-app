@@ -133,7 +133,7 @@ public class WaypointEditScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphicsExtractor g, int mx, int my, float pt) {
+    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
         renderBackground(g, mx, my, pt);
         int x = px(), y = py(), w = pw();
         int ph = VisualsConfig.get().wpScreenshot ? 182 : 160;
@@ -146,7 +146,7 @@ public class WaypointEditScreen extends Screen {
         g.text(font, "X", xBox.getX() + 2, xBox.getY() - 10, TEXT_DIM, false);
         g.text(font, "Y", yBox.getX() + 2, yBox.getY() - 10, TEXT_DIM, false);
         g.text(font, "Z", zBox.getX() + 2, zBox.getY() - 10, TEXT_DIM, false);
-        super.render(g, mx, my, pt);
+        super.extractRenderState(g, mx, my, pt);
     }
 
     @Override

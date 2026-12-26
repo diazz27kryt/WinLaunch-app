@@ -1,5 +1,6 @@
 package ru.winlaunch.visuals.gui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import ru.winlaunch.visuals.Keys;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
@@ -8,7 +9,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -468,7 +468,7 @@ public class WinVisualsScreen extends Screen {
                 g.fill(0, 0, w, h, Kit.a(0xFF000000, 0.22f * vis));
                 return;
             }
-            renderBlurredBackground(g);
+            extractTransparentBackground(g);
             g.fill(0, 0, w, h, Kit.a(0xFF000000, Math.min(0.7f, cfg.backgroundDim * 0.8f) * vis));
             GlassFx.backdrop(kit, g, w, h, vis);
             return;
@@ -494,7 +494,7 @@ public class WinVisualsScreen extends Screen {
         float par = cfg.uiParallax ? kit.parStr : 0f;
         float uu = u + (rw - sw) / 2f * (1f - kit.parX * par);
         float vv = v + (rh - sh) / 2f * (1f - kit.parY * par);
-        g.blit(RenderPipelines.GUI_TEXTURED, SPACE, 0, 0, uu, vv, w, h, sw, sh, tw, th, Kit.a(0xFFFFFFFF, vis));
+        g.blit(GuiPipeline.TEXTURED, SPACE, 0, 0, uu, vv, w, h, sw, sh, tw, th, Kit.a(0xFFFFFFFF, vis));
         g.fill(0, 0, w, h, Kit.a(((int) (Math.min(0.7f, cfg.backgroundDim * 0.75f) * 255f) << 24), vis));
         float t = (System.currentTimeMillis() % 3_600_000L) / 1000f;
         Random rnd = new Random(4242);
@@ -507,7 +507,7 @@ public class WinVisualsScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         kit.refresh();
         float vis = visibility();
         // Screen.renderWithTooltip() already renders the background before render().
@@ -586,7 +586,7 @@ public class WinVisualsScreen extends Screen {
         int x = px + SB_X, y = py + 6, w = SB_W, h = PH - 12;
         kit.glass(g, x, y, w, h, 9, -0.02f, vis, false);
         kit.halo(g, x + 2, y + 2, 36, 36, Kit.a(kit.glow, vis * 0.3f));
-        g.blit(RenderPipelines.GUI_TEXTURED, LOGO, x + 8, y + 8, 0f, 0f, 22, 22, 256, 256, 256, 256, Kit.a(0xFFFFFFFF, vis));
+        g.blit(GuiPipeline.TEXTURED, LOGO, x + 8, y + 8, 0f, 0f, 22, 22, 256, 256, 256, 256, Kit.a(0xFFFFFFFF, vis));
         kit.text(g, "WinVisuals", x + 34, y + 10, Kit.a(kit.text, vis), 0.95f, true);
         kit.text(g, "v" + modVersion(), x + 34, y + 21, Kit.a(kit.sub, vis), 0.65f, false);
         kit.text(g, t("nav.categories"), x + 10, y + 34, Kit.a(kit.sub, vis * 0.8f), 0.62f, false);

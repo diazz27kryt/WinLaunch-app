@@ -1,11 +1,11 @@
 package ru.winlaunch.visuals.gui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import ru.winlaunch.visuals.Keys;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.resources.Identifier;
@@ -548,7 +548,7 @@ final class Popups {
             int gray = Math.round(val * 255);
             int tint = 0xFF000000 | (gray << 16) | (gray << 8) | gray;
             if (wheelReady) {
-                g.blit(RenderPipelines.GUI_TEXTURED, WHEEL_ID, wx, wy, 0f, 0f, WHEEL, WHEEL, 192, 192, 192, 192, Kit.a(tint, vis));
+                g.blit(GuiPipeline.TEXTURED, WHEEL_ID, wx, wy, 0f, 0f, WHEEL, WHEEL, 192, 192, 192, 192, Kit.a(tint, vis));
             }
             k.ring(g, wx + WHEEL / 2, wy + WHEEL / 2, WHEEL / 2 + 1, Kit.a(0x55FFFFFF, vis));
             double ang = hue * Math.PI * 2;

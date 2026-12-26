@@ -73,7 +73,7 @@ public class ColorPickerScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
         int x = left(), y = top();
         g.fill(x, y, x + W, y + H, 0xF20C0C0F);

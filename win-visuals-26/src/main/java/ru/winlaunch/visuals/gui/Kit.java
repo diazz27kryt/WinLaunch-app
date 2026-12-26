@@ -3,7 +3,6 @@ package ru.winlaunch.visuals.gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import ru.winlaunch.visuals.VisualsConfig;
 

@@ -1,8 +1,8 @@
 package ru.winlaunch.visuals.gui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
@@ -65,6 +65,6 @@ public final class HudKit {
     }
 
     public static void image(GuiGraphicsExtractor g, Identifier tex, int x, int y, int w, int h, int texW, int texH, int color) {
-        g.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, 0f, 0f, w, h, texW, texH, texW, texH, color);
+        g.blit(GuiPipeline.TEXTURED, tex, x, y, 0f, 0f, w, h, texW, texH, texW, texH, color);
     }
 }

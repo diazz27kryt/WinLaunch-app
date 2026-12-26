@@ -1,7 +1,7 @@
 package ru.winlaunch.visuals.gui;
 
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 /** Small drawing helpers shared by the waypoint screens (rounded glass panels and icons). */
@@ -31,12 +31,12 @@ final class Ui {
 
     static void icon(GuiGraphicsExtractor g, String name, int x, int y, int size, int color) {
         if ((color >>> 24) < 4) return;
-        g.blit(RenderPipelines.GUI_TEXTURED, tex("icon_" + name), x, y, 0f, 0f, size, size, 64, 64, 64, 64, color);
+        g.blit(GuiPipeline.TEXTURED, tex("icon_" + name), x, y, 0f, 0f, size, size, 64, 64, 64, 64, color);
     }
 
     static void glow(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
         if ((color >>> 24) < 3) return;
-        g.blit(RenderPipelines.GUI_TEXTURED, GLOW, x, y, 0f, 0f, w, h, 64, 64, 64, 64, color);
+        g.blit(GuiPipeline.TEXTURED, GLOW, x, y, 0f, 0f, w, h, 64, 64, 64, 64, color);
     }
 
     /** Nine-slice draw of a rounded-rect texture (24 px corners in a 64 px texture), tinted by colour. */
@@ -48,7 +48,7 @@ final class Ui {
             return;
         }
         final int c = 24, t = 64, m = t - 2 * c;
-        var p = RenderPipelines.GUI_TEXTURED;
+        var p = GuiPipeline.TEXTURED;
         g.blit(p, tex, x, y, 0f, 0f, r, r, c, c, t, t, color);
         g.blit(p, tex, x + w - r, y, (float) (t - c), 0f, r, r, c, c, t, t, color);
         g.blit(p, tex, x, y + h - r, 0f, (float) (t - c), r, r, c, c, t, t, color);

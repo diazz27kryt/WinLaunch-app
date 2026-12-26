@@ -3,14 +3,13 @@ package ru.winlaunch.visuals;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
-import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import ru.winlaunch.visuals.cosmetic.CosmeticsLayer;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -63,17 +62,17 @@ public class WinVisuals implements ClientModInitializer {
         VisualsConfig.get();
 
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("winvisuals", "main"));
-        openKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.winvisuals.open", InputConstants.Type.KEYSYM, Keys.RIGHT_SHIFT, category));
-        nightKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        nightKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.winvisuals.nightvision", InputConstants.Type.KEYSYM, Keys.N, category));
-        freeLookKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        freeLookKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.winvisuals.freelook", InputConstants.Type.KEYSYM, Keys.LEFT_ALT, category));
-        waypointAddKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        waypointAddKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.winvisuals.waypoint_add", InputConstants.Type.KEYSYM, Keys.G, category));
-        waypointListKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        waypointListKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.winvisuals.waypoint_list", InputConstants.Type.KEYSYM, Keys.H, category));
-        SpearSwap.init(KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        SpearSwap.init(KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.winvisuals.spearswap", InputConstants.Type.KEYSYM, Keys.B, category)));
         TitleWallpaper.init();
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
@@ -90,7 +89,7 @@ public class WinVisuals implements ClientModInitializer {
         });
 
         // Frame counter for the adaptive quality control, plus the optional FPS label.
-        HudRenderCallback.EVENT.register((gui, tickDelta) -> {
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("winvisuals", "hud1"), (gui) -> {
             PerfGovernor.frame();
             Minecraft client = Minecraft.getInstance();
             VisualsConfig cfg = VisualsConfig.get();
@@ -102,14 +101,9 @@ public class WinVisuals implements ClientModInitializer {
             gui.text(client.font, label, 8, cfg.showIsland ? 28 : (cfg.showHud ? 30 : 8), 0xFFE8ECF6, true);
         });
 
-        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
-            if (renderer instanceof AvatarRenderer<?> avatar) {
-                helper.register(new CosmeticsLayer(avatar));
-                helper.register(new ru.winlaunch.visuals.christmas.XmasCosmetics(avatar));
-            }
-        });
+        // TODO 26.x: cosmetic render layers need the new LivingEntityRenderLayerRegistrationCallback API.
 
-        HudRenderCallback.EVENT.register((gui, tickDelta) -> {
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("winvisuals", "hud2"), (gui) -> {
             Minecraft client = Minecraft.getInstance();
             VisualsConfig cfg = VisualsConfig.get();
             if (!cfg.enabled || !cfg.showHud || client.player == null || client.gui.screen() != null) return;
@@ -119,12 +113,12 @@ public class WinVisuals implements ClientModInitializer {
             gui.text(client.font, "WIN VISUALS", 16, 14, 0xFFE8ECF6, false);
         });
 
-        HudRenderCallback.EVENT.register((gui, tickDelta) -> {
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("winvisuals", "hud3"), (gui) -> {
             Minecraft client = Minecraft.getInstance();
             VisualsConfig cfg = VisualsConfig.get();
             if (!cfg.enabled || client.player == null || client.gui.screen() != null) return;
             CombatTracker.renderHud(gui, client, cfg);
-            Waypoints.renderHud(gui, client, cfg, tickDelta.getGameTimeDeltaPartialTick(true));
+            Waypoints.renderHud(gui, client, cfg, gui.partialTicks());
             Huds.render(gui, client, cfg);
             HudPlus.render(gui, client, cfg);
             ru.winlaunch.visuals.christmas.XmasFx.hud(gui, client);
