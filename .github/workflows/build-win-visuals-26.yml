@@ -36,21 +36,26 @@ jobs:
       - name: Minecraft API probe
         if: always()
         run: |
-          J=$(find ~/.gradle -name 'minecraft-merged-deobf-26.4.1.jar' | head -1)
-          echo "JAR $J"
           set +e +o pipefail
+          J=$(find ~/.gradle -name 'minecraft-merged-deobf-26.4.1.jar' | head -1)
           cl() { javap -cp "$J" -public "$1" 2>&1 | sed 's/^/  /'; }
-          echo "#### GuiGraphicsExtractor"; cl net.minecraft.client.gui.GuiGraphicsExtractor | grep -E "\(" | cut -c1-170
-          echo "#### Minecraft screen/camera"; cl net.minecraft.client.Minecraft | grep -iE "screen|camera|hideGui|renderTarget|getWindow|gui\b|Gui " | cut -c1-170
-          echo "#### MouseHandler"; cl net.minecraft.client.MouseHandler | grep -E "Pressed|pos|x\(|y\(" | cut -c1-170
-          echo "#### class locations"
-          for c in GpuBuffer GpuBufferSlice RenderPass DynamicTexture HudRenderCallback ClientCommandManager ClickType LivingEntityFeatureRendererRegistrationCallback RenderTarget Camera; do
+          echo "#### MC screen"; cl net.minecraft.client.Minecraft | grep -iE " screen|Screen\(|getScreen|camera|mouseHandler|gameRenderer|options|player;|level;|hitResult" | cut -c1-160
+          echo "#### Gui"; cl net.minecraft.client.gui.Gui | grep -iE "screen|hide|hud|chat|overlay|subtitle|extract" | cut -c1-160 | head -25
+          echo "#### MouseHandler"; cl net.minecraft.client.MouseHandler | cut -c1-140 | head -40
+          echo "#### InputConstants"; cl com.mojang.blaze3d.platform.InputConstants | grep -E "isKeyDown|getKey|Type|KEY_RSHIFT|KEY_N\b" | cut -c1-160
+          echo "#### Player msgs"; cl net.minecraft.world.entity.player.Player | grep -iE "message|Overlay" | cut -c1-160
+          cl net.minecraft.client.player.LocalPlayer | grep -iE "message|Overlay|chat" | cut -c1-160
+          echo "#### Entity random"; cl net.minecraft.world.level.Level | grep -iE "random" | cut -c1-120
+          echo "#### class locations (minecraft)"
+          for c in ClickType ContainerInput DynamicTexture Camera GameRenderer LevelRenderer FogRenderer SkyRenderer PostChain PostPass ItemRenderer KeyMapping; do
             echo -n "$c: "; unzip -l "$J" | awk '{print $4}' | grep -E "/$c\.class$" | tr '\n' ' '; echo
           done
-          F=$(find ~/.gradle -name 'fabric-*api*.jar' | grep -v sources | head -400)
-          for c in HudRenderCallback ClientCommandManager LivingEntityFeatureRendererRegistrationCallback HudElementRegistry KeyBindingHelper; do
-            echo -n "fabric $c: "; for f in $F; do unzip -l "$f" 2>/dev/null | awk '{print $4}' | grep -E "/$c\.class$" | sed "s|^|$(basename $f):|"; done | head -2 | tr '\n' ' '; echo
-          done
+          echo "#### screens/gui methods"
+          cl net.minecraft.client.gui.screens.Screen | grep -E "extract|render|Blur|getButtons|children|keyPressed|charTyped|mouse" | cut -c1-170 | head -30
+          echo "#### fabric jars"
+          FJ=$(find ~/.gradle/caches/modules-2 -path '*net.fabricmc.fabric-api*' -name '*.jar' ! -name '*sources*' | head -300)
+          echo "$FJ" | wc -l
+          for f in $FJ; do unzip -l "$f" 2>/dev/null | awk '{print $4}' | grep -E "client/(keybinding|keymapping|command|rendering|hud|event/lifecycle)/.*\.class$" | grep -vE '\$|/impl/|/mixin/' | sed "s|^|$(basename $f | cut -c1-30): |"; done | head -60
         shell: bash
       - uses: actions/upload-artifact@v4
         with:
