@@ -124,10 +124,10 @@ public final class HudPlus {
         int tx = x + 6;
         for (int i = 0; i < parts.size(); i++) {
             if (i > 0) {
-                g.drawString(mc.font, sep, tx, y + 2, DIM, false);
+                g.text(mc.font, sep, tx, y + 2, DIM, false);
                 tx += mc.font.width(sep);
             }
-            g.drawString(mc.font, parts.get(i), tx, y + 2, TEXT, false);
+            g.text(mc.font, parts.get(i), tx, y + 2, TEXT, false);
             tx += mc.font.width(parts.get(i));
         }
     }
@@ -153,7 +153,7 @@ public final class HudPlus {
             int x1 = w - 4, x0 = x1 - tw - 8;
             g.fill(x0, y, x1, y + 11, BACK);
             g.fill(x1 - 1, y, x1, y + 11, acc);
-            g.drawString(mc.font, n, x0 + 4, y + 2, TEXT, false);
+            g.text(mc.font, n, x0 + 4, y + 2, TEXT, false);
             y += 12;
             if (y > 200) break;
         }
@@ -175,7 +175,7 @@ public final class HudPlus {
             int x1 = w - 6 + slide, x0 = x1 - tw - 14;
             g.fill(x0, y, x1, y + 15, (Math.round(k * 0xB0) << 24) | 0x0B0E18);
             g.fill(x0, y, x0 + 2, y + 15, (a << 24) | (n.on ? 0x5CF2C0 : 0xFF6B8A));
-            g.drawString(mc.font, text, x0 + 8, y + 4, (a << 24) | 0xE8ECF6, false);
+            g.text(mc.font, text, x0 + 8, y + 4, (a << 24) | 0xE8ECF6, false);
             y -= 18;
         }
     }

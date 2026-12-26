@@ -67,7 +67,7 @@ public class WaypointEditScreen extends Screen {
         }).bounds(x, by, half, 18).build());
         addRenderableWidget(Button.builder(Component.literal(t("color")), b -> {
             apply();
-            minecraft.setScreen(new ColorPickerScreen(this, () -> wp.color, v -> {
+            minecraft.setScreenAndShow(new ColorPickerScreen(this, () -> wp.color, v -> {
                 wp.color = v;
                 Waypoints.save();
             }));
@@ -82,8 +82,8 @@ public class WaypointEditScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal(t("retake")), b -> {
                 apply();
                 Minecraft mc = Minecraft.getInstance();
-                mc.setScreen(null);
-                Waypoints.requestShot(wp, () -> mc.setScreen(new WaypointEditScreen(parent, wp)));
+                mc.setScreenAndShow(null);
+                Waypoints.requestShot(wp, () -> mc.setScreenAndShow(new WaypointEditScreen(parent, wp)));
             }).bounds(x, next, w, 18).build());
             next += 22;
         }
@@ -141,17 +141,17 @@ public class WaypointEditScreen extends Screen {
         panel(g, STROKE, x, y, w, ph, 10, 0x55FFFFFF);
         int rgb = VisualsConfig.hex(wp.color, 0x9B6BFF);
         Waypoints.diamond(g, x + 18, y + 16, 7, 0xFF000000 | rgb);
-        g.drawString(font, t("edit"), x + 32, y + 12, TEXT, true);
-        g.drawString(font, t("name"), x + 10, y + 26, TEXT_DIM, false);
-        g.drawString(font, "X", xBox.getX() + 2, xBox.getY() - 10, TEXT_DIM, false);
-        g.drawString(font, "Y", yBox.getX() + 2, yBox.getY() - 10, TEXT_DIM, false);
-        g.drawString(font, "Z", zBox.getX() + 2, zBox.getY() - 10, TEXT_DIM, false);
+        g.text(font, t("edit"), x + 32, y + 12, TEXT, true);
+        g.text(font, t("name"), x + 10, y + 26, TEXT_DIM, false);
+        g.text(font, "X", xBox.getX() + 2, xBox.getY() - 10, TEXT_DIM, false);
+        g.text(font, "Y", yBox.getX() + 2, yBox.getY() - 10, TEXT_DIM, false);
+        g.text(font, "Z", zBox.getX() + 2, zBox.getY() - 10, TEXT_DIM, false);
         super.render(g, mx, my, pt);
     }
 
     @Override
     public void onClose() {
         apply();
-        minecraft.setScreen(parent);
+        minecraft.setScreenAndShow(parent);
     }
 }

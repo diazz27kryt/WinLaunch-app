@@ -30,7 +30,7 @@ public final class HudKit {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(sc * FS, sc * FS);
-        g.drawString(Minecraft.getInstance().font, inter(s), 0, 0, color, false);
+        g.text(Minecraft.getInstance().font, inter(s), 0, 0, color, false);
         g.pose().popMatrix();
     }
 

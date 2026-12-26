@@ -227,7 +227,7 @@ final class Kit {
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(sc * FS, sc * FS);
-        g.drawString(font(), inter(s), 0, 0, color, shadow);
+        g.text(font(), inter(s), 0, 0, color, shadow);
         g.pose().popMatrix();
     }
 

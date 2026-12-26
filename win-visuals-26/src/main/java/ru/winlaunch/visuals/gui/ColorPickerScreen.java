@@ -77,31 +77,31 @@ public class ColorPickerScreen extends Screen {
         renderBackground(g, mouseX, mouseY, partialTick);
         int x = left(), y = top();
         g.fill(x, y, x + W, y + H, 0xF20C0C0F);
-        g.renderOutline(x, y, W, H, 0x66FFFFFF);
-        g.drawString(font, I18n.get("winvisuals.gui.picker.title"), x + 8, y + 7, 0xFFF5F5F7, true);
+        g.outline(x, y, W, H, 0x66FFFFFF);
+        g.text(font, I18n.get("winvisuals.gui.picker.title"), x + 8, y + 7, 0xFFF5F5F7, true);
 
         int sx = x + 8, sy = y + 22;
         for (int i = 0; i < SV_W; i += 2) {
             g.fillGradient(sx + i, sy, sx + i + 2, sy + SV_H, 0xFF000000 | hsv(hue, (float) i / SV_W, 1f), 0xFF000000);
         }
-        g.renderOutline(sx + (int) (sat * (SV_W - 1)) - 3, sy + (int) ((1f - val) * (SV_H - 1)) - 3, 7, 7, 0xFFFFFFFF);
+        g.outline(sx + (int) (sat * (SV_W - 1)) - 3, sy + (int) ((1f - val) * (SV_H - 1)) - 3, 7, 7, 0xFFFFFFFF);
 
         int hy = sy + SV_H + 6;
         for (int i = 0; i < SV_W; i++) g.fill(sx + i, hy, sx + i + 1, hy + 14, 0xFF000000 | hsv((float) i / SV_W, 1f, 1f));
-        g.renderOutline(sx + (int) (hue * (SV_W - 1)) - 2, hy - 2, 5, 18, 0xFFFFFFFF);
+        g.outline(sx + (int) (hue * (SV_W - 1)) - 2, hy - 2, 5, 18, 0xFFFFFFFF);
 
         int py = hy + 20;
         g.fill(sx, py, sx + 40, py + 18, 0xFF000000 | color());
-        g.drawString(font, String.format("#%06X", color()), sx + 48, py + 5, 0xFFF5F5F7, false);
+        g.text(font, String.format("#%06X", color()), sx + 48, py + 5, 0xFFF5F5F7, false);
 
         int gx = x + 150;
         for (int i = 0; i < grid.length; i++) {
             int cx = gx + (i % 8) * (CELL + 3), cy = sy + (i / 8) * (CELL + 2);
             g.fill(cx, cy, cx + CELL, cy + CELL, 0xFF000000 | grid[i]);
-            if (grid[i] == color()) g.renderOutline(cx - 1, cy - 1, CELL + 2, CELL + 2, 0xFFFFFFFF);
+            if (grid[i] == color()) g.outline(cx - 1, cy - 1, CELL + 2, CELL + 2, 0xFFFFFFFF);
         }
         int ry = sy + 6 * (CELL + 2) + 4;
-        g.drawString(font, I18n.get("winvisuals.gui.picker.recent"), gx, ry, 0xFF8E8E96, false);
+        g.text(font, I18n.get("winvisuals.gui.picker.recent"), gx, ry, 0xFF8E8E96, false);
         for (int i = 0; i < Math.min(8, cfg.recentColors.size()); i++) {
             int cx = gx + i * (CELL + 3);
             g.fill(cx, ry + 11, cx + CELL, ry + 11 + CELL, 0xFF000000 | VisualsConfig.hex(cfg.recentColors.get(i), 0));
@@ -114,8 +114,8 @@ public class ColorPickerScreen extends Screen {
     private void button(GuiGraphicsExtractor g, int x, int y, int w, String label, int mx, int my) {
         boolean hov = mx >= x && mx < x + w && my >= y && my < y + 18;
         g.fill(x, y, x + w, y + 18, hov ? 0xFF33333A : 0xFF1B1B20);
-        g.renderOutline(x, y, w, 18, 0x88FFFFFF);
-        g.drawString(font, label, x + (w - font.width(label)) / 2, y + 5, 0xFFF5F5F7, false);
+        g.outline(x, y, w, 18, 0x88FFFFFF);
+        g.text(font, label, x + (w - font.width(label)) / 2, y + 5, 0xFFF5F5F7, false);
     }
 
     private static boolean in(double mx, double my, int x, int y, int w, int h) {
@@ -194,6 +194,6 @@ public class ColorPickerScreen extends Screen {
     @Override
     public void onClose() {
         if (parent instanceof WinVisualsScreen menu) menu.refresh();
-        minecraft.setScreen(parent);
+        minecraft.setScreenAndShow(parent);
     }
 }

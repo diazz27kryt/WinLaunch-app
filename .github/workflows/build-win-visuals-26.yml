@@ -38,6 +38,7 @@ jobs:
         run: |
           J=$(find ~/.gradle -name 'minecraft-merged-deobf-26.4.1.jar' | head -1)
           echo "JAR $J"
+          set +e +o pipefail
           cl() { javap -cp "$J" -public "$1" 2>&1 | sed 's/^/  /'; }
           echo "#### GuiGraphicsExtractor"; cl net.minecraft.client.gui.GuiGraphicsExtractor | grep -E "\(" | cut -c1-170
           echo "#### Minecraft screen/camera"; cl net.minecraft.client.Minecraft | grep -iE "screen|camera|hideGui|renderTarget|getWindow|gui\b|Gui " | cut -c1-170

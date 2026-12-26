@@ -99,7 +99,7 @@ public class WinVisuals implements ClientModInitializer {
             }
             if (!cfg.enabled || !cfg.showFps || client.player == null || client.screen != null) return;
             String label = "FPS " + Math.round(PerfGovernor.fps()) + "  Q" + (PerfGovernor.MAX_LEVEL - PerfGovernor.level());
-            gui.drawString(client.font, label, 8, cfg.showIsland ? 28 : (cfg.showHud ? 30 : 8), 0xFFE8ECF6, true);
+            gui.text(client.font, label, 8, cfg.showIsland ? 28 : (cfg.showHud ? 30 : 8), 0xFFE8ECF6, true);
         });
 
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
@@ -116,7 +116,7 @@ public class WinVisuals implements ClientModInitializer {
             int accent = 0xFF000000 | Palette.rgb(client.level == null ? 0L : client.level.getGameTime(), 0f);
             gui.fill(8, 8, 112, 26, 0xB20B0E18);
             gui.fill(8, 8, 10, 26, accent);
-            gui.drawString(client.font, "WIN VISUALS", 16, 14, 0xFFE8ECF6, false);
+            gui.text(client.font, "WIN VISUALS", 16, 14, 0xFFE8ECF6, false);
         });
 
         HudRenderCallback.EVENT.register((gui, tickDelta) -> {
@@ -153,7 +153,7 @@ public class WinVisuals implements ClientModInitializer {
         HudPlus.tick();
         while (openKey.consumeClick()) {
             if (mc.screen == null && mc.player != null) {
-                mc.setScreen(new WinVisualsScreen());
+                mc.setScreenAndShow(new WinVisualsScreen());
             }
         }
 
@@ -166,7 +166,7 @@ public class WinVisuals implements ClientModInitializer {
         }
 
         while (waypointListKey.consumeClick()) {
-            if (mc.screen == null && mc.player != null) mc.setScreen(new WaypointScreen());
+            if (mc.screen == null && mc.player != null) mc.setScreenAndShow(new WaypointScreen());
         }
         while (waypointAddKey.consumeClick()) {
             if (mc.screen == null && mc.player != null) {

@@ -398,10 +398,10 @@ public final class Waypoints {
                 int ly = cy - r - 12;
                 int lw = mc.font.width(label);
                 gui.fill(cx - lw / 2 - 3, ly - 2, cx + (lw + 1) / 2 + 3, ly + 10, 0x80000000);
-                gui.drawString(mc.font, label, cx - lw / 2, ly, color, false);
+                gui.text(mc.font, label, cx - lw / 2, ly, color, false);
                 if (cfg.wpDistance) {
                     String d = distanceText(dist);
-                    gui.drawString(mc.font, d, cx - mc.font.width(d) / 2, cy + r + 4, 0xFFE8ECF6, true);
+                    gui.text(mc.font, d, cx - mc.font.width(d) / 2, cy + r + 4, 0xFFE8ECF6, true);
                 }
             } else {
                 // Off screen: an arrow on the edge that points towards the point.
@@ -432,7 +432,7 @@ public final class Waypoints {
                     int tx = Math.round(ex) - mc.font.width(d) / 2;
                     tx = Math.max(2, Math.min(sw - mc.font.width(d) - 2, tx));
                     int ty = ey < sh / 2f ? Math.round(ey) + r + 6 : Math.round(ey) - r - 14;
-                    gui.drawString(mc.font, d, tx, ty, 0xFFE8ECF6, true);
+                    gui.text(mc.font, d, tx, ty, 0xFFE8ECF6, true);
                 }
             }
         }

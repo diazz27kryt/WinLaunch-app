@@ -54,22 +54,22 @@ public class HudEditorScreen extends Screen {
             VisualsConfig.HudLayout h = cfg.hud(id);
             boolean sel = id.equals(selected);
             g.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], ((int) (190 * h.alpha) << 24) | 0x0B0E18);
-            g.renderOutline(r[0], r[1], r[2], r[3], sel ? 0xFFFFD54A : 0x99FFFFFF);
+            g.outline(r[0], r[1], r[2], r[3], sel ? 0xFFFFD54A : 0x99FFFFFF);
             String name = I18n.get("winvisuals.gui.hudname." + id);
-            g.drawString(font, font.plainSubstrByWidth(name, Math.max(10, r[2] - 4)), r[0] + 3, r[1] + 3, 0xFFF5F5F7, false);
+            g.text(font, font.plainSubstrByWidth(name, Math.max(10, r[2] - 4)), r[0] + 3, r[1] + 3, 0xFFF5F5F7, false);
         }
         VisualsConfig.HudLayout h = cfg.hud(selected);
         String info = I18n.get("winvisuals.gui.hudname." + selected) + "  " + Math.round(h.scale * 100) + "% / "
             + Math.round(h.alpha * 100) + "%";
-        g.drawString(font, I18n.get("winvisuals.gui.hudedit.hint"),
+        g.text(font, I18n.get("winvisuals.gui.hudedit.hint"),
             (width - font.width(I18n.get("winvisuals.gui.hudedit.hint"))) / 2, barY() - 24, 0xFFB4B8C6, true);
-        g.drawString(font, info, (width - font.width(info)) / 2, barY() - 12, 0xFFFFD54A, true);
+        g.text(font, info, (width - font.width(info)) / 2, barY() - 12, 0xFFFFD54A, true);
         for (int i = 0; i < BUTTONS.length; i++) {
             int x = buttonX(i), y = buttonY(i);
             g.fill(x, y, x + BW, y + 18, 0xE01B1B20);
-            g.renderOutline(x, y, BW, 18, 0x88FFFFFF);
+            g.outline(x, y, BW, 18, 0x88FFFFFF);
             String label = I18n.get("winvisuals.gui.hudedit." + BUTTONS[i]);
-            g.drawString(font, label, x + (BW - font.width(label)) / 2, y + 5, 0xFFF5F5F7, false);
+            g.text(font, label, x + (BW - font.width(label)) / 2, y + 5, 0xFFF5F5F7, false);
         }
     }
 
@@ -134,6 +134,6 @@ public class HudEditorScreen extends Screen {
     @Override
     public void onClose() {
         cfg.save();
-        minecraft.setScreen(parent);
+        minecraft.setScreenAndShow(parent);
     }
 }

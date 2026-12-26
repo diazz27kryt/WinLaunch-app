@@ -136,9 +136,9 @@ public class WaypointScreen extends Screen {
         g.pose().pushMatrix();
         g.pose().translate(x0 + ic + 10, comp ? 6 : 8);
         g.pose().scale(comp ? 1.2f : 1.6f, comp ? 1.2f : 1.6f);
-        g.drawString(font, "Waypoints", 0, 0, TEXT, true);
+        g.text(font, "Waypoints", 0, 0, TEXT, true);
         g.pose().popMatrix();
-        if (!comp) g.drawString(font, t("subtitle"), x0 + ic + 10, 28, TEXT_DIM, false);
+        if (!comp) g.text(font, t("subtitle"), x0 + ic + 10, 28, TEXT_DIM, false);
         int cs = comp ? 20 : 26;
         int cx = x0 + w - cs, cy = 4;
         button(g, cx, cy, cs, cs, inside(mx, my, cx, cy, cs, cs), 0);
@@ -159,12 +159,12 @@ public class WaypointScreen extends Screen {
         String shown = query.isEmpty() && !searching ? t("search") : query + (blink ? "_" : "");
         int maxText = sw - 26;
         while (font.width(shown) > maxText && shown.length() > 1) shown = shown.substring(1);
-        g.drawString(font, shown, sx + 20, sy + 6, query.isEmpty() && !searching ? TEXT_DIM : TEXT, false);
+        g.text(font, shown, sx + 20, sy + 6, query.isEmpty() && !searching ? TEXT_DIM : TEXT, false);
         int fx = sx + sw + 6;
         boolean hotF = inside(mx, my, fx, sy, fw, sh);
         button(g, fx, sy, fw, sh, hotF, 0);
         String flabel = t("filter." + FILTERS[filter]);
-        g.drawString(font, flabel, fx + 8, sy + 6, TEXT, false);
+        g.text(font, flabel, fx + 8, sy + 6, TEXT, false);
         Waypoints.fillTriangle(g, fx + fw - 14, sy + 8, fx + fw - 6, sy + 8, fx + fw - 10, sy + 12, TEXT);
 
         // List.
@@ -184,7 +184,7 @@ public class WaypointScreen extends Screen {
         }
         if (list.isEmpty()) {
             String empty = t("empty");
-            g.drawString(font, empty, x0 + (w - font.width(empty)) / 2, ly + lh / 2 - 4, TEXT_DIM, false);
+            g.text(font, empty, x0 + (w - font.width(empty)) / 2, ly + lh / 2 - 4, TEXT_DIM, false);
         }
         g.disableScissor();
 
@@ -203,14 +203,14 @@ public class WaypointScreen extends Screen {
         button(g, x0, by2, bw, bh2, hotAdd, 0xCC9B6BFF);
         if (hotAdd) glow(g, x0 - 6, by2 - 6, bw + 12, bh2 + 12, 0x309B6BFF);
         icon(g, "plus", x0 + 10, by2 + 5, 12, TEXT);
-        g.drawString(font, t("add"), x0 + 28, by2 + 7, TEXT, false);
+        g.text(font, t("add"), x0 + 28, by2 + 7, TEXT, false);
         int gx = x0 + w - 2 * 26 - 4, gy = by2;
         button(g, gx, gy, 24, 22, inside(mx, my, gx, gy, 24, 22), 0);
         icon(g, "gear", gx + 6, gy + 5, 12, TEXT);
         int pxx = x0 + w - 24, pyy = by2;
         button(g, pxx, pyy, 24, 22, inside(mx, my, pxx, pyy, 24, 22), 0);
         g.fill(pxx + 6, pyy + 5, pxx + 18, pyy + 17, 0xFF000000 | VisualsConfig.hex(cfg.wpNewColor, 0x9B6BFF));
-        g.renderOutline(pxx + 6, pyy + 5, 12, 12, 0xCCFFFFFF);
+        g.outline(pxx + 6, pyy + 5, 12, 12, 0xCCFFFFFF);
 
         if (preview != null) {
             net.minecraft.resources.Identifier shot = Waypoints.shotTexture(preview);
@@ -219,8 +219,8 @@ public class WaypointScreen extends Screen {
                 int prw = Math.min(width - 24, (height - 40) * 16 / 9), prh = prw * 9 / 16;
                 int pxx2 = (width - prw) / 2, pyy2 = (height - prh) / 2;
                 g.blit(net.minecraft.client.renderer.pipeline.RenderPipelines.GUI_TEXTURED, shot, pxx2, pyy2, 0f, 0f, prw, prh, prw, prh, prw, prh, 0xFFFFFFFF);
-                g.renderOutline(pxx2 - 1, pyy2 - 1, prw + 2, prh + 2, 0x88FFFFFF);
-                g.drawString(font, preview.name, pxx2, pyy2 - 12, TEXT, true);
+                g.outline(pxx2 - 1, pyy2 - 1, prw + 2, prh + 2, 0x88FFFFFF);
+                g.text(font, preview.name, pxx2, pyy2 - 12, TEXT, true);
             }
         }
         super.render(g, mx, my, pt);
@@ -249,12 +249,12 @@ public class WaypointScreen extends Screen {
                 g.fill(tx, ty, tx + tw, ty + th, a(0xFF0A0B10, alpha));
                 icon(g, "pin", tx + tw / 2 - 5, ty + th / 2 - 5, 10, a(0x55FFFFFF, alpha));
             }
-            g.renderOutline(tx, ty, tw, th, a(0x55FFFFFF, alpha));
+            g.outline(tx, ty, tw, th, a(0x55FFFFFF, alpha));
             tx += tw + 6;
         }
-        g.drawString(font, wp.name, tx, y + (h >= 34 ? 9 : (h >= 30 ? 6 : 4)), a(TEXT, alpha), false);
+        g.text(font, wp.name, tx, y + (h >= 34 ? 9 : (h >= 30 ? 6 : 4)), a(TEXT, alpha), false);
         String coords = "X: " + wp.x + "  Y: " + wp.y + "  Z: " + wp.z;
-        g.drawString(font, coords, tx, y + (h >= 34 ? 21 : (h >= 30 ? 17 : 14)), a(TEXT_DIM, alpha), false);
+        g.text(font, coords, tx, y + (h >= 34 ? 21 : (h >= 30 ? 17 : 14)), a(TEXT_DIM, alpha), false);
 
         int bs = 20;
         int delX = x + w - bs - 5, edX = delX - bs - 4, by = y + (h - bs) / 2;
@@ -263,11 +263,11 @@ public class WaypointScreen extends Screen {
             double ang = Waypoints.relativeAngle(p, wp, partial);
             String d = Waypoints.distanceText(Waypoints.distance(p, wp));
             int tw = font.width(d);
-            g.drawString(font, d, dx - tw, y + h / 2 - 4, a(0xFF000000 | brighten(rgb), alpha), false);
+            g.text(font, d, dx - tw, y + h / 2 - 4, a(0xFF000000 | brighten(rgb), alpha), false);
             Waypoints.arrow(g, dx - tw - 12, y + h / 2, 6f, ang, a(0xFF000000 | rgb, alpha));
         } else {
             String d = t("dim." + wp.dim);
-            g.drawString(font, d, dx - font.width(d), y + h / 2 - 4, a(TEXT_DIM, alpha), false);
+            g.text(font, d, dx - font.width(d), y + h / 2 - 4, a(TEXT_DIM, alpha), false);
         }
         button(g, edX, by, bs, bs, inside(mx, my, edX, by, bs, bs), 0);
         icon(g, "pencil", edX + 5, by + 5, 10, a(TEXT, alpha));
@@ -316,21 +316,21 @@ public class WaypointScreen extends Screen {
                     wp.color = cfg.wpNewColor;
                     Waypoints.save();
                     if (cfg.wpScreenshot) {
-                        mc.setScreen(null);
-                        Waypoints.requestShot(wp, () -> mc.setScreen(new WaypointEditScreen(new WaypointScreen(), wp)));
+                        mc.setScreenAndShow(null);
+                        Waypoints.requestShot(wp, () -> mc.setScreenAndShow(new WaypointEditScreen(new WaypointScreen(), wp)));
                     } else {
-                        mc.setScreen(new WaypointEditScreen(this, wp));
+                        mc.setScreenAndShow(new WaypointEditScreen(this, wp));
                     }
                 }
             }
             return true;
         }
         if (inside(mx, my, x0 + w - 2 * 26 - 4, by2, 24, 22)) {
-            minecraft.setScreen(new WinVisualsScreen().openTab("waypoints"));
+            minecraft.setScreenAndShow(new WinVisualsScreen().openTab("waypoints"));
             return true;
         }
         if (inside(mx, my, x0 + w - 24, by2, 24, 22)) {
-            minecraft.setScreen(new ColorPickerScreen(this, () -> cfg.wpNewColor, v -> {
+            minecraft.setScreenAndShow(new ColorPickerScreen(this, () -> cfg.wpNewColor, v -> {
                 cfg.wpNewColor = v;
                 cfg.save();
             }));
@@ -388,7 +388,7 @@ public class WaypointScreen extends Screen {
                 Waypoints.remove(wp);
                 selected = -1;
             } else if (inside(mx, my, edX, ry + (rowH() - bs) / 2, bs, bs)) {
-                minecraft.setScreen(new WaypointEditScreen(this, wp));
+                minecraft.setScreenAndShow(new WaypointEditScreen(this, wp));
             } else if (selected == i) {
                 wp.visible = !wp.visible;
                 Waypoints.save();

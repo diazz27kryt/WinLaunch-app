@@ -160,7 +160,7 @@ public final class Huds {
             g.renderItem(stack, x + 4, y + 2);
             if (stack.isDamageableItem()) {
                 float left = 1f - (float) stack.getDamageValue() / Math.max(1, stack.getMaxDamage());
-                g.drawString(mc.font, Math.round(left * 100f) + "%", x + 23, y + 6, fade(durabilityColor(left)), false);
+                g.text(mc.font, Math.round(left * 100f) + "%", x + 23, y + 6, fade(durabilityColor(left)), false);
             }
             y += 18;
         }
@@ -183,8 +183,8 @@ public final class Huds {
             int w = mc.font.width(name) + mc.font.width(time) + 22;
             int x = g.guiWidth() - w - 4;
             panel(g, x, y, w, 14, accent);
-            g.drawString(mc.font, name, x + 7, y + 3, fade(TEXT), false);
-            g.drawString(mc.font, time, x + w - 6 - mc.font.width(time), y + 3, fade(DIM), false);
+            g.text(mc.font, name, x + 7, y + 3, fade(TEXT), false);
+            g.text(mc.font, time, x + w - 6 - mc.font.width(time), y + 3, fade(DIM), false);
             y += 16;
             if (++shown >= 6) break;
         }
@@ -209,7 +209,7 @@ public final class Huds {
 
     private static void key(GuiGraphicsExtractor g, Minecraft mc, int x, int y, int w, String label, boolean down, int accent) {
         g.fill(x, y, x + w, y + 17, fade(down ? (accent & 0x00FFFFFF) | 0xD0000000 : BACK));
-        g.drawString(mc.font, label, x + (w - mc.font.width(label)) / 2 + 1, y + 5, fade(down ? 0xFF101014 : TEXT), false);
+        g.text(mc.font, label, x + (w - mc.font.width(label)) / 2 + 1, y + 5, fade(down ? 0xFF101014 : TEXT), false);
     }
 
     private static void combat(GuiGraphicsExtractor g, Minecraft mc, VisualsConfig cfg, int accent) {
@@ -220,7 +220,7 @@ public final class Huds {
         int y = cfg.showFps ? 42 : 30;
         begin(g, "combat", 8, y, mc.font.width(line) + 14, 15);
         panel(g, 8, y, mc.font.width(line) + 14, 15, accent);
-        g.drawString(mc.font, line, 16, y + 4, fade(TEXT), false);
+        g.text(mc.font, line, 16, y + 4, fade(TEXT), false);
         end(g);
     }
 
@@ -249,8 +249,8 @@ public final class Huds {
         begin(g, "item", x, y, w, 22);
         panel(g, x, y, w, 22, accent);
         g.renderItem(stack, x + 5, y + 3);
-        g.drawString(mc.font, name, x + 25, y + 3, fade(TEXT), false);
-        g.drawString(mc.font, detail, x + 25, y + 13, fade(color), false);
+        g.text(mc.font, name, x + 25, y + 3, fade(TEXT), false);
+        g.text(mc.font, detail, x + 25, y + 13, fade(color), false);
         end(g);
     }
 

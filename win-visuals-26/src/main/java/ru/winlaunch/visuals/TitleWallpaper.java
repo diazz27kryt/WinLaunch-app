@@ -332,7 +332,7 @@ public final class TitleWallpaper {
             g.pose().pushMatrix();
             g.pose().translate(Math.round(w * 0.06f), Math.round(h * 0.42f));
             g.pose().scale(k, k);
-            g.drawString(mc.font, "WinLaunch", 0, 0, 0xFFFFFFFF, true);
+            g.text(mc.font, "WinLaunch", 0, 0, 0xFFFFFFFF, true);
             g.pose().popMatrix();
         }
     }
@@ -343,14 +343,14 @@ public final class TitleWallpaper {
         for (int i = 0; i < RECTS.length; i++) {
             if (!inside(area(screen.width, screen.height, i), x, y)) continue;
             switch (i) {
-                case 0 -> mc.setScreen(new SelectWorldScreen(screen));
+                case 0 -> mc.setScreenAndShow(new SelectWorldScreen(screen));
                 case 1 -> {
                     if (mc.allowsMultiplayer()) {
-                        mc.setScreen(mc.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(screen) : new SafetyScreen(screen));
+                        mc.setScreenAndShow(mc.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(screen) : new SafetyScreen(screen));
                     }
                 }
-                case 2 -> mc.setScreen(new OptionsScreen(screen, mc.options));
-                case 3 -> mc.setScreen(new LanguageSelectScreen(screen, mc.options, mc.getLanguageManager()));
+                case 2 -> mc.setScreenAndShow(new OptionsScreen(screen, mc.options));
+                case 3 -> mc.setScreenAndShow(new LanguageSelectScreen(screen, mc.options, mc.getLanguageManager()));
                 case 4 -> mc.stop();
                 default -> { }
             }
