@@ -84,6 +84,7 @@ public final class FriendHud {
     private static void markers(GuiGraphics g, Minecraft mc, List<Friend> list, float partial) {
         LocalPlayer p = mc.player;
         int sw = g.guiWidth(), sh = g.guiHeight(), margin = 22;
+        List<int[]> taken = new ArrayList<>();
         for (Friend f : list) {
             double dist = p.getPosition(partial).distanceTo(f.pos);
             double[] s = Waypoints.project(mc, p, partial, f.pos.x, f.pos.y + 2.3, f.pos.z, sw, sh);
@@ -125,6 +126,7 @@ public final class FriendHud {
                 int w = HudKit.textWidth(label, 0.85f);
                 int tx = Math.max(3, Math.min(sw - w - 3, Math.round(ex) - w / 2));
                 int ty = ey < sh / 2f ? Math.round(ey) + 9 : Math.round(ey) - 17;
+                ty = freeRow(taken, tx, ty, w, 9, ty < sh / 2 ? 10 : -10);
                 HudKit.text(g, label, tx, ty, TEXT, 0.85f);
             }
         }
@@ -176,9 +178,9 @@ public final class FriendHud {
         int x = b[0], y = b[1], cx = x + MAP / 2, cy = y + MAP / 2;
         float radius = MAP / 2f - 8;
         HudKit.glow(g, x - 8, y - 6, MAP + 16, MAP + 16, 0x50000000);
-        HudKit.fill(g, x, y, MAP, MAP, MAP / 2, Huds.fade(0xB80B0D14));
-        HudKit.outline(g, x, y, MAP, MAP, MAP / 2, Huds.fade(0x70FFFFFF));
-        HudKit.outline(g, cx - MAP / 4, cy - MAP / 4, MAP / 2, MAP / 2, MAP / 4, Huds.fade(0x22FFFFFF));
+        disc(g, cx, cy, MAP / 2, Huds.fade(0xB80B0D14));
+        ring(g, cx, cy, MAP / 2, Huds.fade(0x90FFFFFF));
+        ring(g, cx, cy, MAP / 4, Huds.fade(0x30FFFFFF));
 
         LocalPlayer p = mc.player;
         double yaw = p.getViewYRot(partial);
@@ -271,10 +273,45 @@ public final class FriendHud {
                 break;
             }
         }
-        if (pick == null) return;
+        if (pick == null) pick = new int[] {px - w / 2, freeRow(taken, px - w / 2, py + 5, w, h, py > cx - MAP / 2 + 10 ? -9 : 9)};
         taken.add(new int[] {pick[0], pick[1], w, h});
         HudKit.fill(g, pick[0], pick[1], w, h, 3, Huds.fade(0xB0000000));
         HudKit.text(g, s, pick[0] + 2, pick[1] + 1, Huds.fade(TEXT), 0.7f);
+    }
+
+    /** The first y from {@code y}, stepping by {@code step}, where the box does not cover an earlier one; remembers it. */
+    private static int freeRow(List<int[]> taken, int x, int y, int w, int h, int step) {
+        for (int tries = 0; tries < 12; tries++) {
+            boolean free = true;
+            for (int[] t : taken) {
+                if (x < t[0] + t[2] && x + w > t[0] && y < t[1] + t[3] && y + h > t[1]) {
+                    free = false;
+                    break;
+                }
+            }
+            if (free) break;
+            y += step;
+        }
+        taken.add(new int[] {x, y, w, h});
+        return y;
+    }
+
+    private static void disc(GuiGraphics g, int cx, int cy, int r, int color) {
+        for (int dy = -r; dy < r; dy++) {
+            int half = (int) Math.round(Math.sqrt(r * r - (dy + 0.5) * (dy + 0.5)));
+            g.fill(cx - half, cy + dy, cx + half, cy + dy + 1, color);
+        }
+    }
+
+    private static void ring(GuiGraphics g, int cx, int cy, int r, int color) {
+        for (int dy = -r; dy < r; dy++) {
+            int half = (int) Math.round(Math.sqrt(r * r - (dy + 0.5) * (dy + 0.5)));
+            double next = Math.abs(dy + 0.5) + 1;
+            int inner = next >= r ? 0 : (int) Math.round(Math.sqrt(r * r - next * next));
+            int edge = Math.max(1, half - inner);
+            g.fill(cx - half, cy + dy, cx - half + edge, cy + dy + 1, color);
+            g.fill(cx + half - edge, cy + dy, cx + half, cy + dy + 1, color);
+        }
     }
 
     // ------------------------------------------------------------------ world
