@@ -83,9 +83,9 @@ public class WinVisuals implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) {
                 Screens.getButtons(screen).add(Button.builder(Component.literal("WinVisuals"),
-                    b -> client.setScreen(new WinVisualsScreen())).bounds(6, 6, 90, 20).build());
+                    b -> client.setScreenAndShow(new WinVisualsScreen())).bounds(6, 6, 90, 20).build());
                 Screens.getButtons(screen).add(Button.builder(Component.literal("Вейпоинты"),
-                    b -> client.setScreen(new WaypointScreen())).bounds(6, 30, 90, 20).build());
+                    b -> client.setScreenAndShow(new WaypointScreen())).bounds(6, 30, 90, 20).build());
             }
         });
 

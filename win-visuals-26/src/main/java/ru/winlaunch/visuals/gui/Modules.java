@@ -295,7 +295,7 @@ public final class Modules {
             toggle("fogtheme", () -> c.fogTheme, v -> c.fogTheme = v),
             slider("fogsoft", 0.1f, 0.9f, 0.05f, () -> c.fogSoftness, v -> c.fogSoftness = v, Fmt.PERCENT)));
         out.add(mod("waypoints", "world", "pin", () -> c.waypoints, v -> c.waypoints = v,
-            action("wplist", t("do.open"), () -> mc().setScreen(new WaypointScreen())),
+            action("wplist", t("do.open"), () -> mc().setScreenAndShow(new WaypointScreen())),
             toggle("wpdistance", () -> c.wpDistance, v -> c.wpDistance = v),
             toggle("wpbeam", () -> c.wpBeam, v -> c.wpBeam = v),
             toggle("wpshot", () -> c.wpScreenshot, v -> c.wpScreenshot = v),
@@ -313,7 +313,7 @@ public final class Modules {
                 Vec3 look = m.player.getLookAngle();
                 KillEffects.start(m.level, m.player.getX() + look.x * 4.0, m.player.getY(), m.player.getZ() + look.z * 4.0, 1.8, c.killEdit);
             }
-            m.setScreen(null);
+            m.setScreenAndShow(null);
         }));
         kill.settings.add(choice("colorsource", ColorSource.values(), () -> c.kill(c.killEdit).source, v -> c.kill(c.killEdit).source = v, "source"));
         kill.settings.add(color("owncolor", () -> c.kill(c.killEdit).color, v -> c.kill(c.killEdit).color = v)
@@ -342,7 +342,7 @@ public final class Modules {
                 Vec3 look = m.player.getLookAngle();
                 HitEffects.preview(m.level, m.player.getX() + look.x * 3.0, m.player.getY(), m.player.getZ() + look.z * 3.0);
             }
-            m.setScreen(null);
+            m.setScreenAndShow(null);
         }));
         hits.settings.add(choice("hitsound", VisualsConfig.HitSound.values(), () -> c.hitSound, v -> c.hitSound = v, "hitsound"));
         hits.settings.add(slider("hitvolume", 0.1f, 1f, 0.05f, () -> c.hitVolume, v -> c.hitVolume = v, Fmt.PERCENT));
@@ -369,7 +369,7 @@ public final class Modules {
                     TotemEffects.preview(m.level, m.player.getX() + look.x * 3.5, m.player.getY(), m.player.getZ() + look.z * 3.5,
                         m.player.getYRot() + 180f, c.totemStyle);
                 }
-                m.setScreen(null);
+                m.setScreenAndShow(null);
             }));
         colorPair(totem, "totemcolorsource", () -> c.totemColorSource, v -> c.totemColorSource = v, "totemcolor", () -> c.totemColor, v -> c.totemColor = v);
         totem.settings.add(slider("totemsize", 0.4f, 2.5f, 0.1f, () -> c.totemSize, v -> c.totemSize = v, Fmt.TIMES));
@@ -440,7 +440,7 @@ public final class Modules {
 
         // ---- Interface
         out.add(mod("hud", "interface", "grid", () -> c.showHud, v -> c.showHud = v,
-            action("hudedit", t("do.open"), () -> mc().setScreen(new HudEditorScreen(mc().screen)))));
+            action("hudedit", t("do.open"), () -> mc().setScreenAndShow(new HudEditorScreen(mc().screen)))));
         out.add(mod("armorhud", "interface", "cube", () -> c.armorHud, v -> c.armorHud = v));
         out.add(mod("keystrokes", "interface", "grid", () -> c.keystrokes, v -> c.keystrokes = v));
         out.add(mod("potionhud", "interface", "sparkle", () -> c.potionHud, v -> c.potionHud = v));
