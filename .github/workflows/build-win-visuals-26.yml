@@ -40,21 +40,22 @@ jobs:
           J=$(find ~/.gradle -name 'minecraft-merged-deobf-26.4.1.jar' | head -1)
           FJ=$(find ~/.gradle/caches/modules-2 -path '*net.fabricmc.fabric-api*' -name '*.jar' ! -name '*sources*')
           CP="$J:$(echo $FJ | tr ' ' ':')"
-          jp() { echo "#### $1"; javap -cp "$CP" -public "$1" 2>&1 | grep -vE "^Compiled|^$" | cut -c1-200 | head -${2:-30}; }
-          jp net.minecraft.client.gui.GuiPipeline 20
-          jp net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper
-          jp net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
-          jp net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
-          jp net.fabricmc.fabric.api.client.command.v2.ClientCommands
-          jp net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback
-          jp net.minecraft.client.gui.Hud 25
-          echo "#### Screens/ScreenEvents locations"
-          for f in $FJ; do unzip -l "$f" 2>/dev/null | awk '{print $4}' | grep -E "(Screens|ScreenEvents|ScreenMouseEvents)\.class$" ; done
-          echo "#### Screen background methods"
-          javap -cp "$CP" -public net.minecraft.client.gui.screens.Screen | grep -iE "blur|background" | cut -c1-170
-          echo "#### blit variants with Identifier"
-          javap -cp "$CP" -public net.minecraft.client.gui.GuiGraphicsExtractor | grep -E "blit\(" | cut -c1-200
-          javap -cp "$CP" -public net.minecraft.client.renderer.pipeline.RenderPipelines | grep -iE "gui" | cut -c1-160
+          jp() { echo "#### $1 [$2]"; javap -cp "$CP" -public "$1" 2>&1 | grep -E "$2" | cut -c1-210 | head -${3:-25}; }
+          jp 'com.mojang.blaze3d.platform.InputConstants$Type' "Type|KEY|MOUSE|SCANCODE"
+          jp net.minecraft.client.KeyMapping "public net.minecraft.client.KeyMapping\(" 6
+          jp net.minecraft.client.gui.screens.Screen "mouse|keyPressed|keyReleased|charTyped|onClose|isPauseScreen|shouldCloseOnEsc|init\(|resize" 20
+          jp net.minecraft.client.gui.components.events.GuiEventListener "mouse|key|char" 14
+          jp net.minecraft.client.input.MouseButtonEvent "" 14
+          jp net.minecraft.client.input.KeyEvent "" 14
+          jp net.minecraft.client.multiplayer.MultiPlayerGameMode "Click|handle|Container" 12
+          jp net.minecraft.sounds.SoundEvents "GLASS" 12
+          jp net.minecraft.client.renderer.GameRenderer "Camera|camera|mainCamera|getMain|Fov|fov" 14
+          jp net.minecraft.client.Camera "position|getPosition|xRot|yRot|rotation|getXRot|getYRot|entity|forward|getLookVector|get" 20
+          jp net.minecraft.client.Options "hideGui|hudHidden|HideGui|hide" 8
+          jp net.minecraft.client.MouseHandler "public .*(x|y|Pos|Position)" 10
+          jp com.mojang.blaze3d.platform.Window "ScaledWidth|ScaledHeight|handle|Width|Height" 12
+          jp com.mojang.blaze3d.vertex.PoseStack "mulPose|rotate|translate|scale" 10
+          jp net.minecraft.client.gui.components.Button "builder|Builder" 6
         shell: bash
       - uses: actions/upload-artifact@v4
         with:
