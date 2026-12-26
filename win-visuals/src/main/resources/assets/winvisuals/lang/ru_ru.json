@@ -824,6 +824,8 @@
   "winvisuals.gui.esp.spiral": "Спираль",
   "winvisuals.gui.esp.web": "Паутина",
   "winvisuals.gui.esp.circle": "Магический круг",
+  "winvisuals.gui.opt.jumpstyle": "Стиль",
+  "winvisuals.gui.desc.jumpstyle": "Знак под тобой в месте прыжка",
   "winvisuals.gui.opt.landingstyle": "Стиль",
   "winvisuals.gui.desc.landingstyle": "Знак под тобой при приземлении",
   "winvisuals.gui.landing.classic": "Классика",

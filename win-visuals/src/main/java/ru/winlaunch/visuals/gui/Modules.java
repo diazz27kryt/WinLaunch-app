@@ -400,7 +400,8 @@ public final class Modules {
             quick.settings.add(action("qc_" + e.id(), t("do.run"), () -> QuickCommands.run(e)));
         }
         out.add(quick);
-        out.add(mod("jump", "player", "arrow_up", () -> c.jumpEffects, v -> c.jumpEffects = v));
+        out.add(mod("jump", "player", "arrow_up", () -> c.jumpEffects, v -> c.jumpEffects = v,
+            choice("jumpstyle", VisualsConfig.LandingStyle.values(), () -> c.jumpStyle, v -> c.jumpStyle = v, "landing")));
         out.add(mod("landing", "player", "ring", () -> c.landingEffects, v -> c.landingEffects = v,
             choice("landingstyle", VisualsConfig.LandingStyle.values(), () -> c.landingStyle, v -> c.landingStyle = v, "landing")));
 

@@ -824,6 +824,8 @@
   "winvisuals.gui.esp.spiral": "Spiral",
   "winvisuals.gui.esp.web": "Web",
   "winvisuals.gui.esp.circle": "Magic circle",
+  "winvisuals.gui.opt.jumpstyle": "Style",
+  "winvisuals.gui.desc.jumpstyle": "A mark on the ground where you jump",
   "winvisuals.gui.opt.landingstyle": "Style",
   "winvisuals.gui.desc.landingstyle": "The mark under you when you land",
   "winvisuals.gui.landing.classic": "Classic",

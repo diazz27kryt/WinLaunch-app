@@ -218,6 +218,7 @@ public class VisualsConfig {
         colorSaturation = Math.max(0.5f, Math.min(colorSaturation, 1f));
         motionBlurStrength = Math.max(0.1f, Math.min(motionBlurStrength, 1f));
         if (landingStyle == null) landingStyle = LandingStyle.CLASSIC;
+        if (jumpStyle == null) jumpStyle = LandingStyle.CLASSIC;
         fogDistance = Math.max(20f, Math.min(fogDistance, 150f));
         fogSoftness = Math.max(0.1f, Math.min(fogSoftness, 0.9f));
         if (!validColor(fogColor)) fogColor = "A9B8D8";
@@ -435,6 +436,8 @@ public class VisualsConfig {
 
     public boolean landingEffects = true;
     public LandingStyle landingStyle = LandingStyle.CLASSIC;
+    /** Mark left where a jump starts; the same styles as the landing marks. */
+    public LandingStyle jumpStyle = LandingStyle.CLASSIC;
     public int landingParticles = 18;
 
     public enum KillMode {

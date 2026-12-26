@@ -14,6 +14,12 @@ public final class Effects {
     public static void jump(ClientLevel level, Player p) {
         VisualsConfig cfg = VisualsConfig.get();
         int count = Fx.count(cfg.jumpParticles);
+        if (cfg.jumpStyle != VisualsConfig.LandingStyle.CLASSIC) {
+            // Last tick's height is the ground the player jumped from.
+            LandingDecals.spawn(level, p, p.yo, cfg.jumpStyle);
+            if (count > 0) sparks(level, p, Math.max(3, count / 2), 0.08);
+            return;
+        }
         if (count <= 0) return;
         circle(level, p, 0.9f, 14);
         sparks(level, p, count, 0.09);

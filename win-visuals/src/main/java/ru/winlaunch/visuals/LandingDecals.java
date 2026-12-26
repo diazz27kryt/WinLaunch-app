@@ -13,14 +13,14 @@ import ru.winlaunch.visuals.VisualsConfig.ColorSource;
 import ru.winlaunch.visuals.VisualsConfig.LandingStyle;
 
 /**
- * Flat marks drawn on the ground under the player when he lands: a glassy blue wave ring, a circle with angle
+ * Flat marks drawn on the ground under the player when he jumps or lands: a glassy blue wave ring, a circle with angle
  * ticks, a smiley and a ring of glowing runes. They grow quickly, hold for a moment and fade.
  */
 public final class LandingDecals {
     private LandingDecals() {}
 
     private static final int LIFE = 56;
-    private static final int MAX = 6;
+    private static final int MAX = 10;
 
     private static final class Decal {
         final LandingStyle style;
@@ -50,9 +50,14 @@ public final class LandingDecals {
     }
 
     public static void spawn(ClientLevel level, Player p, LandingStyle style) {
+        spawn(level, p, p.getY(), style);
+    }
+
+    /** A mark under the player at the given height. New styles: add to the enum and to the switch in render. */
+    public static void spawn(ClientLevel level, Player p, double y, LandingStyle style) {
         if (style == LandingStyle.CLASSIC) return;
         if (DECALS.size() >= MAX) DECALS.remove(0);
-        DECALS.add(new Decal(style, p.getX(), p.getY(), p.getZ(), p.getYRot(), level.getGameTime()));
+        DECALS.add(new Decal(style, p.getX(), y, p.getZ(), p.getYRot(), level.getGameTime()));
     }
 
     public static void clear() {

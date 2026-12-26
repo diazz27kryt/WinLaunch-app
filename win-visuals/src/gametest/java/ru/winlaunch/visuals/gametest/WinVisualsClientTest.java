@@ -1117,6 +1117,21 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             cfg.landingStyle = VisualsConfig.LandingStyle.CLASSIC;
             context.runOnClient(client -> ru.winlaunch.visuals.LandingDecals.clear());
 
+            // The same marks where a jump starts.
+            check("jump-style-default", new VisualsConfig().jumpStyle == VisualsConfig.LandingStyle.CLASSIC);
+            for (VisualsConfig.LandingStyle style : VisualsConfig.LandingStyle.values()) {
+                if (style == VisualsConfig.LandingStyle.CLASSIC) continue;
+                cfg.jumpStyle = style;
+                context.runOnClient(client -> {
+                    ru.winlaunch.visuals.LandingDecals.clear();
+                    ru.winlaunch.visuals.Effects.jump(client.level, client.player);
+                });
+                context.waitTicks(9);
+                check("jump-" + style, ru.winlaunch.visuals.LandingDecals.active() > 0);
+            }
+            cfg.jumpStyle = VisualsConfig.LandingStyle.CLASSIC;
+            context.runOnClient(client -> ru.winlaunch.visuals.LandingDecals.clear());
+
             // Cosmetics: from behind and from the front, first the reference look, then the halo.
             world.getServer().runCommand("difficulty peaceful");
             world.getServer().runCommand("time set 12800");
