@@ -33,6 +33,17 @@ jobs:
           grep -cE "error:" build.log || true
           grep -E "error:" build.log | sed 's/.*src\/main\/java\///' | head -150
         shell: bash
+      - name: Minecraft API probe
+        if: always()
+        run: |
+          J=$(find ~/.gradle -name 'minecraft-*client*.jar' -o -name 'minecraft-merged*.jar' 2>/dev/null | grep -v sources | head -3)
+          echo "JARS: $J"
+          for j in $J; do
+            echo "== $j"
+            unzip -l "$j" | awk '{print $4}' | grep -E '^net/minecraft/client/gui/(GuiGraphics|render|Gui)[A-Za-z]*\.class$|^net/minecraft/client/gui/Gui' | head -40
+            unzip -l "$j" | awk '{print $4}' | grep -E 'RenderPipelines|DynamicTexture|TextureAtlas|GuiRender|GuiExtract|Extractor' | head -40
+          done
+        shell: bash
       - uses: actions/upload-artifact@v4
         with:
           name: win-visuals-26
