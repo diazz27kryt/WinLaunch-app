@@ -16,7 +16,6 @@ public class SmokeTest implements FabricClientGameTest {
         System.out.println("WVSMOKE menu-opened");
         context.runOnClient(client -> client.gui.setScreen(null));
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            world.getClientWorld().waitForChunksDownload();
             context.waitTicks(100);
             System.out.println("WVSMOKE world-entered");
         }
