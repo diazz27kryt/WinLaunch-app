@@ -30,7 +30,8 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX(); int mouseY = g.mouseY(); float partialTick = g.partialTicks();
         g.fill(0, 0, width, height, 0x60000000);
     }
 
@@ -47,8 +48,9 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX(); int mouseY = g.mouseY(); float partialTick = g.partialTicks();
+        extractBackground(g);
         for (String id : Huds.IDS) {
             int[] r = Huds.rect(id, width, height);
             VisualsConfig.HudLayout h = cfg.hud(id);

@@ -104,7 +104,7 @@ public final class RibbonTrails {
             if (level == null) PATHS.clear();
             return;
         }
-        Camera cam = mc.gameRenderer.getMainCamera();
+        Camera cam = mc.gameRenderer.mainCamera();
         Vec3 cp = cam.position();
         double time = level.getGameTime() + partialTick;
         int life = lifeTicks(cfg);

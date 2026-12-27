@@ -76,9 +76,9 @@ public final class SpearSwap {
                 return;
             }
             int id = player.inventoryMenu.containerId;
-            mc.gameMode.handleInventoryMouseClick(id, inv, sel, ContainerInput.SWAP, player);
+            mc.gameMode.handleContainerInput(id, inv, sel, ContainerInput.SWAP, player);
             ((MinecraftInvoker) mc).winvisuals$startAttack();
-            mc.gameMode.handleInventoryMouseClick(id, inv, sel, ContainerInput.SWAP, player);
+            mc.gameMode.handleContainerInput(id, inv, sel, ContainerInput.SWAP, player);
         }
         cooldown = COOLDOWN_TICKS;
     }
@@ -92,7 +92,7 @@ public final class SpearSwap {
 
     private static boolean keyDown(Minecraft mc) {
         InputConstants.Key bound = KeyMappingHelper.getBoundKeyOf(key);
-        if (bound.getType() == InputConstants.Type.KEYSYM) {
+        if (bound.getType() == InputConstants.Type.KEYBOARD) {
             return InputConstants.isKeyDown(bound.getValue());
         }
         if (bound.getType() == InputConstants.Type.MOUSE) {

@@ -179,8 +179,8 @@ public final class Waypoints {
         }
         if (mc.gui.screen() != null) return;
         if (shotWait < 0) {
-            prevHideGui = mc.options.hideGui;
-            mc.options.hideGui = true;
+            prevHideGui = mc.gui.hud.isHidden();
+            if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
             shotWait = 3;
             return;
         }
@@ -209,7 +209,7 @@ public final class Waypoints {
             WinVisuals.LOGGER.warn("Could not take the waypoint picture", e);
             if (done != null) done.run();
         } finally {
-            mc.options.hideGui = prevHideGui;
+            if (mc.gui.hud.isHidden() != prevHideGui) mc.gui.hud.toggle();
         }
     }
 
@@ -342,7 +342,7 @@ public final class Waypoints {
 
     /** Projects a world point to the screen. Returns {screenX, screenY, depth, camX, camY} or null. */
     private static double[] project(Minecraft mc, LocalPlayer p, float partial, double wx, double wy, double wz, int sw, int sh) {
-        Vec3 cam = mc.gameRenderer.getMainCamera().position();
+        Vec3 cam = mc.gameRenderer.mainCamera().position();
         float yaw, pitch;
         if (FreeLook.active()) {
             yaw = FreeLook.yaw();
@@ -372,7 +372,7 @@ public final class Waypoints {
     }
 
     public static void renderHud(GuiGraphicsExtractor gui, Minecraft mc, VisualsConfig cfg, float partial) {
-        if (!cfg.waypoints || mc.player == null || mc.level == null || mc.options.hideGui) return;
+        if (!cfg.waypoints || mc.player == null || mc.level == null || mc.gui.hud.isHidden()) return;
         List<Waypoint> list = inWorld(mc);
         if (list.isEmpty()) return;
         LocalPlayer p = mc.player;

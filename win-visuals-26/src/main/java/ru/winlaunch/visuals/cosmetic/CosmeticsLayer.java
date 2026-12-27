@@ -163,7 +163,7 @@ public final class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerM
             poseStack.pushPose();
             poseStack.translate(side * 0.07f, 0f, 0f);
             // Both wings are swept backwards (towards +Z).
-            poseStack.mulPose(Axis.YP.rotationDegrees(-side * sweep));
+            poseStack.rotate(Axis.YP.rotationDegrees(-side * sweep));
             final int s = side;
             collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(WING), (pose, out) -> {
                 float inner = -s * ROOT_U * WING_SIZE;
@@ -337,7 +337,7 @@ public final class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerM
                 poseStack.pushPose();
                 poseStack.translate(0f, HEAD_TOP - 0.2f, 0f);
                 float walk = Math.min(1f, state.walkAnimationSpeed);
-                poseStack.mulPose(Axis.YP.rotationDegrees(state.ageInTicks * (22f + 30f * walk)));
+                poseStack.rotate(Axis.YP.rotationDegrees(state.ageInTicks * (22f + 30f * walk)));
                 collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(WHITE), (pose, out) -> {
                     box(pose, out, -0.34f, -0.012f, -0.035f, 0.34f, 0.012f, 0.035f, 0xF4F4F4, 255);
                     box(pose, out, -0.035f, -0.012f, -0.34f, 0.035f, 0.012f, 0.34f, 0xE23B3B, 255);

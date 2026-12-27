@@ -128,13 +128,15 @@ public class WaypointEditScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX(); int mouseY = g.mouseY(); float partialTick = g.partialTicks();
         g.fill(0, 0, width, height, 0xA0000000);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-        renderBackground(g, mx, my, pt);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX(); int my = g.mouseY(); float pt = g.partialTicks();
+        extractBackground(g);
         int x = px(), y = py(), w = pw();
         int ph = VisualsConfig.get().wpScreenshot ? 182 : 160;
         panel(g, FILL, x, y, w, ph, 10, 0xE00B0C12);
@@ -146,7 +148,7 @@ public class WaypointEditScreen extends Screen {
         g.text(font, "X", xBox.getX() + 2, xBox.getY() - 10, TEXT_DIM, false);
         g.text(font, "Y", yBox.getX() + 2, yBox.getY() - 10, TEXT_DIM, false);
         g.text(font, "Z", zBox.getX() + 2, zBox.getY() - 10, TEXT_DIM, false);
-        super.extractRenderState(g, mx, my, pt);
+        super.extractRenderState(g);
     }
 
     @Override

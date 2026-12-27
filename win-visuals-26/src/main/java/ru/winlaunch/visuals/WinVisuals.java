@@ -63,30 +63,22 @@ public class WinVisuals implements ClientModInitializer {
 
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("winvisuals", "main"));
         openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-            "key.winvisuals.open", InputConstants.Type.KEYSYM, Keys.RIGHT_SHIFT, category));
+            "key.winvisuals.open", InputConstants.Type.KEYBOARD, Keys.RIGHT_SHIFT, category));
         nightKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-            "key.winvisuals.nightvision", InputConstants.Type.KEYSYM, Keys.N, category));
+            "key.winvisuals.nightvision", InputConstants.Type.KEYBOARD, Keys.N, category));
         freeLookKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-            "key.winvisuals.freelook", InputConstants.Type.KEYSYM, Keys.LEFT_ALT, category));
+            "key.winvisuals.freelook", InputConstants.Type.KEYBOARD, Keys.LEFT_ALT, category));
         waypointAddKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-            "key.winvisuals.waypoint_add", InputConstants.Type.KEYSYM, Keys.G, category));
+            "key.winvisuals.waypoint_add", InputConstants.Type.KEYBOARD, Keys.G, category));
         waypointListKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-            "key.winvisuals.waypoint_list", InputConstants.Type.KEYSYM, Keys.H, category));
+            "key.winvisuals.waypoint_list", InputConstants.Type.KEYBOARD, Keys.H, category));
         SpearSwap.init(KeyMappingHelper.registerKeyMapping(new KeyMapping(
-            "key.winvisuals.spearswap", InputConstants.Type.KEYSYM, Keys.B, category)));
+            "key.winvisuals.spearswap", InputConstants.Type.KEYBOARD, Keys.B, category)));
         TitleWallpaper.init();
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
         Friends.registerCommands();
 
-        // Touch screens have no Right Shift: the pause menu gets a button that opens the same screen.
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-            if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) {
-                Screens.getButtons(screen).add(Button.builder(Component.literal("WinVisuals"),
-                    b -> client.setScreenAndShow(new WinVisualsScreen())).bounds(6, 6, 90, 20).build());
-                Screens.getButtons(screen).add(Button.builder(Component.literal("Вейпоинты"),
-                    b -> client.setScreenAndShow(new WaypointScreen())).bounds(6, 30, 90, 20).build());
-            }
-        });
+        // TODO 26.x: pause-menu buttons need the new Screens/widget API (Screens.getButtons was removed).
 
         // Frame counter for the adaptive quality control, plus the optional FPS label.
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("winvisuals", "hud1"), (gui) -> {

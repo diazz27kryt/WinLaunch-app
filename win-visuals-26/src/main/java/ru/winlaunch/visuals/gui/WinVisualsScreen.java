@@ -458,7 +458,8 @@ public class WinVisualsScreen extends Screen {
     // ================================================================= render
 
     @Override
-    public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX(); int mouseY = g.mouseY(); float partialTick = g.partialTicks();
         float vis = visibility();
         int w = this.width, h = this.height;
         kit.now = System.currentTimeMillis();
@@ -507,7 +508,8 @@ public class WinVisualsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX(); int mouseY = g.mouseY(); float partialTick = g.partialTicks();
         kit.refresh();
         float vis = visibility();
         // Screen.renderWithTooltip() already renders the background before render().

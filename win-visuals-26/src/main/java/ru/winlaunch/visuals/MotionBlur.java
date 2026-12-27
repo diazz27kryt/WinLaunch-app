@@ -41,8 +41,8 @@ public final class MotionBlur {
             smoothX = smoothY = 0f;
             return;
         }
-        float yaw = mc.gameRenderer.getMainCamera().yRot();
-        float pitch = mc.gameRenderer.getMainCamera().xRot();
+        float yaw = mc.gameRenderer.mainCamera().yRot();
+        float pitch = mc.gameRenderer.mainCamera().xRot();
         if (!haveLast) {
             lastYaw = yaw;
             lastPitch = pitch;

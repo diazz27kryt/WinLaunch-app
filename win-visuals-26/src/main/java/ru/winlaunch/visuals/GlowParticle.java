@@ -81,7 +81,7 @@ public final class GlowParticle extends SingleQuadParticle {
         VisualsConfig cfg = VisualsConfig.get();
         // Nothing is created for places too far away to be worth drawing.
         double far = cfg.effectDistance;
-        if (mc.gameRenderer.getMainCamera().position().distanceToSqr(x, y, z) > far * far) return;
+        if (mc.gameRenderer.mainCamera().position().distanceToSqr(x, y, z) > far * far) return;
         // Rings are few and cheap; everything else is thinned out when the game is struggling.
         if (shape == Shape.RING ? PerfGovernor.particles() >= cfg.maxParticles : !PerfGovernor.allowParticle(level.getRandom())) return;
         if (shape != Shape.RING) size *= cfg.particleSize;

@@ -162,7 +162,7 @@ public final class XmasCosmetics extends RenderLayer<AvatarRenderState, PlayerMo
         // The back end swings with the walk.
         poseStack.pushPose();
         poseStack.translate(-0.15f, 0.09f, 0.19f);
-        poseStack.mulPose(Axis.XP.rotationDegrees(sway));
+        poseStack.rotate(Axis.XP.rotationDegrees(sway));
         collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(WHITE_TEX), (pose, out) -> {
             box(pose, out, -0.07f, 0f, -0.02f, 0.07f, 0.4f, 0.02f, red, a);
             box(pose, out, -0.07f, 0.2f, -0.025f, 0.07f, 0.25f, 0.025f, SNOW, a);

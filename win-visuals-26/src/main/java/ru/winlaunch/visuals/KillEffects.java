@@ -400,7 +400,7 @@ public final class KillEffects {
                 shard(s, cx + Math.cos(ang) * 0.4, s.y + r.nextDouble() * s.h, cz + Math.sin(ang) * 0.4,
                     Math.cos(ang) * sp, 0.08 + r.nextDouble() * 0.16, Math.sin(ang) * sp, i % 3 == 0 ? WHITE : ICE, 0.13f, 28, 0.045f);
             }
-            sound(s, SoundEvents.GLASS_BREAK, 1f, 0.9f);
+            sound(s, SoundEvents.AMETHYST_BLOCK_BREAK, 1f, 0.9f);
         }
         if (a > FZ_SHATTER && a % 2 == 0) {
             // The remains melt away as cold mist and snow.
@@ -951,7 +951,7 @@ public final class KillEffects {
             glow(s, Shape.GLOW, s.x, s.cy(), s.z, 0, 0, 0, WHITE, 0f, 1.1f, 5, 0.9f);
             ring(s, 0, 2.2f, 12, ice);
             sprites(s, Shape.CRYSTAL, s.x, s.cy(), s.z, n(s, 28), 0.3, ice, 0.15f, 18);
-            sound(s, SoundEvents.GLASS_BREAK, 0.9f, 1.4f);
+            sound(s, SoundEvents.AMETHYST_BLOCK_BREAK, 0.9f, 1.4f);
         }
     }
 
@@ -1168,7 +1168,7 @@ public final class KillEffects {
         if (a == 12) {
             ring(s, 0, 2.6f, 12, GREY);
             burst(s, s.x, s.y + 0.2, s.z, n(s, 26), 0.26, GREY, 0.12f, 12);
-            sound(s, SoundEvents.GLASS_BREAK, 0.7f, 0.5f);
+            sound(s, SoundEvents.AMETHYST_BLOCK_BREAK, 0.7f, 0.5f);
             sound(s, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.8f, 0.5f);
         }
         if (a == 30) burst(s, s.x, s.y + 0.5, s.z, n(s, 14), 0.18, WHITE, 0.09f, 10);

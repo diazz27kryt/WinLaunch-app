@@ -119,13 +119,15 @@ public class WaypointScreen extends Screen {
     // ------------------------------------------------------------------ rendering
 
     @Override
-    public void renderBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor g) {
+        int mouseX = g.mouseX(); int mouseY = g.mouseY(); float partialTick = g.partialTicks();
         g.fill(0, 0, width, height, 0x90000000);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-        renderBackground(g, mx, my, pt);
+    public void extractRenderState(GuiGraphicsExtractor g) {
+        int mx = g.mouseX(); int my = g.mouseY(); float pt = g.partialTicks();
+        extractBackground(g);
         int x0 = x0(), w = w();
         boolean comp = compact();
 
@@ -223,7 +225,7 @@ public class WaypointScreen extends Screen {
                 g.text(font, preview.name, pxx2, pyy2 - 12, TEXT, true);
             }
         }
-        super.extractRenderState(g, mx, my, pt);
+        super.extractRenderState(g);
     }
 
     private void drawRow(GuiGraphicsExtractor g, Waypoint wp, int index, int x, int y, int w, int mx, int my,

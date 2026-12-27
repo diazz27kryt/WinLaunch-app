@@ -276,7 +276,7 @@ public final class XmasFx {
     /** Frost on the edges of the screen. Called from the HUD callback. */
     public static void hud(GuiGraphicsExtractor gui, Minecraft mc) {
         VisualsConfig cfg = VisualsConfig.get();
-        if (!cfg.enabled || mc.player == null || mc.gui.screen() != null || mc.options.hideGui) return;
+        if (!cfg.enabled || mc.player == null || mc.gui.screen() != null || mc.gui.hud.isHidden()) return;
         Opt o = on("fx_frost");
         if (o == null) return;
         frames++;

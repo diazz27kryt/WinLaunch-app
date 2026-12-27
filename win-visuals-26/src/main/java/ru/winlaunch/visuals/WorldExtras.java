@@ -29,7 +29,7 @@ public final class WorldExtras {
     public static void render() {
         VisualsConfig cfg = VisualsConfig.get();
         Minecraft mc = Minecraft.getInstance();
-        if (!customOutline() || mc.level == null || mc.player == null || mc.options.hideGui || mc.player.isSpectator()
+        if (!customOutline() || mc.level == null || mc.player == null || mc.gui.hud.isHidden() || mc.player.isSpectator()
             || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
             return;
         }

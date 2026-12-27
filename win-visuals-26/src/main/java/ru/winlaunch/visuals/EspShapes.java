@@ -71,7 +71,7 @@ public final class EspShapes {
     }
 
     public static void begin() {
-        cam = Minecraft.getInstance().gameRenderer.getMainCamera().position();
+        cam = Minecraft.getInstance().gameRenderer.mainCamera().position();
     }
 
     // ------------------------------------------------------------------ comets: curved swooshes circling the body
