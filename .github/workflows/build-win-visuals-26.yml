@@ -38,24 +38,21 @@ jobs:
         run: |
           set +e +o pipefail
           J=$(find ~/.gradle -name 'minecraft-merged-deobf-26.4.1.jar' | head -1)
-          FJ=$(find ~/.gradle/caches/modules-2 -path '*net.fabricmc.fabric-api*' -name '*.jar' ! -name '*sources*')
-          CP="$J:$(echo $FJ | tr ' ' ':')"
-          jp() { echo "#### $1 [$2]"; javap -cp "$CP" -public "$1" 2>&1 | grep -E "$2" | cut -c1-210 | head -${3:-25}; }
-          jp 'com.mojang.blaze3d.platform.InputConstants$Type' "Type|KEY|MOUSE|SCANCODE"
-          jp net.minecraft.client.KeyMapping "public net.minecraft.client.KeyMapping\(" 6
-          jp net.minecraft.client.gui.screens.Screen "mouse|keyPressed|keyReleased|charTyped|onClose|isPauseScreen|shouldCloseOnEsc|init\(|resize" 20
-          jp net.minecraft.client.gui.components.events.GuiEventListener "mouse|key|char" 14
-          jp net.minecraft.client.input.MouseButtonEvent "" 14
-          jp net.minecraft.client.input.KeyEvent "" 14
-          jp net.minecraft.client.multiplayer.MultiPlayerGameMode "Click|handle|Container" 12
-          jp net.minecraft.sounds.SoundEvents "GLASS" 12
-          jp net.minecraft.client.renderer.GameRenderer "Camera|camera|mainCamera|getMain|Fov|fov" 14
-          jp net.minecraft.client.Camera "position|getPosition|xRot|yRot|rotation|getXRot|getYRot|entity|forward|getLookVector|get" 20
-          jp net.minecraft.client.Options "hideGui|hudHidden|HideGui|hide" 8
-          jp net.minecraft.client.MouseHandler "public .*(x|y|Pos|Position)" 10
-          jp com.mojang.blaze3d.platform.Window "ScaledWidth|ScaledHeight|handle|Width|Height" 12
-          jp com.mojang.blaze3d.vertex.PoseStack "mulPose|rotate|translate|scale" 10
-          jp net.minecraft.client.gui.components.Button "builder|Builder" 6
+          RP=$(find ~/.gradle -name '*renderpearl*' -name '*.jar' ! -name '*sources*' | head -3 | tr '\n' ':')
+          CP="$J:$RP"
+          echo "RP=$RP"
+          echo "#### texture classes"; unzip -l "$J" | awk '{print $4}' | grep -E "^net/minecraft/client/renderer/texture/[A-Za-z]*\.class$" | sed 's|.*/||' | tr '\n' ' '; echo
+          echo "#### renderpearl textures"; for r in $(echo $RP | tr ':' ' '); do unzip -l "$r" | awk '{print $4}' | grep -E "textures/[A-Za-z]*\.class$" | sed 's|.*/||' | tr '\n' ' '; done; echo
+          jp() { echo "#### $1 [$2]"; javap -cp "$CP" -public "$1" 2>&1 | grep -E "$2" | cut -c1-230 | head -${3:-25}; }
+          jp net.minecraft.client.renderer.texture.TextureManager "register|release|getTexture" 8
+          jp net.minecraft.client.renderer.texture.AbstractTexture "public" 14
+          jp net.minecraft.client.renderer.texture.SimpleTexture "public" 6
+          jp com.mojang.blaze3d.platform.NativeImage "setPixel|getPixel|NativeImage\(|upload|Format|writeToFile|close" 12
+          jp net.minecraft.client.gui.components.EditBox "ilter|Predicate|setResponder" 6
+          jp net.minecraft.client.particle.Particle "Light|light|render|extract|public" 20
+          jp net.minecraft.client.Screenshot "public static" 6
+          jp net.minecraft.world.level.block.sounds.BlockSoundCollection "public" 10
+          jp net.minecraft.sounds.SoundEvents "GLASS|AMETHYST_BLOCK|ITEM_BREAK|SHIELD_BREAK|ANVIL_LAND|TOTEM" 10
         shell: bash
       - uses: actions/upload-artifact@v4
         with:

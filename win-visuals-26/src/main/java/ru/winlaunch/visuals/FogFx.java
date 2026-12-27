@@ -21,7 +21,7 @@ public final class FogFx {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.gameRenderer == null) return false;
         // Water, lava and powder snow keep their own fog.
-        return mc.gameRenderer.mainCamera().getFluidInCamera() == FogType.NONE;
+        return mc.gameRenderer.mainCamera().getFogType() == FogType.NONE;
     }
 
     public static float end() {
