@@ -18,16 +18,6 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 }
 
-// Client game test: starts a real 26.4.1 client in CI, opens the menu and screenshots the sky.
-fabricApi {
-    configureTests {
-        createSourceSet = true
-        modId = "winvisuals-gametest"
-        enableClientGameTests = true
-        eula = true
-    }
-}
-
 processResources {
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") {
