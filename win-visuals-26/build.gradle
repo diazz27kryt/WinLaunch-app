@@ -18,6 +18,15 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 }
 
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "winvisuals-gametest"
+        enableClientGameTests = true
+        eula = true
+    }
+}
+
 processResources {
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") {

@@ -24,7 +24,7 @@ jobs:
           gradle-version: current
       - name: Build mod
         working-directory: win-visuals-26
-        run: gradle build --no-daemon --continue -x test 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
+        run: gradle build --no-daemon 2>&1 | tee build.log; test ${PIPESTATUS[0]} -eq 0
         shell: bash
       - name: Error summary
         if: failure()
@@ -33,26 +33,27 @@ jobs:
           grep -cE "error:" build.log || true
           grep -E "error:" build.log | sed 's/.*src\/main\/java\///' | head -150
         shell: bash
-      - name: Minecraft API probe
-        if: always()
+      - name: Install software OpenGL
         run: |
-          set +e +o pipefail
-          J=$(find ~/.gradle -name 'minecraft-merged-deobf-26.4.1.jar' | head -1)
-          RP=$(find ~/.gradle -name '*renderpearl*' -name '*.jar' ! -name '*sources*' | head -3 | tr '\n' ':')
-          CP="$J:$RP"
-          echo "RP=$RP"
-          echo "#### texture classes"; unzip -l "$J" | awk '{print $4}' | grep -E "^net/minecraft/client/renderer/texture/[A-Za-z]*\.class$" | sed 's|.*/||' | tr '\n' ' '; echo
-          echo "#### renderpearl textures"; for r in $(echo $RP | tr ':' ' '); do unzip -l "$r" | awk '{print $4}' | grep -E "textures/[A-Za-z]*\.class$" | sed 's|.*/||' | tr '\n' ' '; done; echo
-          jp() { echo "#### $1 [$2]"; javap -cp "$CP" -public "$1" 2>&1 | grep -E "$2" | cut -c1-230 | head -${3:-25}; }
-          jp net.minecraft.client.renderer.texture.TextureManager "register|release|getTexture" 8
-          jp net.minecraft.client.renderer.texture.AbstractTexture "public" 14
-          jp net.minecraft.client.renderer.texture.SimpleTexture "public" 6
-          jp com.mojang.blaze3d.platform.NativeImage "setPixel|getPixel|NativeImage\(|upload|Format|writeToFile|close" 12
-          jp net.minecraft.client.gui.components.EditBox "ilter|Predicate|setResponder" 6
-          jp net.minecraft.client.particle.Particle "Light|light|render|extract|public" 20
-          jp net.minecraft.client.Screenshot "public static" 6
-          jp net.minecraft.world.level.block.sounds.BlockSoundCollection "public" 10
-          jp net.minecraft.sounds.SoundEvents "GLASS|AMETHYST_BLOCK|ITEM_BREAK|SHIELD_BREAK|ANVIL_LAND|TOTEM" 10
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 libopenal1
+      - name: Run client smoke test (real 26.4.1 client, mixins applied)
+        working-directory: win-visuals-26
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
+          MESA_GL_VERSION_OVERRIDE: '4.5'
+          MESA_GLSL_VERSION_OVERRIDE: '450'
+          LP_NUM_THREADS: '3'
+          JAVA_TOOL_OPTIONS: '-Xmx3g -Xms1g'
+        run: |
+          xvfb-run -a -s "-screen 0 960x540x24" gradle runClientGametest --no-daemon --stacktrace 2>&1 | tee smoke.log; test ${PIPESTATUS[0]} -eq 0
+        shell: bash
+      - name: Smoke summary
+        if: always()
+        working-directory: win-visuals-26
+        run: |
+          grep -E "WVSMOKE|Mixin apply|MixinApplyError|InvalidInjection|InjectionError|Exception|FAILED|crash" smoke.log | cut -c1-260 | head -60
         shell: bash
       - uses: actions/upload-artifact@v4
         with:
