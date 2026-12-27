@@ -74,7 +74,6 @@ public class WinVisuals implements ClientModInitializer {
             "key.winvisuals.waypoint_list", InputConstants.Type.KEYBOARD, Keys.H, category));
         SpearSwap.init(KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key.winvisuals.spearswap", InputConstants.Type.KEYBOARD, Keys.B, category)));
-        TitleWallpaper.init();
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
         Friends.registerCommands();
 

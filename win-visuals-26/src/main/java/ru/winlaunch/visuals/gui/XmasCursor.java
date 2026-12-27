@@ -98,13 +98,13 @@ public final class XmasCursor {
     private static double guiX(int fallback) {
         Minecraft mc = Minecraft.getInstance();
         int sw = mc.getWindow().getScreenWidth();
-        return sw > 0 ? mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / sw : fallback;
+        return sw > 0 ? mc.mouseHandler.getScaledXPos(mc.getWindow()) : fallback;
     }
 
     private static double guiY(int fallback) {
         Minecraft mc = Minecraft.getInstance();
         int sh = mc.getWindow().getScreenHeight();
-        return sh > 0 ? mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / sh : fallback;
+        return sh > 0 ? mc.mouseHandler.getScaledYPos(mc.getWindow()) : fallback;
     }
 
     // ---------------------------------------------------------------- colours of a style
@@ -145,7 +145,7 @@ public final class XmasCursor {
         lastNanos = n;
         double mx = guiX(mouseX), my = guiY(mouseY);
         Look look = look(s);
-        boolean pressed = Minecraft.getInstance().mouseHandler.isLeftPressed();
+        boolean pressed = false;
         float sz = s.cursorSize * (pressed ? 0.86f : 1f);
         float t = (n / 1_000_000L % 100000L) / 1000f;
 

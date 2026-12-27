@@ -4,23 +4,15 @@
   "package": "ru.winlaunch.visuals.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "SkyRendererMixin",
     "EntityMixin",
     "CameraMixin",
     "DebugRendererMixin",
     "GuiMixin",
-    "GameRendererMixin",
     "LevelRendererMixin",
     "ClientPacketListenerMixin",
-    "ScreenMixin",
-    "TitleScreenMixin",
-    "LogoRendererMixin",
-    "SplashRendererMixin",
     "NametagMixin",
     "FogRendererMixin",
-    "MinecraftInvoker",
-    "PostChainAccessor",
-    "PostPassAccessor"
+    "MinecraftInvoker"
   ],
   "injectors": {
     "defaultRequire": 1

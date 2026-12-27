@@ -34,7 +34,7 @@ public final class QuickCommands {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.player.connection == null) return;
         for (String cmd : e.commands()) mc.player.connection.sendCommand(cmd);
-        mc.player.displayClientMessage(Component.literal(I18n.get("winvisuals.gui.qc.done") + ": "
-            + I18n.get("winvisuals.gui.opt.qc_" + e.id())), true);
+        mc.player.sendOverlayMessage(Component.literal(I18n.get("winvisuals.gui.qc.done") + ": "
+            + I18n.get("winvisuals.gui.opt.qc_" + e.id())));
     }
 }
