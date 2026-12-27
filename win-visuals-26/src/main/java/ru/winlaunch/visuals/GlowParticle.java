@@ -141,11 +141,6 @@ public final class GlowParticle extends SingleQuadParticle {
     }
 
     @Override
-    protected int getLightColor(float partialTick) {
-        return FULL_BRIGHT;
-    }
-
-    @Override
     protected Layer getLayer() {
         return Layer.TRANSLUCENT;
     }

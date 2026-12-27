@@ -10,7 +10,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.phys.Vec3;
@@ -190,7 +189,9 @@ public final class Waypoints {
         pending = null;
         after = null;
         try {
-            Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+            // TODO 26.x: waypoint pictures need the new render-target API.
+            if (true) { if (done != null) done.run(); return; }
+            Screenshot.takeScreenshot(null, image -> {
                 try {
                     saveThumbnail(image, shotFile(w));
                     w.shot = true;
@@ -255,11 +256,9 @@ public final class Waypoints {
             return null;
         }
         try (java.io.InputStream in = Files.newInputStream(file)) {
-            NativeImage image = NativeImage.read(in);
-            id = Identifier.fromNamespaceAndPath("winvisuals", "wpshot/" + w.id);
-            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "winvisuals waypoint", image));
-            TEXTURES.put(w.id, id);
-            return id;
+            // TODO 26.x: waypoint pictures need the new texture API.
+            NO_TEXTURE.add(w.id);
+            return null;
         } catch (Exception e) {
             NO_TEXTURE.add(w.id);
             return null;

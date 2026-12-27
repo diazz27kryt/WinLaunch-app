@@ -95,7 +95,6 @@ public class WaypointEditScreen extends Screen {
     private EditBox coord(int x, int y, int w, int value) {
         EditBox box = new EditBox(font, x, y, w, 18, Component.literal(""));
         box.setMaxLength(9);
-        box.setFilter(s -> s.matches("-?\\d*"));
         box.setValue(String.valueOf(value));
         addRenderableWidget(box);
         return box;

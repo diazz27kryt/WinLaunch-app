@@ -6,7 +6,6 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.resources.Identifier;
 import ru.winlaunch.visuals.VisualsConfig;
@@ -453,33 +452,7 @@ final class Popups {
         }
 
         private static void ensureWheel() {
-            if (wheelReady) return;
-            try {
-                final int n = 192;
-                DynamicTexture tex = new DynamicTexture(() -> "winvisuals_color_wheel", n, n, false);
-                NativeImage img = tex.getPixels();
-                float c = (n - 1) / 2f;
-                for (int y = 0; y < n; y++) {
-                    for (int x = 0; x < n; x++) {
-                        float dx = x - c, dy = y - c;
-                        float d = (float) Math.sqrt(dx * dx + dy * dy) / c;
-                        if (d > 1f) {
-                            img.setPixel(x, y, 0);
-                            continue;
-                        }
-                        float h = (float) (Math.atan2(dy, dx) / (Math.PI * 2));
-                        if (h < 0) h += 1f;
-                        int rgb = Color.HSBtoRGB(h, Math.min(1f, d), 1f) & 0xFFFFFF;
-                        int a = d > 0.985f ? Math.max(0, (int) ((1f - d) / 0.015f * 255)) : 255;
-                        img.setPixel(x, y, (a << 24) | rgb);
-                    }
-                }
-                tex.upload();
-                Minecraft.getInstance().getTextureManager().register(WHEEL_ID, tex);
-                wheelReady = true;
-            } catch (RuntimeException e) {
-                ru.winlaunch.visuals.WinVisuals.LOGGER.warn("Could not create the colour wheel", e);
-            }
+            // 26.x: DynamicTexture is gone, the wheel is drawn with coloured cells instead.
         }
 
         private int rgb() {
@@ -547,8 +520,20 @@ final class Popups {
             int wx = x + 10, wy = y + 24;
             int gray = Math.round(val * 255);
             int tint = 0xFF000000 | (gray << 16) | (gray << 8) | gray;
-            if (wheelReady) {
-                g.blit(GuiPipeline.TEXTURED, WHEEL_ID, wx, wy, 0f, 0f, WHEEL, WHEEL, 192, 192, 192, 192, Kit.a(tint, vis));
+            {
+                final int cell = 2;
+                float cc = (WHEEL - 1) / 2f;
+                for (int py = 0; py < WHEEL; py += cell) {
+                    for (int px = 0; px < WHEEL; px += cell) {
+                        float ddx = px + cell / 2f - cc, ddy = py + cell / 2f - cc;
+                        float d = (float) Math.sqrt(ddx * ddx + ddy * ddy) / cc;
+                        if (d > 1f) continue;
+                        float hh = (float) (Math.atan2(ddy, ddx) / (Math.PI * 2));
+                        if (hh < 0) hh += 1f;
+                        int col = Color.HSBtoRGB(hh, Math.min(1f, d), Math.max(0.02f, val)) & 0xFFFFFF;
+                        g.fill(wx + px, wy + py, wx + px + cell, wy + py + cell, Kit.a(0xFF000000 | col, vis));
+                    }
+                }
             }
             k.ring(g, wx + WHEEL / 2, wy + WHEEL / 2, WHEEL / 2 + 1, Kit.a(0x55FFFFFF, vis));
             double ang = hue * Math.PI * 2;
