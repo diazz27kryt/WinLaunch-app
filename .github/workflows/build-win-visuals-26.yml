@@ -45,9 +45,11 @@ jobs:
           MESA_GL_VERSION_OVERRIDE: '4.5'
           MESA_GLSL_VERSION_OVERRIDE: '450'
           LP_NUM_THREADS: '3'
+          SDL_VIDEO_FORCE_EGL: '1'
+          SDL_VIDEODRIVER: x11
           JAVA_TOOL_OPTIONS: '-Xmx3g -Xms1g'
         run: |
-          timeout 600 xvfb-run -a -s "-screen 0 960x540x24" gradle runClientGametest --no-daemon --stacktrace 2>&1 | tee smoke.log; test ${PIPESTATUS[0]} -eq 0
+          timeout 600 xvfb-run -a -s "-screen 0 960x540x24 +extension GLX +render -noreset" gradle runClientGametest --no-daemon --stacktrace 2>&1 | tee smoke.log; test ${PIPESTATUS[0]} -eq 0
         shell: bash
       - name: Smoke summary
         if: always()
