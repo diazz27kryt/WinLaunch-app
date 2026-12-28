@@ -64,7 +64,7 @@ public final class TargetEsp {
             case SPIRAL -> { EspShapes.begin(); EspShapes.spiral(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.4); }
             case WEB -> { EspShapes.begin(); EspShapes.web(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.15); }
             case CIRCLE -> { EspShapes.begin(); EspShapes.circle(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.3); }
-            case HELIX -> helix(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.45);
+            case HELIX -> { EspShapes.begin(); EspShapes.helix(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.45); }
             case LIGHTNING -> lightning(box, c, t, rgb, cfg.espAlpha, cfg.espThickness);
             case RUNE -> rune(c, box.minY + 0.03, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.7);
             case CRYSTALS -> crystals(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.5);

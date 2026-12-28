@@ -292,7 +292,9 @@ public final class RibbonTrails {
         }
     }
 
-    private static final float[][] GLOW3 = {{2.8f, 0.10f, 0f}, {1.7f, 0.22f, 0.1f}, {0.75f, 0.92f, 0.65f}};
+    /** Seven stacked layers: wide and faint outside, thin and white-hot in the middle, so the edge fades like a bloom. */
+    private static final float[][] GLOW3 = {{3.4f, 0.03f, 0f}, {2.7f, 0.045f, 0f}, {2.1f, 0.07f, 0.04f},
+        {1.55f, 0.11f, 0.10f}, {1.1f, 0.2f, 0.22f}, {0.72f, 0.5f, 0.5f}, {0.4f, 0.95f, 0.88f}};
     private static final float[][] GLOW2 = {{2.2f, 0.16f, 0f}, {0.9f, 0.9f, 0.45f}};
 
     // ------------------------------------------------------------------ modes
