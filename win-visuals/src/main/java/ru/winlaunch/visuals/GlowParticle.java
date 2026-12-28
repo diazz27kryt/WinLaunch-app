@@ -15,7 +15,7 @@ import net.minecraft.resources.Identifier;
 public final class GlowParticle extends SingleQuadParticle {
     public enum Shape {
         STAR("star"), SPARKLE("sparkle"), GLOW("glow"), RING("ring"),
-        HEART("heart"), CRYSTAL("crystal"), SNOWFLAKE("snowflake"), BOLT("bolt"), FLAME("flame"), SMOKE("smoke"), CROSS("cross");
+        HEART("heart"), CRYSTAL("crystal"), SNOWFLAKE("snowflake"), BOLT("bolt"), FLAME("flame"), SMOKE("smoke"), CROSS("cross"), CUBE("cube");
 
         private final Identifier id;
 
@@ -54,8 +54,8 @@ public final class GlowParticle extends SingleQuadParticle {
         this.quadSize = size;
         this.phase = level.random.nextFloat() * 6.2832f;
         boolean spins = shape == Shape.STAR || shape == Shape.SPARKLE || shape == Shape.CROSS
-            || shape == Shape.CRYSTAL || shape == Shape.SNOWFLAKE;
-        this.spin = spins ? (level.random.nextFloat() - 0.5f) * (shape == Shape.SPARKLE || shape == Shape.STAR ? 0.25f : 0.12f) : 0f;
+            || shape == Shape.CRYSTAL || shape == Shape.SNOWFLAKE || shape == Shape.CUBE;
+        this.spin = spins ? (level.random.nextFloat() - 0.5f) * (shape == Shape.SPARKLE || shape == Shape.STAR ? 0.25f : shape == Shape.CUBE ? 0.35f : 0.12f) : 0f;
         // Bolts keep a random fixed angle so a burst of them looks like scattered sparks.
         this.roll = spins ? phase : (shape == Shape.BOLT ? phase : 0f);
         this.oRoll = this.roll;
@@ -123,6 +123,8 @@ public final class GlowParticle extends SingleQuadParticle {
                 return baseSize * (0.6f + 0.9f * k);
             case FLAME:
                 return baseSize * (1f - 0.7f * k);
+            case CUBE:
+                return baseSize * Math.min(1f, (age + partialTick) / 2f) * (1f - 0.45f * k * k);
             case HEART: {
                 float pop = Math.min(1f, (age + partialTick) / 4f);
                 return baseSize * pop * (1f + 0.08f * (float) Math.sin((age + partialTick) * 0.5f + phase)) * (1f - 0.35f * k);

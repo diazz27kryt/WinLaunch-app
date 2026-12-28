@@ -25,6 +25,8 @@ public final class HitEffects {
     private static final int VIOLET = 0xA05CFF;
     private static final int PINK = 0xFF6CC8;
     private static final int CYAN = 0x6FE8FF;
+    private static final int RED = 0xFF2A1A;
+    private static final int MAGENTA = 0xD62BFF;
 
     /** Per-hit working state. */
     private static final class Ctx {
@@ -108,6 +110,9 @@ public final class HitEffects {
             case MAGIC -> magic(c);
             case CRIT -> crit(c);
             case RAINBOW -> rainbow(c);
+            case CUBES -> cubes(c);
+            case AURA -> aura(c);
+            case BLOOD -> blood(c);
         }
     }
 
@@ -271,5 +276,57 @@ public final class HitEffects {
             GlowParticle.spawn(c.level, Shape.RING, c.cx, c.cy + k * 0.02, c.cz, 0, 0, 0, c.col(Palette.hue(k / 3f + (c.t % 40) / 40f), k * 0.3f),
                 (0.8f + k * 0.25f) * (0.6f + 0.4f * c.cfg.hitSize), Math.round((10 + k * 2) * c.cfg.hitDuration), 0.9f);
         }
+    }
+
+    /** A burst of red cubes that tumble outwards and fall, with a white flash in the middle. */
+    private static void cubes(Ctx c) {
+        c.p(Shape.GLOW, c.cx, c.cy, c.cz, 0, 0, 0, c.col(WHITE, 0f), 0.65f, 4, 0.9f, 0f, 0.88f);
+        int n = Math.max(8, c.n(20));
+        for (int i = 0; i < n; i++) {
+            double[] d = Fx.sphere(c.r);
+            double v = 0.10 + c.r.nextDouble() * 0.16;
+            float size = 0.06f + c.r.nextFloat() * 0.07f;
+            int rgb = c.col(Palette.lerp(RED, 0xFF6A3A, c.r.nextFloat() * 0.5f), (float) i / n);
+            c.p(Shape.CUBE, c.cx, c.cy, c.cz, d[0] * v, d[1] * v * 0.8 + 0.05, d[2] * v, rgb, size, 16 + c.r.nextInt(10), 1f, 0.045f, 0.92f);
+        }
+    }
+
+    /** A soft magenta cloud that swirls round the target, with fine sparkles inside it. */
+    private static void aura(Ctx c) {
+        int puffs = Math.max(6, c.n(9));
+        for (int i = 0; i < puffs; i++) {
+            double a = Math.PI * 2.0 * i / puffs + c.r.nextDouble() * 0.4;
+            double rad = c.w * (0.45 + c.r.nextDouble() * 0.25);
+            double y = c.cy - c.h * 0.35 + c.r.nextDouble() * c.h * 0.8;
+            c.p(Shape.GLOW, c.cx + Math.cos(a) * rad, y, c.cz + Math.sin(a) * rad,
+                -Math.sin(a) * 0.05, 0.012, Math.cos(a) * 0.05,
+                c.col(Palette.lerp(MAGENTA, 0xFF7AE8, c.r.nextFloat() * 0.6f), (float) i / puffs), 0.46f + c.r.nextFloat() * 0.22f, 15 + c.r.nextInt(7), 0.42f, 0f, 0.93f);
+        }
+        int sp = Math.max(4, c.n(10));
+        for (int i = 0; i < sp; i++) {
+            double a = c.r.nextDouble() * Math.PI * 2.0;
+            double rad = c.w * (0.4 + c.r.nextDouble() * 0.5);
+            c.p(Shape.SPARKLE, c.cx + Math.cos(a) * rad, c.cy - c.h * 0.3 + c.r.nextDouble() * c.h * 0.7, c.cz + Math.sin(a) * rad,
+                -Math.sin(a) * 0.035, 0.02, Math.cos(a) * 0.035, c.col(0xFFD6FA, 0.2f), 0.07f + c.r.nextFloat() * 0.05f, 14 + c.r.nextInt(8));
+        }
+        GlowParticle.spawn(c.level, Shape.RING, c.cx, c.cy - c.h * 0.45, c.cz, 0, 0, 0, c.col(MAGENTA, 0.3f),
+            1.1f * (0.6f + 0.4f * c.cfg.hitSize), Math.round(12 * c.cfg.hitDuration), 0.8f);
+    }
+
+    /** Red droplets and cubes flying out of the hit with two thin rings round it. */
+    private static void blood(Ctx c) {
+        c.p(Shape.GLOW, c.cx, c.cy, c.cz, 0, 0, 0, c.col(RED, 0f), 0.7f, 5, 0.85f, 0f, 0.88f);
+        int n = Math.max(10, c.n(26));
+        for (int i = 0; i < n; i++) {
+            double[] d = Fx.sphere(c.r);
+            double v = 0.08 + c.r.nextDouble() * 0.2;
+            boolean cube = i % 3 == 0;
+            c.p(cube ? Shape.CUBE : Shape.GLOW, c.cx, c.cy, c.cz, d[0] * v, d[1] * v * 0.7 + 0.03, d[2] * v,
+                c.col(Palette.lerp(0xB01010, 0xFF3A2A, c.r.nextFloat()), (float) i / n), cube ? 0.045f + c.r.nextFloat() * 0.04f : 0.07f + c.r.nextFloat() * 0.06f,
+                14 + c.r.nextInt(10), 0.95f, 0.04f, 0.9f);
+        }
+        float k = 0.6f + 0.4f * c.cfg.hitSize;
+        GlowParticle.spawn(c.level, Shape.RING, c.cx, c.cy - c.h * 0.2, c.cz, 0, 0, 0, c.col(0xFF5A3A, 0f), 1.0f * k, Math.round(10 * c.cfg.hitDuration), 0.9f);
+        GlowParticle.spawn(c.level, Shape.RING, c.cx, c.cy - c.h * 0.2 + 0.03, c.cz, 0, 0, 0, c.col(0xFFB09A, 0.2f), 1.7f * k, Math.round(14 * c.cfg.hitDuration), 0.6f);
     }
 }

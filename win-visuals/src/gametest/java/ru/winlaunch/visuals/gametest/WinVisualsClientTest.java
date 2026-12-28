@@ -467,6 +467,21 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             shot(context, "wv_esp_" + style.name().toLowerCase());
         }
 
+        cfg.hitEffects = true;
+        for (VisualsConfig.HitStyle only : new VisualsConfig.HitStyle[] {VisualsConfig.HitStyle.CUBES, VisualsConfig.HitStyle.AURA, VisualsConfig.HitStyle.BLOOD, VisualsConfig.HitStyle.STARS, VisualsConfig.HitStyle.RINGS}) {
+            for (VisualsConfig.HitStyle st : VisualsConfig.HitStyle.values()) cfg.hitStyles.put(st.name(), st == only);
+            context.runOnClient(client -> {
+                for (net.minecraft.world.entity.Entity e : client.level.entitiesForRendering()) {
+                    if (e.getType() == net.minecraft.world.entity.EntityType.COW) {
+                        ru.winlaunch.visuals.HitEffects.hit(client.level, e, false);
+                        break;
+                    }
+                }
+            });
+            context.waitTicks(3);
+            shot(context, "wv_hitone_" + only.name().toLowerCase());
+            context.waitTicks(25);
+        }
         for (VisualsConfig.HitStyle style : VisualsConfig.HitStyle.values()) cfg.hitStyles.put(style.name(), true);
         cfg.hitEffects = true;
         long spawned = ru.winlaunch.visuals.PerfGovernor.spawnedTotal();

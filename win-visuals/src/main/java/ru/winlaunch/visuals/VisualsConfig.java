@@ -28,7 +28,7 @@ public class VisualsConfig {
     /** Sprite used for the decorative particles of the generic effects. */
     public enum DecorShape { MIXED, STAR, HEART, SPARKLE, CROSS, CRYSTAL, SNOWFLAKE, FLAME }
 
-    public enum HitStyle { FLASH, RINGS, STARS, SHAPES, ELECTRIC, FIRE, MAGIC, CRIT, RAINBOW }
+    public enum HitStyle { FLASH, RINGS, STARS, SHAPES, ELECTRIC, FIRE, MAGIC, CRIT, RAINBOW, CUBES, AURA, BLOOD }
 
     public enum TrailType { RAINBOW, FIRE, ELECTRIC, MAGIC, STAR, GRADIENT, PARTICLE, HEART, SMOKE, CRYSTAL, RIBBON, DOUBLE_SPIRAL, TAIL, DASH }
 
