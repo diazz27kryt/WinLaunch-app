@@ -468,6 +468,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         }
 
         cfg.hitEffects = true;
+        cfg.targetEsp = false;
         for (VisualsConfig.HitStyle only : new VisualsConfig.HitStyle[] {VisualsConfig.HitStyle.CUBES, VisualsConfig.HitStyle.AURA, VisualsConfig.HitStyle.BLOOD, VisualsConfig.HitStyle.STARS, VisualsConfig.HitStyle.RINGS}) {
             for (VisualsConfig.HitStyle st : VisualsConfig.HitStyle.values()) cfg.hitStyles.put(st.name(), st == only);
             context.runOnClient(client -> {
@@ -478,10 +479,11 @@ public class WinVisualsClientTest implements FabricClientGameTest {
                     }
                 }
             });
-            context.waitTicks(3);
+            context.waitTicks(7);
             shot(context, "wv_hitone_" + only.name().toLowerCase());
             context.waitTicks(25);
         }
+        cfg.targetEsp = true;
         for (VisualsConfig.HitStyle style : VisualsConfig.HitStyle.values()) cfg.hitStyles.put(style.name(), true);
         cfg.hitEffects = true;
         long spawned = ru.winlaunch.visuals.PerfGovernor.spawnedTotal();
