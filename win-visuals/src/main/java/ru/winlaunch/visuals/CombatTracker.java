@@ -80,7 +80,7 @@ public final class CombatTracker {
                 it.remove();
                 Huds.countKill();
                 ru.winlaunch.visuals.christmas.XmasFx.kill(level, e);
-                if (cfg.killEffects && (!cfg.killOnlyPlayers || e instanceof Player) && !(cfg.friendsQuiet && Friends.is(e))) {
+                if (cfg.killEffects && (!cfg.killOnlyPlayers || e instanceof Player)) {
                     KillEffects.start(level, e);
                 }
             } else if (e.isRemoved() || now > w.until) {
