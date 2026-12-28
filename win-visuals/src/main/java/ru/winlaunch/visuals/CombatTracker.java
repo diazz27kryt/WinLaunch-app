@@ -115,26 +115,39 @@ public final class CombatTracker {
         shownHealth = shownHealth < 0f ? hp : shownHealth + (hp - shownHealth) * 0.15f;
         float ratio = Math.max(0f, Math.min(1f, shownHealth / max));
 
-        int w = 130;
-        int h = 34;
+        int w = 150;
+        int h = 30;
         int x = gui.guiWidth() / 2 + 24;
         int y = gui.guiHeight() / 2 + 24;
         int accent = 0xFF000000 | Palette.rgb(mc.level.getGameTime(), 0f);
-        int bar = ratio > 0.6f ? 0xFF55E08A : ratio > 0.3f ? 0xFFF2C94C : 0xFFEB5757;
+        // The bar is white like in the reference and only turns warm when the target is nearly dead.
+        int bar = ratio > 0.3f ? 0xFFFFFFFF : 0xFFFF7A6B;
 
         String name = e.getName().getString();
         if (mc.font.width(name) > 70) {
             name = mc.font.plainSubstrByWidth(name, 66) + "..";
         }
-        String hpText = String.format("%.1f / %.0f", hp, max);
+        String hpText = String.format("%.1f", hp);
 
         Huds.begin(gui, "target", x, y, w, h);
-        gui.fill(x, y, x + w, y + h, Huds.fade(0xB20B0E18));
-        gui.fill(x, y, x + 2, y + h, Huds.fade(accent));
-        gui.drawString(mc.font, name, x + 8, y + 6, Huds.fade(0xFFE8ECF6), false);
-        gui.drawString(mc.font, hpText, x + w - 8 - mc.font.width(hpText), y + 6, Huds.fade(0xFFB4B8C6), false);
-        gui.fill(x + 8, y + 21, x + w - 8, y + 26, Huds.fade(0xFF23262F));
-        gui.fill(x + 8, y + 21, x + 8 + (int) ((w - 16) * ratio), y + 26, Huds.fade(bar));
+        // dark capsule with rounded corners
+        gui.fill(x + 2, y, x + w - 2, y + h, Huds.fade(0xC20B0D14));
+        gui.fill(x + 1, y + 1, x + w - 1, y + h - 1, Huds.fade(0xC20B0D14));
+        gui.fill(x, y + 2, x + w, y + h - 2, Huds.fade(0xC20B0D14));
+        // face: the real skin of a player, a coloured tile with the first letter for everything else
+        int fx = x + 5, fy = y + 5, fs = 20;
+        if (e instanceof net.minecraft.client.player.AbstractClientPlayer ap) {
+            net.minecraft.client.gui.components.PlayerFaceRenderer.draw(gui, ap.getSkin(), fx, fy, fs);
+        } else {
+            gui.fill(fx, fy, fx + fs, fy + fs, Huds.fade((accent & 0xFFFFFF) | 0x66000000));
+            String letter = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase();
+            gui.drawString(mc.font, letter, fx + (fs - mc.font.width(letter)) / 2, fy + 6, Huds.fade(0xFFFFFFFF), false);
+        }
+        gui.drawString(mc.font, name, x + 30, y + 6, Huds.fade(0xFFE8ECF6), false);
+        gui.drawString(mc.font, hpText, x + w - 8 - mc.font.width(hpText), y + 6, Huds.fade(0xFFE8ECF6), false);
+        int bx0 = x + 30, bx1 = x + w - 8, by = y + 19;
+        gui.fill(bx0, by, bx1, by + 3, Huds.fade(0x40FFFFFF));
+        gui.fill(bx0, by, bx0 + Math.max(1, (int) ((bx1 - bx0) * ratio)), by + 3, Huds.fade(bar));
         Huds.end(gui);
     }
 }

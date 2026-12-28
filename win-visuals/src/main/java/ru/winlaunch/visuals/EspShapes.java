@@ -127,8 +127,8 @@ public final class EspShapes {
                 Z[i] = c.z + Math.sin(ang) * rr;
                 Y[i] = yHead - f * span * height * rise * 6.0 * Math.signum(Math.sin(time * 0.045 + s * 2.1) + 1e-6)
                     + Math.sin(ang * 2.0 + time * 0.1) * 0.02;
-                W[i] = (0.014 + 0.075 * Math.pow(1.0 - f, 0.65)) * thick;
-                A[i] = (float) Math.pow(1.0 - f, 1.1);
+                W[i] = (0.03 + 0.13 * Math.pow(1.0 - f, 0.55)) * thick;
+                A[i] = (float) Math.pow(1.0 - f, 0.75);
             }
             ribbon(n, rgb, SOFT, alpha);
         }

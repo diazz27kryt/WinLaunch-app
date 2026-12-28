@@ -348,7 +348,7 @@ public final class RibbonTrails {
         long tick = (long) time;
         for (int strand = 0; strand < 2; strand++) {
             final double phase = strand * Math.PI;
-            Width w = (i, u) -> 0.045 * size * Math.pow(Math.max(0.0, 1.0 - u), 0.7);
+            Width w = (i, u) -> 0.06 * size * Math.pow(Math.max(0.0, 1.0 - u), 0.7);
             Offset off = new Offset() {
                 double theta(int i) {
                     return page[i] * 0.62 + time * 0.25 + phase;
@@ -368,7 +368,7 @@ public final class RibbonTrails {
                     return Math.sin(theta(i)) * radius(u);
                 }
             };
-            strip(cfg, tick, strand == 0 ? VIOLET : CYAN, 0.4f, w, off, GLOW2, 1f, 1.1f);
+            strip(cfg, tick, strand == 0 ? VIOLET : CYAN, 0.4f, w, off, GLOW3, 1f, 1.1f);
         }
     }
 
@@ -386,10 +386,10 @@ public final class RibbonTrails {
     private static void dash(VisualsConfig cfg, double time, int id) {
         float size = cfg.trailSize;
         long tick = (long) time;
-        Width w = (i, u) -> 0.06 * size * Math.pow(Math.max(0.0, 1.0 - u), 0.9);
-        strip(cfg, tick, DASH_BLUE, 0.3f, w, null, GLOW2, 0.95f, 1.0f);
+        Width w = (i, u) -> 0.075 * size * Math.pow(Math.max(0.0, 1.0 - u), 0.9);
+        strip(cfg, tick, DASH_BLUE, 0.3f, w, null, GLOW3, 0.9f, 1.0f);
         int life = lifeTicks(cfg);
-        for (int i = 1; i < count - 1; i += 3) {
+        for (int i = 1; i < count - 1; i += 2) {
             float u = (float) Math.min(1.0, page[i] / life);
             float alpha = (float) Math.pow(Math.max(0f, 1f - u), 1.2 * cfg.trailFade);
             if (alpha < 0.05f) continue;
@@ -401,7 +401,7 @@ public final class RibbonTrails {
             double side = ((h >> 8) & 1) == 0 ? 1 : -1;
             double dist = (0.12 + ((h >> 9) & 7) * 0.025) * size;
             double lift = (((h >> 12) & 7) - 3.5) * 0.045 * size;
-            double s = 0.11 * size;
+            double s = 0.17 * size;
             int rgb = Palette.pick(cfg.trailColorSource, cfg.trailColor, DASH_BLUE, tick, u * 0.3f);
             rgb = Palette.lerp(rgb, 0xFFFFFF, 0.45f);
             int col = argb(alpha * 0.95f, rgb);
@@ -415,8 +415,9 @@ public final class RibbonTrails {
                 double ux1 = (rune[k + 2] - 0.5) * s, vy1 = (rune[k + 3] - 0.5) * s;
                 Vec3 a = v(cx + nx[i] * ux0 + sx[i] * vy0, cy + ny[i] * ux0 + sy[i] * vy0, cz + nz[i] * ux0 + sz[i] * vy0);
                 Vec3 b = v(cx + nx[i] * ux1 + sx[i] * vy1, cy + ny[i] * ux1 + sy[i] * vy1, cz + nz[i] * ux1 + sz[i] * vy1);
-                Gizmos.line(a, b, halo, 4.5f);
-                Gizmos.line(a, b, col, 1.6f);
+                Gizmos.line(a, b, argb(alpha * 0.12f, rgb), 11f);
+                Gizmos.line(a, b, halo, 6f);
+                Gizmos.line(a, b, col, 2.2f);
             }
         }
     }
