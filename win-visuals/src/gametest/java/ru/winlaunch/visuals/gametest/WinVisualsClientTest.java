@@ -924,6 +924,19 @@ public class WinVisualsClientTest implements FabricClientGameTest {
                 shot(context, "wv_pitbike_close");
                 world.getServer().runCommand("tp @p ~ ~ ~ 0 0");
             }
+            if (mode == VisualsConfig.KillMode.SHAHED) {
+                // The shot itself takes about 6 ticks, so these frames follow the whole sequence.
+                context.waitTicks(6);
+                shot(context, "wv_shahed_a_impact");
+                context.waitTicks(10);
+                shot(context, "wv_shahed_b_fireball");
+                context.waitTicks(24);
+                shot(context, "wv_shahed_c_fire");
+                context.waitTicks(40);
+                shot(context, "wv_shahed_d_smoke");
+                context.waitTicks(70);
+                shot(context, "wv_shahed_e_aftermath");
+            }
             if (mode == VisualsConfig.KillMode.UFO || mode == VisualsConfig.KillMode.DRAGON) {
                 context.waitTicks(4);
                 shot(context, "wv_killmode_" + mode.name().toLowerCase() + "_b");

@@ -6,5 +6,21 @@
         "stream": false
       }
     ]
+  },
+  "shahed_left": {
+    "sounds": [
+      {
+        "name": "winvisuals:shahed_left",
+        "stream": false
+      }
+    ]
+  },
+  "shahed_right": {
+    "sounds": [
+      {
+        "name": "winvisuals:shahed_right",
+        "stream": false
+      }
+    ]
   }
 }

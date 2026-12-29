@@ -15,7 +15,11 @@ import net.minecraft.resources.Identifier;
 public final class GlowParticle extends SingleQuadParticle {
     public enum Shape {
         STAR("star"), SPARKLE("sparkle"), GLOW("glow"), RING("ring"),
-        HEART("heart"), CRYSTAL("crystal"), SNOWFLAKE("snowflake"), BOLT("bolt"), FLAME("flame"), SMOKE("smoke"), CROSS("cross"), CUBE("cube");
+        HEART("heart"), CRYSTAL("crystal"), SNOWFLAKE("snowflake"), BOLT("bolt"), FLAME("flame"), SMOKE("smoke"), CROSS("cross"), CUBE("cube"),
+        /** Puff of the explosion atlas; the real sprite is picked per particle (blast_rRcC). */
+        BLAST("blast_r1c0"),
+        /** Soft dark mark lying on the ground. */
+        SCORCH("glow");
 
         private final Identifier id;
 
@@ -54,8 +58,8 @@ public final class GlowParticle extends SingleQuadParticle {
         this.quadSize = size;
         this.phase = level.random.nextFloat() * 6.2832f;
         boolean spins = shape == Shape.STAR || shape == Shape.SPARKLE || shape == Shape.CROSS
-            || shape == Shape.CRYSTAL || shape == Shape.SNOWFLAKE || shape == Shape.CUBE;
-        this.spin = spins ? (level.random.nextFloat() - 0.5f) * (shape == Shape.SPARKLE || shape == Shape.STAR ? 0.25f : shape == Shape.CUBE ? 0.35f : 0.12f) : 0f;
+            || shape == Shape.CRYSTAL || shape == Shape.SNOWFLAKE || shape == Shape.CUBE || shape == Shape.BLAST;
+        this.spin = spins ? (level.random.nextFloat() - 0.5f) * (shape == Shape.SPARKLE || shape == Shape.STAR ? 0.25f : shape == Shape.CUBE ? 0.35f : shape == Shape.BLAST ? 0.03f : 0.12f) : 0f;
         // Bolts keep a random fixed angle so a burst of them looks like scattered sparks.
         this.roll = spins ? phase : (shape == Shape.BOLT ? phase : 0f);
         this.oRoll = this.roll;
@@ -77,6 +81,13 @@ public final class GlowParticle extends SingleQuadParticle {
     public static void spawn(ClientLevel level, Shape shape, double x, double y, double z,
                              double vx, double vy, double vz, int rgb, float size, int life, float alpha,
                              float gravity, float friction, float fade) {
+        spawn(level, shape, null, x, y, z, vx, vy, vz, rgb, size, life, alpha, gravity, friction, fade);
+    }
+
+    /** Same, with an explicit sprite name (file name in textures/particle) instead of the one of the shape. */
+    public static void spawn(ClientLevel level, Shape shape, String sprite, double x, double y, double z,
+                             double vx, double vy, double vz, int rgb, float size, int life, float alpha,
+                             float gravity, float friction, float fade) {
         Minecraft mc = Minecraft.getInstance();
         VisualsConfig cfg = VisualsConfig.get();
         // Nothing is created for places too far away to be worth drawing.
@@ -86,8 +97,9 @@ public final class GlowParticle extends SingleQuadParticle {
         if (shape == Shape.RING ? PerfGovernor.particles() >= cfg.maxParticles : !PerfGovernor.allowParticle(level.random)) return;
         if (shape != Shape.RING) size *= cfg.particleSize;
         life = Math.max(2, Math.round(life * cfg.particleLifetime));
-        TextureAtlasSprite sprite = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES).getSprite(shape.id);
-        GlowParticle particle = new GlowParticle(level, shape, sprite, x, y, z, rgb, size, life, alpha, gravity, friction, fade);
+        Identifier spriteId = sprite == null ? shape.id : Identifier.fromNamespaceAndPath("winvisuals", sprite);
+        TextureAtlasSprite tex = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.PARTICLES).getSprite(spriteId);
+        GlowParticle particle = new GlowParticle(level, shape, tex, x, y, z, rgb, size, life, alpha, gravity, friction, fade);
         particle.xd = vx * cfg.particleSpeed;
         particle.yd = vy * cfg.particleSpeed;
         particle.zd = vz * cfg.particleSpeed;
@@ -123,6 +135,12 @@ public final class GlowParticle extends SingleQuadParticle {
                 return baseSize * (0.6f + 0.9f * k);
             case FLAME:
                 return baseSize * (1f - 0.7f * k);
+            case BLAST: {
+                float out = 1f - (1f - k) * (1f - k);
+                return baseSize * (0.3f + 0.7f * out);
+            }
+            case SCORCH:
+                return baseSize * Math.min(1f, (age + partialTick) / 6f);
             case CUBE:
                 return baseSize * Math.min(1f, (age + partialTick) / 2f) * (1f - 0.45f * k * k);
             case HEART: {
@@ -139,7 +157,7 @@ public final class GlowParticle extends SingleQuadParticle {
 
     @Override
     public FacingCameraMode getFacingCameraMode() {
-        return shape == Shape.RING ? FLAT : super.getFacingCameraMode();
+        return shape == Shape.RING || shape == Shape.SCORCH ? FLAT : super.getFacingCameraMode();
     }
 
     @Override
