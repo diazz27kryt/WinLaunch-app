@@ -703,6 +703,22 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.capeDesign = VisualsConfig.CapeDesign.COLOR;
         context.waitTicks(5);
         shot(context, "wv_cos4_cape_color");
+        // The cape over armour, seen straight from behind: armour must not paint over it.
+        world.getServer().runCommand("item replace entity @p armor.chest with minecraft:netherite_chestplate");
+        world.getServer().runCommand("item replace entity @p armor.legs with minecraft:netherite_leggings");
+        cfg.capeDesign = VisualsConfig.CapeDesign.WINVISUALS;
+        world.getServer().runCommand("tp @p ~ ~ ~ 0 12");
+        context.waitTicks(10);
+        context.runOnClient(client -> {
+            client.player.yBodyRot = client.player.getYRot();
+            client.player.yBodyRotO = client.player.getYRot();
+        });
+        context.waitTicks(3);
+        shot(context, "wv_cos4_cape_armor");
+        world.getServer().runCommand("item replace entity @p armor.chest with minecraft:air");
+        world.getServer().runCommand("item replace entity @p armor.legs with minecraft:air");
+        world.getServer().runCommand("tp @p ~ ~ ~ 20 12");
+        context.waitTicks(5);
         cfg.cosmeticCape = false;
 
         context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
