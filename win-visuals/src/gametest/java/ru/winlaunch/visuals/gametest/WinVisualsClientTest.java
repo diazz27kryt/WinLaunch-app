@@ -467,6 +467,23 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             shot(context, "wv_esp_" + style.name().toLowerCase());
         }
 
+        cfg.hitEffects = true;
+        cfg.targetEsp = false;
+        for (VisualsConfig.HitStyle only : new VisualsConfig.HitStyle[] {VisualsConfig.HitStyle.CUBES, VisualsConfig.HitStyle.AURA, VisualsConfig.HitStyle.BLOOD, VisualsConfig.HitStyle.STARS, VisualsConfig.HitStyle.RINGS}) {
+            for (VisualsConfig.HitStyle st : VisualsConfig.HitStyle.values()) cfg.hitStyles.put(st.name(), st == only);
+            context.runOnClient(client -> {
+                for (net.minecraft.world.entity.Entity e : client.level.entitiesForRendering()) {
+                    if (e.getType() == net.minecraft.world.entity.EntityType.COW) {
+                        ru.winlaunch.visuals.HitEffects.hit(client.level, e, false);
+                        break;
+                    }
+                }
+            });
+            context.waitTicks(7);
+            shot(context, "wv_hitone_" + only.name().toLowerCase());
+            context.waitTicks(25);
+        }
+        cfg.targetEsp = true;
         for (VisualsConfig.HitStyle style : VisualsConfig.HitStyle.values()) cfg.hitStyles.put(style.name(), true);
         cfg.hitEffects = true;
         long spawned = ru.winlaunch.visuals.PerfGovernor.spawnedTotal();
@@ -686,6 +703,22 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.capeDesign = VisualsConfig.CapeDesign.COLOR;
         context.waitTicks(5);
         shot(context, "wv_cos4_cape_color");
+        // The cape over armour, seen straight from behind: armour must not paint over it.
+        world.getServer().runCommand("item replace entity @p armor.chest with minecraft:netherite_chestplate");
+        world.getServer().runCommand("item replace entity @p armor.legs with minecraft:netherite_leggings");
+        cfg.capeDesign = VisualsConfig.CapeDesign.WINVISUALS;
+        world.getServer().runCommand("tp @p ~ ~ ~ 0 12");
+        context.waitTicks(10);
+        context.runOnClient(client -> {
+            client.player.yBodyRot = client.player.getYRot();
+            client.player.yBodyRotO = client.player.getYRot();
+        });
+        context.waitTicks(3);
+        shot(context, "wv_cos4_cape_armor");
+        world.getServer().runCommand("item replace entity @p armor.chest with minecraft:air");
+        world.getServer().runCommand("item replace entity @p armor.legs with minecraft:air");
+        world.getServer().runCommand("tp @p ~ ~ ~ 20 12");
+        context.waitTicks(5);
         cfg.cosmeticCape = false;
 
         context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
@@ -856,21 +889,12 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         }
         shot(context, "wv_motionblur");
         check("motion-blur-ran", ru.winlaunch.visuals.MotionBlur.applied() > 0);
-        cfg.friendsOn = true;
-        boolean friend = context.computeOnClient(client -> {
-            ru.winlaunch.visuals.Friends.add(client.player.getUUID(), "Me");
-            return ru.winlaunch.visuals.Friends.is(client.player);
-        });
-        check("friend-recognised", friend);
-        context.runOnClient(client -> ru.winlaunch.visuals.Friends.remove(client.player.getUUID()));
-        check("friend-removed", !context.computeOnClient(client -> ru.winlaunch.visuals.Friends.is(client.player)));
-        cfg.friendsOn = false;
         cfg.globalColor = "112233";
         cfg.globalColorOn = true;
         check("global-colour", ru.winlaunch.visuals.Palette.pick(VisualsConfig.ColorSource.NATURAL, "", 0xABCDEF, 0L, 0f) == 0x112233);
         cfg.globalColorOn = false;
         check("global-colour-off", ru.winlaunch.visuals.Palette.pick(VisualsConfig.ColorSource.NATURAL, "", 0xABCDEF, 0L, 0f) == 0xABCDEF);
-        check("friends-off-by-default", !fresh.friendsOn && !fresh.globalColorOn);
+        check("global-colour-off-by-default", !fresh.globalColorOn);
         check("fog-off-by-default", !fresh.fog);
         cfg.fog = true;
         cfg.fogColor = "B07CFF";
@@ -915,6 +939,19 @@ public class WinVisualsClientTest implements FabricClientGameTest {
                 world.getServer().runCommand("tp @p ~ ~ ~ 18 12");
                 shot(context, "wv_pitbike_close");
                 world.getServer().runCommand("tp @p ~ ~ ~ 0 0");
+            }
+            if (mode == VisualsConfig.KillMode.SHAHED) {
+                // The shot itself takes about 6 ticks, so these frames follow the whole sequence.
+                context.waitTicks(6);
+                shot(context, "wv_shahed_a_impact");
+                context.waitTicks(10);
+                shot(context, "wv_shahed_b_fireball");
+                context.waitTicks(24);
+                shot(context, "wv_shahed_c_fire");
+                context.waitTicks(40);
+                shot(context, "wv_shahed_d_smoke");
+                context.waitTicks(70);
+                shot(context, "wv_shahed_e_aftermath");
             }
             if (mode == VisualsConfig.KillMode.UFO || mode == VisualsConfig.KillMode.DRAGON) {
                 context.waitTicks(4);
@@ -1114,6 +1151,21 @@ public class WinVisualsClientTest implements FabricClientGameTest {
                 shot(context, "wv_land_" + style.name().toLowerCase());
             }
             cfg.landingStyle = VisualsConfig.LandingStyle.CLASSIC;
+            context.runOnClient(client -> ru.winlaunch.visuals.LandingDecals.clear());
+
+            // The same marks where a jump starts.
+            check("jump-style-default", new VisualsConfig().jumpStyle == VisualsConfig.LandingStyle.CLASSIC);
+            for (VisualsConfig.LandingStyle style : VisualsConfig.LandingStyle.values()) {
+                if (style == VisualsConfig.LandingStyle.CLASSIC) continue;
+                cfg.jumpStyle = style;
+                context.runOnClient(client -> {
+                    ru.winlaunch.visuals.LandingDecals.clear();
+                    ru.winlaunch.visuals.Effects.jump(client.level, client.player);
+                });
+                context.waitTicks(9);
+                check("jump-" + style, ru.winlaunch.visuals.LandingDecals.active() > 0);
+            }
+            cfg.jumpStyle = VisualsConfig.LandingStyle.CLASSIC;
             context.runOnClient(client -> ru.winlaunch.visuals.LandingDecals.clear());
 
             // Cosmetics: from behind and from the front, first the reference look, then the halo.

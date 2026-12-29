@@ -40,7 +40,7 @@ public final class TargetEsp {
         AABB box = new AABB(c.x - hw, c.y - hh, c.z - hz, c.x + hw, c.y + hh, c.z + hz);
 
         long t = mc.level.getGameTime();
-        int rgb = Friends.is(e) ? Friends.COLOR : Palette.pick(cfg.espColorSource, cfg.espColor, NATURAL, t, 0f);
+        int rgb = Palette.pick(cfg.espColorSource, cfg.espColor, NATURAL, t, 0f);
         int color = argb(cfg.espAlpha, rgb);
         float width = 2.5f * cfg.espThickness;
 
@@ -64,7 +64,7 @@ public final class TargetEsp {
             case SPIRAL -> { EspShapes.begin(); EspShapes.spiral(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.4); }
             case WEB -> { EspShapes.begin(); EspShapes.web(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.15); }
             case CIRCLE -> { EspShapes.begin(); EspShapes.circle(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.3); }
-            case HELIX -> helix(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.45);
+            case HELIX -> { EspShapes.begin(); EspShapes.helix(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.45); }
             case LIGHTNING -> lightning(box, c, t, rgb, cfg.espAlpha, cfg.espThickness);
             case RUNE -> rune(c, box.minY + 0.03, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.7);
             case CRYSTALS -> crystals(box, c, t + partialTick, rgb, cfg.espAlpha, cfg.espThickness, Math.max(hw, hz) * 1.5);

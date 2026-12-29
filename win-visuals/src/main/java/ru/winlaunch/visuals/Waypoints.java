@@ -341,7 +341,7 @@ public final class Waypoints {
     // ------------------------------------------------------------------ HUD
 
     /** Projects a world point to the screen. Returns {screenX, screenY, depth, camX, camY} or null. */
-    private static double[] project(Minecraft mc, LocalPlayer p, float partial, double wx, double wy, double wz, int sw, int sh) {
+    static double[] project(Minecraft mc, LocalPlayer p, float partial, double wx, double wy, double wz, int sw, int sh) {
         Vec3 cam = mc.gameRenderer.getMainCamera().position();
         float yaw, pitch;
         if (FreeLook.active()) {

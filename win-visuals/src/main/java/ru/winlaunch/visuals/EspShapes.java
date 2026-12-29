@@ -14,7 +14,9 @@ public final class EspShapes {
     private EspShapes() {}
 
     /** {width multiplier, alpha multiplier, mix with white}. */
-    private static final float[][] SOFT = {{3.2f, 0.10f, 0f}, {1.9f, 0.22f, 0.10f}, {1.0f, 0.85f, 0.55f}};
+    /** Many faint layers on top of each other: the edge falls off smoothly like a bloom instead of a hard band. */
+    private static final float[][] SOFT = {{3.6f, 0.035f, 0f}, {2.8f, 0.05f, 0f}, {2.1f, 0.075f, 0.04f},
+        {1.55f, 0.12f, 0.10f}, {1.1f, 0.22f, 0.22f}, {0.72f, 0.5f, 0.45f}, {0.38f, 0.95f, 0.85f}};
     private static final float[][] THIN = {{3.0f, 0.14f, 0f}, {1.0f, 0.95f, 0.6f}};
 
     private static final int MAXP = 96;
@@ -98,6 +100,35 @@ public final class EspShapes {
                 Z[i] = c.z + rz;
                 W[i] = (0.02 + 0.1 * Math.pow(1.0 - f, 0.8)) * thick;
                 A[i] = (float) Math.pow(1.0 - f, 1.3);
+            }
+            ribbon(n, rgb, SOFT, alpha);
+        }
+    }
+
+
+    // ------------------------------------------------------------------ helix: glowing comets winding round the body
+
+    public static void helix(AABB b, Vec3 c, float time, int rgb, float alpha, float thick, double radius) {
+        double height = b.getYsize();
+        int strands = 3;
+        for (int s = 0; s < strands; s++) {
+            double dir = (s == 1) ? -1.0 : 1.0;
+            double head = time * 0.17 * dir + s * Math.PI * 2.0 / strands;
+            double bob = 0.5 + 0.5 * Math.sin(time * 0.045 + s * 2.1);
+            double yHead = b.minY + height * (0.12 + 0.78 * bob);
+            double rise = Math.cos(time * 0.045 + s * 2.1) * 0.045;
+            int n = 40;
+            double span = 2.6;
+            for (int i = 0; i < n; i++) {
+                double f = (double) i / (n - 1);
+                double ang = head - f * span * dir;
+                double rr = radius * (1.0 + 0.06 * Math.sin(f * 7.0 + time * 0.12));
+                X[i] = c.x + Math.cos(ang) * rr;
+                Z[i] = c.z + Math.sin(ang) * rr;
+                Y[i] = yHead - f * span * height * rise * 6.0 * Math.signum(Math.sin(time * 0.045 + s * 2.1) + 1e-6)
+                    + Math.sin(ang * 2.0 + time * 0.1) * 0.02;
+                W[i] = (0.03 + 0.13 * Math.pow(1.0 - f, 0.55)) * thick;
+                A[i] = (float) Math.pow(1.0 - f, 0.75);
             }
             ribbon(n, rgb, SOFT, alpha);
         }

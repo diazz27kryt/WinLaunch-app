@@ -194,10 +194,11 @@ public final class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerM
         float time = state.ageInTicks;
         poseStack.pushPose();
         getParentModel().body.translateAndRotate(poseStack);
-        // Just behind the chestplate, so armour does not swallow it.
-        poseStack.translate(0f, 0.02f, 0.205f);
+        // Just behind the chestplate. The cloth has to write depth (cutout, not translucent): armour is drawn
+        // after it, and would otherwise paint over a cape that is in front of it.
+        poseStack.translate(0f, 0.02f, 0.215f);
         if (VisualsConfig.get().capeDesign == VisualsConfig.CapeDesign.WINVISUALS) {
-            collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(CAPE), (pose, out) -> {
+            collector.submitCustomGeometry(poseStack, RenderTypes.entityCutoutNoCull(CAPE), (pose, out) -> {
                 int parts = 12;
                 float half = 0.3f, height = 0.96f;
                 for (int i = 0; i < parts; i++) {
@@ -212,14 +213,14 @@ public final class CosmeticsLayer extends RenderLayer<AvatarRenderState, PlayerM
             poseStack.popPose();
             return;
         }
-        collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(WHITE), (pose, out) -> {
+        collector.submitCustomGeometry(poseStack, RenderTypes.entityCutoutNoCull(WHITE), (pose, out) -> {
             int parts = 8;
             for (int i = 0; i < parts; i++) {
                 float k0 = (float) i / parts, k1 = (float) (i + 1) / parts;
                 float z0 = k0 * (0.05f + 0.55f * walk) + (float) Math.sin(time * 0.15f + k0 * 4f) * 0.03f * k0;
                 float z1 = k1 * (0.05f + 0.55f * walk) + (float) Math.sin(time * 0.15f + k1 * 4f) * 0.03f * k1;
                 quad(pose, out, -0.28f, k0 * 0.95f, z0, 0.28f, k0 * 0.95f, z0, 0.28f, k1 * 0.95f, z1,
-                    -0.28f, k1 * 0.95f, z1, argb(235, i == parts - 1 ? mix(rgb, 0.55f) : shade(rgb, 1f - k0 * 0.45f)));
+                    -0.28f, k1 * 0.95f, z1, argb(255, i == parts - 1 ? mix(rgb, 0.55f) : shade(rgb, 1f - k0 * 0.45f)));
             }
         });
         poseStack.popPose();

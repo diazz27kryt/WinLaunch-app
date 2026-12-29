@@ -359,7 +359,6 @@ public final class Modules {
         colorPair(hits, "colorsource", () -> c.hitColorSource, v -> c.hitColorSource = v, "owncolor", () -> c.hitColor, v -> c.hitColor = v);
         out.add(hits);
 
-        out.add(mod("spearswap", "combat", "burst", () -> c.spearSwap, v -> c.spearSwap = v));
         Module totem = mod("totem", "combat", "ring", () -> c.totemEffects, v -> c.totemEffects = v,
             choice("totemstyle", VisualsConfig.TotemStyle.values(), () -> c.totemStyle, v -> c.totemStyle = v, "totem"),
             action("totemtest", t("do.test"), () -> {
@@ -400,7 +399,8 @@ public final class Modules {
             quick.settings.add(action("qc_" + e.id(), t("do.run"), () -> QuickCommands.run(e)));
         }
         out.add(quick);
-        out.add(mod("jump", "player", "arrow_up", () -> c.jumpEffects, v -> c.jumpEffects = v));
+        out.add(mod("jump", "player", "arrow_up", () -> c.jumpEffects, v -> c.jumpEffects = v,
+            choice("jumpstyle", VisualsConfig.LandingStyle.values(), () -> c.jumpStyle, v -> c.jumpStyle = v, "landing")));
         out.add(mod("landing", "player", "ring", () -> c.landingEffects, v -> c.landingEffects = v,
             choice("landingstyle", VisualsConfig.LandingStyle.values(), () -> c.landingStyle, v -> c.landingStyle = v, "landing")));
 
@@ -489,15 +489,6 @@ public final class Modules {
         out.add(mod("nametags", "player", "users", () -> c.nametags, v -> c.nametags = v,
             toggle("nametaghead", () -> c.nametagHead, v -> c.nametagHead = v),
             toggle("nametaghealth", () -> c.nametagHealth, v -> c.nametagHealth = v)));
-        out.add(mod("friends", "player", "users", () -> c.friendsOn, v -> c.friendsOn = v,
-            action("friendlook", t("do.apply"), () -> ru.winlaunch.visuals.Friends.toggleLooked(mc(), false)),
-            action("friendnear", t("do.apply"), () -> ru.winlaunch.visuals.Friends.toggleLooked(mc(), true)),
-            toggle("friendquiet", () -> c.friendsQuiet, v -> c.friendsQuiet = v),
-            info("friendlist", () -> ru.winlaunch.visuals.Friends.names().isEmpty() ? "-" : String.join(", ", ru.winlaunch.visuals.Friends.names())),
-            action("friendclear", t("do.apply"), () -> {
-                c.friends.clear();
-                c.save();
-            })));
         out.add(mod("effectcolor", "style", "palette", () -> c.globalColorOn, v -> c.globalColorOn = v,
             color("effectcolorpick", () -> c.globalColor, v -> c.globalColor = v),
             action("effectcolorrandom", t("do.apply"), () -> {

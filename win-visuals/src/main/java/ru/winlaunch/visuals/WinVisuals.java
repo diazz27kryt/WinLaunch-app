@@ -74,11 +74,8 @@ public class WinVisuals implements ClientModInitializer {
             "key.winvisuals.waypoint_add", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, category));
         waypointListKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.winvisuals.waypoint_list", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
-        SpearSwap.init(KeyBindingHelper.registerKeyBinding(new KeyMapping(
-            "key.winvisuals.spearswap", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, category)));
         TitleWallpaper.init();
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
-        Friends.registerCommands();
 
         // Touch screens have no Right Shift: the pause menu gets a button that opens the same screen.
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
@@ -135,7 +132,7 @@ public class WinVisuals implements ClientModInitializer {
             VisualsConfig cfg = VisualsConfig.get();
             Minecraft mc = Minecraft.getInstance();
             if (cfg.enabled && world.isClientSide() && player == mc.player && world instanceof ClientLevel level) {
-                if (cfg.hitEffects && !(cfg.friendsQuiet && Friends.is(entity))) {
+                if (cfg.hitEffects) {
                     boolean crit = entity instanceof net.minecraft.world.entity.LivingEntity
                         && player.getAttackStrengthScale(0.5f) > 0.9f && player.fallDistance > 0 && !player.onGround() && !player.onClimbable() && !player.isInWater()
                         && !player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) && !player.isPassenger()

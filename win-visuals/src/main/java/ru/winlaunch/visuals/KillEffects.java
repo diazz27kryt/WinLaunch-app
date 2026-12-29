@@ -45,6 +45,11 @@ public final class KillEffects {
     /** Air-raid siren with a rotor buzz, shipped as winvisuals:shahed_alarm (assets/winvisuals/sounds). */
     private static final SoundEvent SHAHED_ALARM = SoundEvent.createVariableRangeEvent(
         Identifier.fromNamespaceAndPath("winvisuals", "shahed_alarm"));
+    /** The dive and the blast, recorded from the left and from the right (assets of the Pulse Kill Effect mod). */
+    private static final SoundEvent SHAHED_LEFT = SoundEvent.createVariableRangeEvent(
+        Identifier.fromNamespaceAndPath("winvisuals", "shahed_left"));
+    private static final SoundEvent SHAHED_RIGHT = SoundEvent.createVariableRangeEvent(
+        Identifier.fromNamespaceAndPath("winvisuals", "shahed_right"));
 
     private static final int MAX_SCENES = 12;
 
@@ -125,7 +130,7 @@ public final class KillEffects {
 
     private static int lifetime(KillMode mode) {
         switch (mode) {
-            case SHAHED: return 52;
+            case SHAHED: return 220;
             case FREEZE: return 42;
             case SINGULARITY: return 48;
             case DUEL: return 30;
@@ -236,7 +241,8 @@ public final class KillEffects {
 
     // ============================================================ Shahed: loitering munition, uses the supplied 3D model
 
-    private static final int SH_ALARM = 10, SH_IMPACT = 30;
+    /** The drone dives for 1.9 s, the fire burns until 4.2 s and the aftermath lasts until about 10.9 s. */
+    private static final int SH_ALARM = 0, SH_IMPACT = 38, SH_FIRE_END = 84, SH_END = 218;
     private static float[] shV;
     private static int[] shF, shC;
     private static boolean shTried;
@@ -266,66 +272,99 @@ public final class KillEffects {
         }
     }
 
-    /** Offset of the drone from the victim's centre. It starts far away and high and dives on a straight line. */
+    /** Offset of the drone from the victim's centre: a long curved approach that steepens into a dive. */
     private static double[] shahedOffset(Scene s, double t) {
-        double e = Math.pow(clamp01((t - SH_ALARM) / (SH_IMPACT - SH_ALARM)), 1.35);
-        double ang = s.facing + 0.9;
-        return new double[] {Math.cos(ang) * 26 * (1 - e), 15 * (1 - e), Math.sin(ang) * 26 * (1 - e)};
+        double u = clamp01(t / SH_IMPACT);
+        double dist = 64.0 * Math.pow(1.0 - u, 1.7);
+        double ang = s.facing + 0.9 + 0.8 * (1.0 - u) * (1.0 - u);
+        double height = 40.0 * Math.pow(1.0 - u, 1.35);
+        return new double[] {Math.cos(ang) * dist, height, Math.sin(ang) * dist};
+    }
+
+    /** One puff of the explosion atlas: row 0 light smoke, 1 fire, 2 dark smoke, 3 glow. Keeps the sprite's own colours. */
+    private static void blast(Scene s, int row, double x, double y, double z, double vx, double vy, double vz,
+                              float size, int life, float alpha, float gravity) {
+        RandomSource r = s.level.random;
+        GlowParticle.spawn(s.level, Shape.BLAST, "blast_r" + row + "c" + r.nextInt(4), x, y, z, vx, vy, vz, 0xFFFFFF,
+            size * s.fx.size, Math.max(2, Math.round(life * s.fx.duration)), alpha, gravity, 0.93f, 1.6f);
     }
 
     private static void shahed(Scene s) {
         int a = s.age;
         RandomSource r = s.level.random;
         double cx = s.x, cy = s.cy(), cz = s.z;
-        if (a == 0) sound(s, SHAHED_ALARM, 0.9f, 1f);
+        if (a == 0) {
+            // The two recordings of the mod are the same dive heard from the left or from the right.
+            boolean left = Math.sin(s.facing + 0.9) > 0;
+            sound(s, left ? SHAHED_LEFT : SHAHED_RIGHT, 1.2f, 1f);
+        }
 
-        if (a < SH_ALARM) {
-            // 0 - 0.5 s: alarm. Red pulses, a lock-on reticle around the victim and a warning column.
-            if (a % 3 == 0) ring(s, 0, 1.0f + a * 0.2f, 9, RED);
-            for (int k = 0; k < 4; k++) {
-                double ang = a * 0.4 + k * Math.PI / 2;
-                glow(s, Shape.GLOW, cx + Math.cos(ang) * 1.5, cy, cz + Math.sin(ang) * 1.5, 0, 0, 0, RED, 0f, 0.13f, 3, 1f);
-            }
-            if (a % 2 == 0) {
-                for (int k = 0; k < 6; k++) {
-                    glow(s, Shape.GLOW, cx, s.y + k * 0.55, cz, 0, 0, 0, RED, 0f, 0.1f, 3, 0.55f);
-                }
-            }
-            if (a == 0 || a == 5) glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, RED, 0f, 1.6f, 4, 0.3f);
-            if (a == SH_ALARM - 1) {
-                double[] o = shahedOffset(s, SH_ALARM);
-                glow(s, Shape.GLOW, cx + o[0], cy + o[1], cz + o[2], 0, 0, 0, WHITE, 0f, 1.4f, 4, 0.9f);
-            }
-        } else if (a < SH_IMPACT) {
-            // 0.5 - 1.5 s: flight. Fiery exhaust and a smoke trail along the path.
+        if (a < SH_IMPACT) {
+            // Flight: orange exhaust and a long grey trail along the path.
             double[] o0 = shahedOffset(s, a - 1), o1 = shahedOffset(s, a);
             double[] d = {o1[0] - o0[0], o1[1] - o0[1], o1[2] - o0[2]};
             for (int k = 0; k < 3; k++) {
                 double f = k / 3.0;
                 double px = cx + o0[0] + d[0] * f, py = cy + o0[1] + d[1] * f, pz = cz + o0[2] + d[2] * f;
-                glow(s, Shape.GLOW, px, py, pz, 0, 0, 0, ORANGE, 0.05f, 0.2f, 3, 0.95f);
-                glow(s, Shape.GLOW, px, py, pz, 0, 0, 0, STEEL, 0f, 0.14f, 9, 0.5f);
+                glow(s, Shape.GLOW, px, py, pz, 0, 0, 0, ORANGE, 0.05f, 0.5f, 3, 0.95f);
+                glow(s, Shape.GLOW, px, py, pz, 0, 0, 0, YELLOW, 0.05f, 0.22f, 2, 1f);
             }
-            if (a % 2 == 0) s.level.addParticle(ParticleTypes.SMOKE, cx + o1[0], cy + o1[1], cz + o1[2], 0, 0.005, 0);
+            if (a % 2 == 0) {
+                blast(s, 0, cx + o1[0], cy + o1[1], cz + o1[2], 0, 0.004, 0, 1.1f + 0.02f * (float) Math.sqrt(o1[0] * o1[0] + o1[2] * o1[2]), 38, 0.55f, 0f);
+            }
         } else if (a == SH_IMPACT) {
-            explode(s, 1.8f, true);
-            ring(s, 0, 4.4f, 22, ORANGE);
-            ring(s, 0, 2.8f, 18, YELLOW);
-            burst(s, cx, cy, cz, n(s, 24), 0.42, STEEL, 0.1f, 20);
-            for (int i = 0; i < n(s, 8); i++) {
-                shard(s, cx, cy, cz, (r.nextDouble() - 0.5) * 0.5, 0.15 + r.nextDouble() * 0.25, (r.nextDouble() - 0.5) * 0.5,
-                    GREY, 0.12f, 26, 0.05f);
+            glow(s, Shape.GLOW, cx, cy, cz, 0, 0, 0, WHITE, 0f, 5.5f, 5, 1f);
+            ring(s, 0, 6.5f, 16, ORANGE);
+            ring(s, 0, 4.0f, 12, YELLOW);
+            // fireball
+            for (int i = 0; i < n(s, 36); i++) {
+                double[] d = Fx.sphere(r);
+                blast(s, 1, cx + d[0] * 0.8, cy + Math.abs(d[1]) * 0.8, cz + d[2] * 0.8,
+                    d[0] * 0.06, 0.03 + Math.abs(d[1]) * 0.09, d[2] * 0.06, 2.0f + r.nextFloat() * 1.2f, 26 + r.nextInt(14), 0.95f, -0.004f);
             }
+            for (int i = 0; i < n(s, 12); i++) {
+                blast(s, 3, cx + (r.nextDouble() - 0.5), cy + r.nextDouble() * 0.8, cz + (r.nextDouble() - 0.5), 0, 0.02, 0, 3.6f, 10, 0.85f, 0f);
+            }
+            // dark smoke column, the rest follows over the next ticks
+            for (int i = 0; i < n(s, 20); i++) {
+                blast(s, 2, cx + (r.nextDouble() - 0.5) * 1.2, s.y + 0.4 + r.nextDouble(), cz + (r.nextDouble() - 0.5) * 1.2,
+                    (r.nextDouble() - 0.5) * 0.04, 0.05 + r.nextDouble() * 0.05, (r.nextDouble() - 0.5) * 0.04, 2.2f + r.nextFloat(), 80 + r.nextInt(30), 0.8f, -0.001f);
+            }
+            // dark metal debris and embers
+            for (int i = 0; i < n(s, 60); i++) {
+                double[] d = Fx.sphere(r);
+                double v = 0.2 + r.nextDouble() * 0.35;
+                GlowParticle.spawn(s.level, Shape.CUBE, cx, cy, cz, d[0] * v, Math.abs(d[1]) * v + 0.1, d[2] * v,
+                    i % 3 == 0 ? 0x5A5A60 : 0x26262A, (0.09f + r.nextFloat() * 0.1f) * s.fx.size, Math.round((40 + r.nextInt(25)) * s.fx.duration), 1f, 0.06f, 0.95f, 1.8f);
+            }
+            for (int i = 0; i < n(s, 90); i++) {
+                double[] d = Fx.sphere(r);
+                double v = 0.12 + r.nextDouble() * 0.3;
+                glow(s, Shape.GLOW, cx, cy, cz, d[0] * v, Math.abs(d[1]) * v + 0.05, d[2] * v, ORANGE, 0.1f, 0.07f, 40 + r.nextInt(30), 0.95f);
+            }
+            // burnt ground
+            GlowParticle.spawn(s.level, Shape.SCORCH, s.x, s.y + 0.03, s.z, 0, 0, 0, 0x0A0A0C, 2.8f * s.fx.size,
+                Math.max(2, Math.round((SH_END - SH_IMPACT) * s.fx.duration)), 0.75f, 0f, 1f, 3f);
+            GlowParticle.spawn(s.level, Shape.SCORCH, s.x, s.y + 0.032, s.z, 0, 0, 0, 0x000000, 1.5f * s.fx.size,
+                Math.max(2, Math.round((SH_END - SH_IMPACT) * s.fx.duration)), 0.85f, 0f, 1f, 3f);
         } else {
             int t = a - SH_IMPACT;
-            if (t <= 12 && t % 2 == 0) embers(s, 3);
-            if (t % 3 == 0 && t > 2) {
-                s.level.addParticle(ParticleTypes.LARGE_SMOKE, cx + (r.nextDouble() - 0.5) * 0.8, s.y + 0.2,
-                    cz + (r.nextDouble() - 0.5) * 0.8, 0, 0.05 + r.nextDouble() * 0.04, 0);
-            }
-            if (t % 3 == 1 && t < 18) {
-                glow(s, Shape.GLOW, cx + (r.nextDouble() - 0.5) * 1.6, cy + 1.0 + r.nextDouble(), cz + (r.nextDouble() - 0.5) * 1.6,
-                    0, -0.015, 0, GREY, 0.05f, 0.12f, 24, 0.55f);
+            if (a < SH_FIRE_END) {
+                double k = 1.0 - (double) t / (SH_FIRE_END - SH_IMPACT);
+                if (true) {
+                    blast(s, 1, cx + (r.nextDouble() - 0.5) * 2.2, s.y + 0.2 + r.nextDouble() * 0.5, cz + (r.nextDouble() - 0.5) * 2.2,
+                        0, 0.03 + r.nextDouble() * 0.03, 0, (float) (0.9 + 1.2 * k), 16 + r.nextInt(8), 0.85f, -0.003f);
+                }
+                if (t % 2 == 0) {
+                    blast(s, 2, cx + (r.nextDouble() - 0.5) * 1.6, s.y + 0.6, cz + (r.nextDouble() - 0.5) * 1.6,
+                        (r.nextDouble() - 0.5) * 0.02, 0.06, (r.nextDouble() - 0.5) * 0.02, (float) (1.4 + 1.2 * k), 70, 0.7f, -0.001f);
+                }
+                if (t % 4 == 1) embers(s, 3);
+            } else if (a % 3 == 0 && a < SH_END - 30) {
+                double k = 1.0 - (double) (a - SH_FIRE_END) / (SH_END - SH_FIRE_END);
+                blast(s, 2, cx + (r.nextDouble() - 0.5), s.y + 0.4, cz + (r.nextDouble() - 0.5),
+                    (r.nextDouble() - 0.5) * 0.01, 0.045, (r.nextDouble() - 0.5) * 0.01, (float) (1.0 + 0.6 * k), 60, (float) (0.25 + 0.4 * k), -0.0005f);
+                if (r.nextInt(3) == 0) embers(s, 1);
             }
         }
     }
@@ -348,7 +387,7 @@ public final class KillEffects {
         double roll = Math.sin(t * 0.8) * 0.07, cr = Math.cos(roll), sr = Math.sin(roll);
         double ax = rx * cr + ux * sr, ay = ry * cr + uy * sr, az = rz * cr + uz * sr;
         double bx = ux * cr - rx * sr, by = uy * cr - ry * sr, bz = uz * cr - rz * sr;
-        double scale = 2.6 * s.fx.size * Math.min(1.0, 0.3 + (t - SH_ALARM) / 3.0);
+        double scale = 3.0 * s.fx.size;
         double px = o[0], py = s.h * 0.5 + o[1], pz = o[2];
         int nv = shV.length / 3;
         Vec3[] w = new Vec3[nv];

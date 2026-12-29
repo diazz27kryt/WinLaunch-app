@@ -28,7 +28,7 @@ public class VisualsConfig {
     /** Sprite used for the decorative particles of the generic effects. */
     public enum DecorShape { MIXED, STAR, HEART, SPARKLE, CROSS, CRYSTAL, SNOWFLAKE, FLAME }
 
-    public enum HitStyle { FLASH, RINGS, STARS, SHAPES, ELECTRIC, FIRE, MAGIC, CRIT, RAINBOW }
+    public enum HitStyle { FLASH, RINGS, STARS, SHAPES, ELECTRIC, FIRE, MAGIC, CRIT, RAINBOW, CUBES, AURA, BLOOD }
 
     public enum TrailType { RAINBOW, FIRE, ELECTRIC, MAGIC, STAR, GRADIENT, PARTICLE, HEART, SMOKE, CRYSTAL, RIBBON, DOUBLE_SPIRAL, TAIL, DASH }
 
@@ -218,6 +218,7 @@ public class VisualsConfig {
         colorSaturation = Math.max(0.5f, Math.min(colorSaturation, 1f));
         motionBlurStrength = Math.max(0.1f, Math.min(motionBlurStrength, 1f));
         if (landingStyle == null) landingStyle = LandingStyle.CLASSIC;
+        if (jumpStyle == null) jumpStyle = LandingStyle.CLASSIC;
         fogDistance = Math.max(20f, Math.min(fogDistance, 150f));
         fogSoftness = Math.max(0.1f, Math.min(fogSoftness, 0.9f));
         if (!validColor(fogColor)) fogColor = "A9B8D8";
@@ -235,7 +236,6 @@ public class VisualsConfig {
         if (!validColor(uiGlow)) uiGlow = "8FA8FF";
         if (favorites == null) favorites = new java.util.LinkedHashSet<>();
         if (hudLayout == null) hudLayout = new LinkedHashMap<>();
-        if (friends == null) friends = new LinkedHashMap<>();
         if (!validColor(globalColor)) globalColor = "FF5CC8";
         if (recentColors == null) recentColors = new java.util.ArrayList<>();
         recentColors.removeIf(c -> c == null || !c.matches("[0-9A-Fa-f]{6}"));
@@ -282,8 +282,6 @@ public class VisualsConfig {
     public boolean nightVision = false;
     /** Own fog: colour and the distance (in blocks) at which nothing can be seen any more. */
     public boolean fog = false;
-    /** Experimental: one key press swaps to the spear, attacks once and swaps back. Off by default. */
-    public boolean spearSwap = false;
     public float fogDistance = 80f;
     public String fogColor = "A9B8D8";
     /** Take the fog colour from the interface theme. */
@@ -312,10 +310,7 @@ public class VisualsConfig {
     public boolean moduleList = false;
     public boolean notifications = false;
 
-    // ---- friends and one colour for every effect (off by default)
-    public boolean friendsOn = false;
-    public boolean friendsQuiet = true;
-    public java.util.Map<String, String> friends = new LinkedHashMap<>();
+    // ---- one colour for every effect (off by default)
     public boolean globalColorOn = false;
     public String globalColor = "FF5CC8";
     public boolean motionBlur = false;
@@ -405,6 +400,8 @@ public class VisualsConfig {
 
     public boolean landingEffects = true;
     public LandingStyle landingStyle = LandingStyle.CLASSIC;
+    /** Mark left where a jump starts; the same styles as the landing marks. */
+    public LandingStyle jumpStyle = LandingStyle.CLASSIC;
     public int landingParticles = 18;
 
     public enum KillMode {
