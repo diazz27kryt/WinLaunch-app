@@ -22,5 +22,13 @@
         "stream": false
       }
     ]
+  },
+  "hit_ping": {
+    "sounds": [
+      {
+        "name": "winvisuals:hit_ping",
+        "stream": false
+      }
+    ]
   }
 }

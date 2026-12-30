@@ -1168,6 +1168,27 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             cfg.jumpStyle = VisualsConfig.LandingStyle.CLASSIC;
             context.runOnClient(client -> ru.winlaunch.visuals.LandingDecals.clear());
 
+            // Dropped items: vanilla first, then lying flat.
+            check("item-physics-default-off", !new VisualsConfig().itemPhysics);
+            String[] drops = {"diamond_sword", "golden_apple", "ender_pearl", "totem_of_undying", "cobblestone", "diamond"};
+            for (int i = 0; i < drops.length; i++) {
+                world.getServer().runCommand("execute as @p at @s run summon minecraft:item ~" + (i % 3 - 1) * 0.8
+                    + " ~0.5 ~" + (1.6 + (i / 3) * 0.8) + " {Tags:[\"wvdrop\"],PickupDelay:32767,Item:{id:\"minecraft:" + drops[i] + "\",count:1}}");
+            }
+            context.waitTicks(30);
+            shot(context, "wv_items_vanilla");
+            cfg.itemPhysics = true;
+            context.waitTicks(10);
+            check("item-physics-drawn", ru.winlaunch.visuals.ItemPhysics.drawn() > 0);
+            shot(context, "wv_items_flat");
+            cfg.itemPhysics = false;
+            world.getServer().runCommand("kill @e[tag=wvdrop]");
+            cfg.hitSound = VisualsConfig.HitSound.PING;
+            context.runOnClient(client -> ru.winlaunch.visuals.HitSounds.play(client.level, client.player));
+            check("hit-ping-registered", context.computeOnClient(client -> client.getSoundManager()
+                .getSoundEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath("winvisuals", "hit_ping")) != null));
+            cfg.hitSound = VisualsConfig.HitSound.OFF;
+
             // Cosmetics: from behind and from the front, first the reference look, then the halo.
             world.getServer().runCommand("difficulty peaceful");
             world.getServer().runCommand("time set 12800");

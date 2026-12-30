@@ -27,8 +27,10 @@ public final class LandingDecals {
         final double x, y, z;
         final float yaw;
         final long start;
+        final float size;
 
-        Decal(LandingStyle style, double x, double y, double z, float yaw, long start) {
+        Decal(LandingStyle style, double x, double y, double z, float yaw, long start, float size) {
+            this.size = size;
             this.style = style;
             this.x = x;
             this.y = y;
@@ -49,15 +51,15 @@ public final class LandingDecals {
         return frames;
     }
 
-    public static void spawn(ClientLevel level, Player p, LandingStyle style) {
-        spawn(level, p, p.getY(), style);
+    public static void spawn(ClientLevel level, Player p, LandingStyle style, float size) {
+        spawn(level, p, p.getY(), style, size);
     }
 
     /** A mark under the player at the given height. New styles: add to the enum and to the switch in render. */
-    public static void spawn(ClientLevel level, Player p, double y, LandingStyle style) {
+    public static void spawn(ClientLevel level, Player p, double y, LandingStyle style, float size) {
         if (style == LandingStyle.CLASSIC) return;
         if (DECALS.size() >= MAX) DECALS.remove(0);
-        DECALS.add(new Decal(style, p.getX(), y, p.getZ(), p.getYRot(), level.getGameTime()));
+        DECALS.add(new Decal(style, p.getX(), y, p.getZ(), p.getYRot(), level.getGameTime(), size));
     }
 
     public static void clear() {
@@ -91,7 +93,7 @@ public final class LandingDecals {
         DECALS.removeIf(d -> now - d.start > LIFE);
         for (Decal d : new ArrayList<>(DECALS)) {
             float age = now - d.start + partialTick;
-            float grow = 1f - (float) Math.pow(1f - Math.min(1f, age / 7f), 3);
+            float grow = (1f - (float) Math.pow(1f - Math.min(1f, age / 7f), 3)) * d.size;
             float fade = Math.min(1f, (LIFE - age) / 16f);
             if (fade <= 0.01f) continue;
             switch (d.style) {

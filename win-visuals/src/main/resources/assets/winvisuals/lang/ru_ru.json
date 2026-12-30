@@ -942,5 +942,12 @@
   "winvisuals.gui.opt.xfxrotation": "Вращение",
   "winvisuals.gui.opt.xfxthickness": "Толщина",
   "winvisuals.gui.opt.xfxglow": "Свечение",
-  "winvisuals.gui.opt.xfxquality": "Качество (0 низкое, 1 среднее, 2 высокое)"
+  "winvisuals.gui.opt.xfxquality": "Качество (0 низкое, 1 среднее, 2 высокое)",
+  "winvisuals.gui.hitsound.ping": "Звонкий",
+  "winvisuals.gui.opt.jumpsize": "Размер",
+  "winvisuals.gui.desc.jumpsize": "Насколько большой эффект прыжка",
+  "winvisuals.gui.opt.landingsize": "Размер",
+  "winvisuals.gui.desc.landingsize": "Насколько большой эффект приземления",
+  "winvisuals.gui.mod.itemphysics": "Физика предметов",
+  "winvisuals.gui.moddesc.itemphysics": "Выброшенные предметы лежат на земле"
 }

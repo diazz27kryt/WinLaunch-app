@@ -38,7 +38,7 @@ public class VisualsConfig {
 
     public enum TotemStyle { GOLD, PHOENIX, ANGEL, SOULS, CRYSTAL, LIGHTNING, SAKURA, CUSTOM }
 
-    public enum HitSound { OFF, DING, POP, CRIT, CHIME, ARROW }
+    public enum HitSound { OFF, DING, POP, CRIT, CHIME, ARROW, PING }
 
     public enum CrosshairStyle { CROSS, T_SHAPE, DOT, CIRCLE, SQUARE }
 
@@ -219,6 +219,8 @@ public class VisualsConfig {
         motionBlurStrength = Math.max(0.1f, Math.min(motionBlurStrength, 1f));
         if (landingStyle == null) landingStyle = LandingStyle.CLASSIC;
         if (jumpStyle == null) jumpStyle = LandingStyle.CLASSIC;
+        jumpSize = Math.max(0.4f, Math.min(jumpSize, 2.5f));
+        landingSize = Math.max(0.4f, Math.min(landingSize, 2.5f));
         fogDistance = Math.max(20f, Math.min(fogDistance, 150f));
         fogSoftness = Math.max(0.1f, Math.min(fogSoftness, 0.9f));
         if (!validColor(fogColor)) fogColor = "A9B8D8";
@@ -382,6 +384,10 @@ public class VisualsConfig {
     public float hitDuration = 1.0f;
 
     public boolean jumpEffects = true;
+    public float jumpSize = 1f;
+    public float landingSize = 1f;
+    /** Dropped items lie flat on the ground instead of hovering and spinning. */
+    public boolean itemPhysics = false;
     public int jumpParticles = 14;
 
     /** Cosmetics drawn on the player; visible in third person. */

@@ -302,6 +302,7 @@ public final class Modules {
             slider("wpsize", 0.6f, 2f, 0.1f, () -> c.wpSize, v -> c.wpSize = v, Fmt.TIMES),
             slider("wpmaxdist", 0, 5000, 100, () -> (float) c.wpMaxDist, v -> c.wpMaxDist = Math.round(v), Fmt.INT)));
 
+        out.add(mod("itemphysics", "world", "burst", () -> c.itemPhysics, v -> c.itemPhysics = v));
         // ---- Combat
         Module kill = mod("kill", "combat", "star", () -> c.killEffects, v -> c.killEffects = v);
         kill.settings.add(choice("killmode", KillMode.values(), () -> c.killEdit, v -> c.killEdit = v, "kill"));
@@ -400,9 +401,11 @@ public final class Modules {
         }
         out.add(quick);
         out.add(mod("jump", "player", "arrow_up", () -> c.jumpEffects, v -> c.jumpEffects = v,
-            choice("jumpstyle", VisualsConfig.LandingStyle.values(), () -> c.jumpStyle, v -> c.jumpStyle = v, "landing")));
+            choice("jumpstyle", VisualsConfig.LandingStyle.values(), () -> c.jumpStyle, v -> c.jumpStyle = v, "landing"),
+            slider("jumpsize", 0.4f, 2.5f, 0.1f, () -> c.jumpSize, v -> c.jumpSize = v, Fmt.TIMES)));
         out.add(mod("landing", "player", "ring", () -> c.landingEffects, v -> c.landingEffects = v,
-            choice("landingstyle", VisualsConfig.LandingStyle.values(), () -> c.landingStyle, v -> c.landingStyle = v, "landing")));
+            choice("landingstyle", VisualsConfig.LandingStyle.values(), () -> c.landingStyle, v -> c.landingStyle = v, "landing"),
+            slider("landingsize", 0.4f, 2.5f, 0.1f, () -> c.landingSize, v -> c.landingSize = v, Fmt.TIMES)));
 
         // ---- Style (cosmetics)
         out.add(mod("halo", "style", "ring", () -> c.cosmeticHalo, v -> c.cosmeticHalo = v));

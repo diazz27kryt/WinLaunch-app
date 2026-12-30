@@ -17,6 +17,8 @@
     "LogoRendererMixin",
     "SplashRendererMixin",
     "NametagMixin",
+    "ItemFlatState",
+    "ItemEntityRendererMixin",
     "FogRendererMixin",
     "MinecraftInvoker",
     "PostChainAccessor",

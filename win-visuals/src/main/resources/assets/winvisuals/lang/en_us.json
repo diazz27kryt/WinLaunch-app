@@ -942,5 +942,12 @@
   "winvisuals.gui.opt.xfxrotation": "Rotation",
   "winvisuals.gui.opt.xfxthickness": "Thickness",
   "winvisuals.gui.opt.xfxglow": "Glow",
-  "winvisuals.gui.opt.xfxquality": "Quality (0 low, 1 balanced, 2 high)"
+  "winvisuals.gui.opt.xfxquality": "Quality (0 low, 1 balanced, 2 high)",
+  "winvisuals.gui.hitsound.ping": "Ping",
+  "winvisuals.gui.opt.jumpsize": "Size",
+  "winvisuals.gui.desc.jumpsize": "How big the jump effect is",
+  "winvisuals.gui.opt.landingsize": "Size",
+  "winvisuals.gui.desc.landingsize": "How big the landing effect is",
+  "winvisuals.gui.mod.itemphysics": "Item physics",
+  "winvisuals.gui.moddesc.itemphysics": "Dropped items lie on the ground"
 }

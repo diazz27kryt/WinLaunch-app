@@ -16,12 +16,12 @@ public final class Effects {
         int count = Fx.count(cfg.jumpParticles);
         if (cfg.jumpStyle != VisualsConfig.LandingStyle.CLASSIC) {
             // Last tick's height is the ground the player jumped from.
-            LandingDecals.spawn(level, p, p.yo, cfg.jumpStyle);
+            LandingDecals.spawn(level, p, p.yo, cfg.jumpStyle, cfg.jumpSize);
             if (count > 0) sparks(level, p, Math.max(3, count / 2), 0.08);
             return;
         }
         if (count <= 0) return;
-        circle(level, p, 0.9f, 14);
+        circle(level, p, 0.9f * cfg.jumpSize, 14);
         sparks(level, p, count, 0.09);
     }
 
@@ -30,13 +30,13 @@ public final class Effects {
         VisualsConfig cfg = VisualsConfig.get();
         int count = Fx.count(cfg.landingParticles);
         if (cfg.landingStyle != VisualsConfig.LandingStyle.CLASSIC) {
-            LandingDecals.spawn(level, p, cfg.landingStyle);
+            LandingDecals.spawn(level, p, cfg.landingStyle, cfg.landingSize);
             if (count > 0) sparks(level, p, Math.max(4, count / 2), 0.1);
             return;
         }
         if (count <= 0) return;
-        circle(level, p, 1.3f, 16);
-        circle(level, p, 0.8f, 11);
+        circle(level, p, 1.3f * cfg.landingSize, 16);
+        circle(level, p, 0.8f * cfg.landingSize, 11);
         sparks(level, p, count, 0.14);
     }
 
