@@ -30,5 +30,29 @@
         "stream": false
       }
     ]
+  },
+  "kill_boom": {
+    "sounds": [
+      {
+        "name": "winvisuals:kill_boom",
+        "stream": false
+      }
+    ]
+  },
+  "kill_seal": {
+    "sounds": [
+      {
+        "name": "winvisuals:kill_seal",
+        "stream": false
+      }
+    ]
+  },
+  "kill_shatter": {
+    "sounds": [
+      {
+        "name": "winvisuals:kill_shatter",
+        "stream": false
+      }
+    ]
   }
 }

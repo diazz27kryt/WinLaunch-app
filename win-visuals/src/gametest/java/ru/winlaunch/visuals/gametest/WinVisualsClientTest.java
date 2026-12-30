@@ -957,6 +957,10 @@ public class WinVisualsClientTest implements FabricClientGameTest {
                 context.waitTicks(4);
                 shot(context, "wv_killmode_" + mode.name().toLowerCase() + "_b");
             }
+            if (mode.ordinal() >= VisualsConfig.KillMode.SHOCKWAVE.ordinal()) {
+                context.waitTicks(16);
+                shot(context, "wv_killmode_" + mode.name().toLowerCase() + "_b");
+            }
             context.waitTicks(50);
             check("kill-" + mode, ru.winlaunch.visuals.PerfGovernor.spawnedTotal() > spawned
                 && ru.winlaunch.visuals.KillEffects.active() == 0);

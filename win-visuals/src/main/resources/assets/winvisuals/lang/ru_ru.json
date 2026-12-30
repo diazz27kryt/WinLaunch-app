@@ -949,5 +949,12 @@
   "winvisuals.gui.opt.landingsize": "Размер",
   "winvisuals.gui.desc.landingsize": "Насколько большой эффект приземления",
   "winvisuals.gui.mod.itemphysics": "Физика предметов",
-  "winvisuals.gui.moddesc.itemphysics": "Выброшенные предметы лежат на земле"
+  "winvisuals.gui.moddesc.itemphysics": "Выброшенные предметы лежат на земле",
+  "winvisuals.gui.kill.shockwave": "Ударная волна",
+  "winvisuals.gui.kill.burn": "Горение",
+  "winvisuals.gui.kill.prison": "Тюрьма",
+  "winvisuals.gui.kill.kneel": "На колени",
+  "winvisuals.gui.kill.knockout": "Нокаут",
+  "winvisuals.gui.kill.throw": "Бросок",
+  "winvisuals.gui.kill.telekinesis": "Телекинез"
 }

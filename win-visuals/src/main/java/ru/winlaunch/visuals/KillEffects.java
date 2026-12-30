@@ -51,6 +51,14 @@ public final class KillEffects {
     private static final SoundEvent SHAHED_RIGHT = SoundEvent.createVariableRangeEvent(
         Identifier.fromNamespaceAndPath("winvisuals", "shahed_right"));
 
+    private static SoundEvent own(String name) {
+        return SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("winvisuals", name));
+    }
+
+    private static final SoundEvent BOOM = own("kill_boom");
+    private static final SoundEvent SEAL = own("kill_seal");
+    private static final SoundEvent SHATTER = own("kill_shatter");
+
     private static final int MAX_SCENES = 12;
 
     private static final class Scene {
@@ -149,6 +157,13 @@ public final class KillEffects {
             case UFO: return 56;
             case ANVIL: return 34;
             case DRAGON: return 44;
+            case SHOCKWAVE: return 30;
+            case BURN: return 56;
+            case PRISON: return 52;
+            case KNEEL: return 50;
+            case KNOCKOUT: return 48;
+            case THROW: return 44;
+            case TELEKINESIS: return 56;
             case EXPLOSION:
             default: return 40;
         }
@@ -175,6 +190,13 @@ public final class KillEffects {
             case UFO -> ufo(s);
             case ANVIL -> anvil(s);
             case DRAGON -> dragon(s);
+            case SHOCKWAVE -> shockwave(s);
+            case BURN -> burn(s);
+            case PRISON -> prison(s);
+            case KNEEL -> kneel(s);
+            case KNOCKOUT -> knockout(s);
+            case THROW -> thrown(s);
+            case TELEKINESIS -> telekinesis(s);
             default -> explosion(s);
         }
     }
@@ -1192,6 +1214,13 @@ public final class KillEffects {
             if (s.mode == KillMode.SINGULARITY) drawSingularity(s, t);
             if (s.mode == KillMode.ANVIL) drawAnvil(s, t);
             if (s.mode == KillMode.DRAGON) drawDragon(s, t);
+            if (s.mode == KillMode.SHOCKWAVE) drawShockwave(s, t);
+            if (s.mode == KillMode.BURN) drawBurn(s, t);
+            if (s.mode == KillMode.PRISON) drawPrison(s, t);
+            if (s.mode == KillMode.KNEEL) drawKneel(s, t);
+            if (s.mode == KillMode.KNOCKOUT) drawKnockout(s, t);
+            if (s.mode == KillMode.THROW) drawThrown(s, t);
+            if (s.mode == KillMode.TELEKINESIS) drawTelekinesis(s, t);
             if (s.mode != KillMode.PITBIKE) continue;
             if (t >= 39) continue;
             double x = bikeX(t);
@@ -1424,6 +1453,348 @@ public final class KillEffects {
         GizmoStyle style = GizmoStyle.fill(0xFF000000 | Palette.scale(color, shade));
         Gizmos.rect(a, b, c, d, style);
         Gizmos.rect(d, c, b, a, style);
+    }
+
+    // ============================================================ scenes with a posed figure of the victim
+
+    /** Figure pose: angles in radians, pitch is around the side axis, positive leans towards the player. */
+    private static final class Pose {
+        double lift, slide, pitch, roll, spin;
+        double legL, legR, kneeL, kneeR, armL, armR, spread, head;
+    }
+
+    private static Vec3 rotX(Vec3 v, double a) {
+        double c = Math.cos(a), n = Math.sin(a);
+        return new Vec3(v.x, v.y * c - v.z * n, v.y * n + v.z * c);
+    }
+
+    private static Vec3 rotY(Vec3 v, double a) {
+        double c = Math.cos(a), n = Math.sin(a);
+        return new Vec3(v.x * c + v.z * n, v.y, v.z * c - v.x * n);
+    }
+
+    private static Vec3 rotZ(Vec3 v, double a) {
+        double c = Math.cos(a), n = Math.sin(a);
+        return new Vec3(v.x * c - v.y * n, v.x * n + v.y * c, v.z);
+    }
+
+    /** Local figure space (x side, y up, z towards the player, origin at the hips) to the world. */
+    private static Vec3 world(Scene s, Pose p, Vec3 v) {
+        Vec3 r = rotY(rotZ(rotX(v, p.pitch), p.roll), p.spin);
+        double fx = Math.cos(s.facing), fz = Math.sin(s.facing);
+        return new Vec3(s.x + fx * (r.z + p.slide) - fz * r.x, s.y + p.lift + r.y, s.z + fz * (r.z + p.slide) + fx * r.x);
+    }
+
+    /** A box hanging from {@code from} to {@code to}, in figure space. */
+    private static void limb(Scene s, Pose p, Vec3 from, Vec3 to, double half, int color) {
+        Vec3 axis = to.subtract(from).normalize();
+        Vec3 side = new Vec3(1, 0, 0);
+        Vec3 u = side.subtract(axis.scale(axis.dot(side))).normalize().scale(half);
+        Vec3 w = axis.cross(u).normalize().scale(half);
+        Vec3[] a = {from.add(u).add(w), from.subtract(u).add(w), from.subtract(u).subtract(w), from.add(u).subtract(w)};
+        Vec3[] b = new Vec3[4];
+        for (int i = 0; i < 4; i++) b[i] = world(s, p, a[i].add(to.subtract(from)));
+        for (int i = 0; i < 4; i++) a[i] = world(s, p, a[i]);
+        float[] shade = {1f, 0.82f, 0.68f, 0.82f};
+        for (int i = 0; i < 4; i++) face(a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i], color, shade[i]);
+        face(a[0], a[1], a[2], a[3], color, 0.6f);
+        face(b[0], b[1], b[2], b[3], color, 1f);
+    }
+
+    /** Direction of a hanging limb swung forward by {@code angle} and out to the side by {@code out}. */
+    private static Vec3 hang(double length, double angle, double out) {
+        return new Vec3(Math.sin(out) * length, -Math.cos(angle) * Math.cos(out) * length, Math.sin(angle) * Math.cos(out) * length);
+    }
+
+    private static void body(Scene s, Pose p, int skin, int legs) {
+        limb(s, p, new Vec3(0, 0, 0), new Vec3(0, 0.62, 0), 0.17, skin);
+        Vec3 neck = new Vec3(0, 0.64, 0);
+        limb(s, p, neck, neck.add(rotX(new Vec3(0, 0.38, 0), p.head)), 0.19, skin);
+        for (int side = -1; side <= 1; side += 2) {
+            double leg = side < 0 ? p.legL : p.legR, knee = side < 0 ? p.kneeL : p.kneeR, arm = side < 0 ? p.armL : p.armR;
+            Vec3 hip = new Vec3(side * 0.09, 0, 0);
+            Vec3 k = hip.add(hang(0.36, leg, 0));
+            limb(s, p, hip, k, 0.085, legs);
+            limb(s, p, k, k.add(hang(0.36, leg - knee, 0)), 0.078, legs);
+            Vec3 shoulder = new Vec3(side * 0.26, 0.58, 0);
+            limb(s, p, shoulder, shoulder.add(hang(0.62, arm, side * p.spread)), 0.075, skin);
+        }
+    }
+
+    private static void seg(Scene s, double y, double r0, double r1, double a0, double a1, int color) {
+        face(pt(s, Math.cos(a0) * r0, y, Math.sin(a0) * r0), pt(s, Math.cos(a0) * r1, y, Math.sin(a0) * r1),
+            pt(s, Math.cos(a1) * r1, y, Math.sin(a1) * r1), pt(s, Math.cos(a1) * r0, y, Math.sin(a1) * r0), color, 1f);
+    }
+
+    private static void circle(Scene s, double y, double r, int rgb, double alpha, float width) {
+        for (int i = 0; i < 48; i++) {
+            double a0 = Math.PI * 2 * i / 48, a1 = Math.PI * 2 * (i + 1) / 48;
+            gline(pt(s, Math.cos(a0) * r, y, Math.sin(a0) * r), pt(s, Math.cos(a1) * r, y, Math.sin(a1) * r), rgb, alpha, width);
+        }
+    }
+
+    // ------------------------------------------------------------ shockwave
+
+    private static void shockwave(Scene s) {
+        if (s.age == 0) sound(s, BOOM, 1f, 1f);
+        if (s.age == 2) {
+            glow(s, Shape.GLOW, s.x, s.cy(), s.z, 0, 0, 0, WHITE, 0f, 1.5f, 6, 0.9f);
+            burst(s, s.x, s.y + 0.2, s.z, n(s, 28), 0.34, ICE, 0.09f, 14);
+        }
+    }
+
+    private static void drawShockwave(Scene s, double t) {
+        for (int w = 0; w < 3; w++) {
+            double u = (t - w * 4) / 18.0;
+            if (u <= 0 || u >= 1) continue;
+            double r = easeOut(u) * (5.5 - w) * s.fx.size, a = 1 - u;
+            int col = tint(s, w == 0 ? WHITE : ICE, w * 0.2f);
+            circle(s, 0.05 + w * 0.02, r, col, a, 5f);
+            circle(s, 0.05 + w * 0.02, r * 0.9, col, a * 0.5, 2f);
+            circle(s, 0.3 * (1 - u), r * 0.96, col, a * 0.35, 1.5f);
+        }
+        // cracks running out along the ground
+        double grow = easeOut(t / 6.0), fade = clamp01((28 - t) / 8.0);
+        for (int i = 0; i < 9; i++) {
+            double ang = i * Math.PI * 2 / 9 + 0.3, x = 0, z = 0;
+            for (int j = 0; j < 4; j++) {
+                double turn = ang + Math.sin(i * 12.9 + j * 4.7) * 0.6, len = 0.55 * grow * s.fx.size;
+                double nx = x + Math.cos(turn) * len, nz = z + Math.sin(turn) * len;
+                gline(pt(s, x, 0.03, z), pt(s, nx, 0.03, nz), 0x101014, fade, 4f - j * 0.7f);
+                x = nx;
+                z = nz;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ burn
+
+    private static void burn(Scene s) {
+        int a = s.age;
+        RandomSource r = s.level.random;
+        if (a == 0) sound(s, SoundEvents.FIRECHARGE_USE, 1f, 0.8f);
+        if (a % 8 == 0 && a < 40) sound(s, SoundEvents.FIRE_AMBIENT, 1f, 1.1f);
+        double left = 1.8 * (1 - clamp01((a - 28) / 24.0));
+        if (a < 46) {
+            for (int i = 0; i < n(s, 3); i++) {
+                double x = s.x + (r.nextDouble() - 0.5) * 0.6, y = s.y + r.nextDouble() * Math.max(0.2, left), z = s.z + (r.nextDouble() - 0.5) * 0.6;
+                s.level.addParticle(ParticleTypes.FLAME, x, y, z, 0, 0.04, 0);
+                glow(s, Shape.GLOW, x, y, z, 0, 0.05, 0, i % 2 == 0 ? ORANGE : EMBER, 0f, 0.3f, 9, 0.6f);
+            }
+        }
+        if (a % 3 == 0 && a > 10) s.level.addParticle(ParticleTypes.LARGE_SMOKE, s.x, s.y + left, s.z, 0, 0.07, 0);
+        if (a >= 28 && a % 2 == 0) embers(s, 2);
+    }
+
+    private static void drawBurn(Scene s, double t) {
+        Pose p = new Pose();
+        double crumble = clamp01((t - 28) / 20.0);
+        p.lift = 0.72 * (1 - crumble * 0.9);
+        p.armL = p.armR = Math.sin(t * 0.9) * 0.5 * (1 - crumble) + 0.3;
+        p.spread = 0.35;
+        p.kneeL = p.kneeR = crumble * 2.4;
+        p.legL = p.legR = crumble * 1.3;
+        p.pitch = crumble * 1.1;
+        int char_ = Palette.lerp(0xE9E9F0, 0x14100E, (float) clamp01(t / 22.0));
+        if (t < 50) body(s, p, char_, char_);
+        // glowing ash left on the ground
+        double a = clamp01((t - 30) / 12.0);
+        for (int i = 0; i < 22 && a > 0; i++) {
+            double ang = i * 2.4, rr = 0.55 * Math.sqrt((i + 1) / 22.0) * a;
+            seg(s, 0.02 + i * 0.001, rr * 0.5, rr, ang, ang + 0.7, i % 4 == 0 ? Palette.scale(EMBER, (float) clamp01((56 - t) / 16.0) + 0.2f) : 0x1A1614);
+        }
+    }
+
+    // ------------------------------------------------------------ prison: a sealed cube closes on the figure
+
+    private static final int PR_CLOSE = 20, PR_BREAK = 42;
+
+    private static void prison(Scene s) {
+        int a = s.age;
+        if (a == 0) sound(s, SEAL, 1f, 1f);
+        if (a == PR_BREAK) {
+            sound(s, SHATTER, 1f, 1f);
+            for (int i = 0; i < n(s, 26); i++) {
+                RandomSource r = s.level.random;
+                shard(s, s.x, s.y + 0.6, s.z, (r.nextDouble() - 0.5) * 0.4, r.nextDouble() * 0.3, (r.nextDouble() - 0.5) * 0.4, VIOLET, 0.09f, 18, 0.04f);
+            }
+            burst(s, s.x, s.y + 0.6, s.z, n(s, 18), 0.2, WHITE, 0.08f, 12);
+        }
+    }
+
+    private static void drawPrison(Scene s, double t) {
+        if (t >= PR_BREAK) return;
+        double close = easeOut(t / PR_CLOSE);
+        Pose p = new Pose();
+        p.lift = 0.72 + 0.25 * close;
+        p.armL = p.armR = 0.2;
+        p.spread = 0.5 * close;
+        double shrink = clamp01((t - 32) / 10.0);
+        if (shrink < 0.6) body(s, p, 0xE9E9F0, VICTIM_LEGS);
+        double cy = 0.95, half = (1.9 - 1.15 * close) * (1 - 0.75 * shrink) * s.fx.size;
+        double turn = (1 - close) * 2.2 + shrink * 5;
+        int edge = tint(s, VIOLET, 0f);
+        Vec3[] c = new Vec3[8];
+        for (int i = 0; i < 8; i++) {
+            Vec3 v = rotY(new Vec3((i & 1) == 0 ? -half : half, (i & 2) == 0 ? -half : half, (i & 4) == 0 ? -half : half), turn);
+            c[i] = pt(s, v.x, cy + v.y, v.z);
+        }
+        int[][] faces = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};
+        for (int[] f : faces) {
+            GizmoStyle glass = GizmoStyle.fill(argb(VOID, 0.18 + 0.6 * clamp01((t - PR_CLOSE) / 12.0)));
+            Gizmos.rect(c[f[0]], c[f[1]], c[f[2]], c[f[3]], glass);
+            Gizmos.rect(c[f[3]], c[f[2]], c[f[1]], c[f[0]], glass);
+            for (int k = 0; k < 4; k++) gline(c[f[k]], c[f[(k + 1) % 4]], edge, 1, 5f);
+            // diagonals make the sealing marks
+            gline(c[f[0]], c[f[2]], edge, 0.45 * close, 2f);
+            gline(c[f[1]], c[f[3]], edge, 0.45 * close, 2f);
+        }
+        circle(s, 0.04, half * 1.5, edge, close, 3f);
+        circle(s, 0.04, half * 1.2, edge, close * 0.6, 1.5f);
+    }
+
+    // ------------------------------------------------------------ kneel
+
+    private static void kneel(Scene s) {
+        if (s.age == 12) {
+            sound(s, BOOM, 0.6f, 1.4f);
+            ring(s, 0, 1.4f, 12, GREY);
+        }
+        if (s.age == 46) burst(s, s.x, s.y + 0.6, s.z, n(s, 24), 0.12, WHITE, 0.08f, 16);
+    }
+
+    private static void drawKneel(Scene s, double t) {
+        if (t >= 46) return;
+        double k = easeOut((t - 4) / 9.0), bow = easeOut((t - 22) / 14.0);
+        Pose p = new Pose();
+        p.lift = 0.72 - 0.32 * k;
+        p.legL = p.legR = 0.15 * k;
+        p.kneeL = p.kneeR = 1.75 * k;
+        p.pitch = 0.28 * bow;
+        p.head = 0.7 * bow;
+        p.armL = p.armR = 0.35 * k;
+        body(s, p, 0xE9E9F0, VICTIM_LEGS);
+    }
+
+    // ------------------------------------------------------------ knockout
+
+    private static void knockout(Scene s) {
+        if (s.age == 0) sound(s, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 0.8f);
+        if (s.age == 16) {
+            sound(s, BOOM, 0.5f, 1.6f);
+            ring(s, 0, 1.6f, 10, GREY);
+        }
+    }
+
+    private static void drawKnockout(Scene s, double t) {
+        if (t >= 46) return;
+        double fall = clamp01((t - 4) / 12.0);
+        fall *= fall;
+        double bounce = t > 16 && t < 22 ? Math.sin((t - 16) / 6.0 * Math.PI) * 0.1 : 0;
+        Pose p = new Pose();
+        p.lift = 0.72 - 0.54 * fall + bounce;
+        p.pitch = -Math.PI / 2 * fall;
+        p.roll = t < 4 ? Math.sin(t * 2.5) * 0.15 : 0;
+        p.slide = -0.7 * fall;
+        p.armL = 2.5 * fall;
+        p.armR = 0.4 * fall;
+        p.spread = 0.7 * fall;
+        p.legL = 0.3 * fall;
+        body(s, p, 0xE9E9F0, VICTIM_LEGS);
+        // stars circling over the head
+        if (t > 18) {
+            Vec3 head = world(s, p, new Vec3(0, 0.85, 0));
+            for (int i = 0; i < 4; i++) {
+                double a = t * 0.3 + i * Math.PI / 2;
+                Vec3 m = head.add(Math.cos(a) * 0.35, 0.4, Math.sin(a) * 0.35);
+                int col = tint(s, YELLOW, i * 0.2f);
+                gline(m.add(-0.08, 0, 0), m.add(0.08, 0, 0), col, 1, 3f);
+                gline(m.add(0, -0.08, 0), m.add(0, 0.08, 0), col, 1, 3f);
+                gline(m.add(0, 0, -0.08), m.add(0, 0, 0.08), col, 1, 3f);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------ throw: the body flies away and lands
+
+    private static final int TH_LAND = 24;
+
+    private static Pose thrownPose(double t) {
+        double u = clamp01(t / TH_LAND);
+        Pose p = new Pose();
+        p.slide = -6.0 * u - (t > TH_LAND ? 0.9 * easeOut((t - TH_LAND) / 8.0) : 0);
+        p.lift = 0.72 + 6.6 * u * (1 - u) - 0.54 * u;
+        p.pitch = -Math.PI * 2.5 * u;
+        p.armL = p.armR = 2.2 * Math.sin(u * Math.PI);
+        p.spread = 0.6;
+        p.legL = 0.6 * Math.sin(u * 9);
+        p.legR = -p.legL;
+        return p;
+    }
+
+    private static void thrown(Scene s) {
+        if (s.age == 0) sound(s, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1f, 0.6f);
+        if (s.age == TH_LAND) {
+            double back = 6.0;
+            double x = s.x - Math.cos(s.facing) * back, z = s.z - Math.sin(s.facing) * back;
+            burst(s, x, s.y + 0.2, z, n(s, 30), 0.25, GREY, 0.11f, 14);
+            sound(s, BOOM, 0.8f, 1.2f);
+        }
+    }
+
+    private static void drawThrown(Scene s, double t) {
+        if (t >= 42) return;
+        Pose p = thrownPose(Math.min(t, TH_LAND + 8));
+        body(s, p, 0xE9E9F0, VICTIM_LEGS);
+        for (int i = 1; i < 10; i++) {
+            double t0 = Math.min(TH_LAND, t) - i, t1 = t0 + 1;
+            if (t0 < 0 || t > TH_LAND + 6) break;
+            gline(world(s, thrownPose(t0), new Vec3(0, 0.3, 0)), world(s, thrownPose(t1), new Vec3(0, 0.3, 0)),
+                tint(s, WHITE, i * 0.1f), 1 - i / 10.0, 6f - i * 0.5f);
+        }
+    }
+
+    // ------------------------------------------------------------ telekinesis: lifted, twisted, slammed
+
+    private static final int TK_DROP = 40;
+
+    private static void telekinesis(Scene s) {
+        int a = s.age;
+        if (a == 0) sound(s, SEAL, 0.8f, 1.6f);
+        if (a == TK_DROP + 4) {
+            sound(s, BOOM, 1f, 0.9f);
+            ring(s, 0, 2.8f, 14, VIOLET);
+            burst(s, s.x, s.y + 0.2, s.z, n(s, 30), 0.3, VIOLET, 0.1f, 16);
+        }
+        if (a > 4 && a < TK_DROP && a % 3 == 0) {
+            RandomSource r = s.level.random;
+            glow(s, Shape.SPARKLE, s.x + (r.nextDouble() - 0.5) * 1.6, s.y + 0.1, s.z + (r.nextDouble() - 0.5) * 1.6,
+                0, 0.09, 0, VIOLET, 0f, 0.09f, 18, 1f);
+        }
+    }
+
+    private static void drawTelekinesis(Scene s, double t) {
+        if (t >= 54) return;
+        double up = easeOut(t / 26.0), drop = clamp01((t - TK_DROP) / 4.0);
+        drop *= drop;
+        Pose p = new Pose();
+        p.lift = (0.72 + 2.0 * up + Math.sin(t * 0.25) * 0.08 * up) * (1 - drop) + 0.18 * drop;
+        p.spin = up * Math.sin(t * 0.09) * 1.4 * (1 - drop);
+        p.pitch = -0.35 * up * (1 - drop) - Math.PI / 2 * drop;
+        p.roll = Math.sin(t * 0.17) * 0.3 * up * (1 - drop);
+        p.head = -0.5 * up;
+        p.armL = p.armR = 0.4 * up;
+        p.spread = 1.1 * up;
+        p.legL = -0.2 * up;
+        p.kneeR = 0.8 * up * (1 - drop);
+        body(s, p, 0xE9E9F0, VICTIM_LEGS);
+        if (t >= TK_DROP) return;
+        int col = tint(s, VIOLET, 0f);
+        for (int i = 0; i < 3; i++) {
+            double y = p.lift - 0.5 + i * 0.55 + Math.sin(t * 0.3 + i) * 0.1;
+            circle(s, y, (0.75 - i * 0.08) * up, col, 0.8 * up, 2.5f);
+        }
+        circle(s, 0.04, 1.1 * up, col, up, 4f);
     }
 
     // ---------------------------------------------------------------- helpers

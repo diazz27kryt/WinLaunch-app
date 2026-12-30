@@ -949,5 +949,12 @@
   "winvisuals.gui.opt.landingsize": "Size",
   "winvisuals.gui.desc.landingsize": "How big the landing effect is",
   "winvisuals.gui.mod.itemphysics": "Item physics",
-  "winvisuals.gui.moddesc.itemphysics": "Dropped items lie on the ground"
+  "winvisuals.gui.moddesc.itemphysics": "Dropped items lie on the ground",
+  "winvisuals.gui.kill.shockwave": "Shockwave",
+  "winvisuals.gui.kill.burn": "Burn up",
+  "winvisuals.gui.kill.prison": "Prison cube",
+  "winvisuals.gui.kill.kneel": "On the knees",
+  "winvisuals.gui.kill.knockout": "Knockout",
+  "winvisuals.gui.kill.throw": "Throw",
+  "winvisuals.gui.kill.telekinesis": "Telekinesis"
 }
