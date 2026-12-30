@@ -61,6 +61,10 @@ public final class Island {
 
     /** Top-centre watermark: a glass pill with the logo, name, FPS and ping, and a small one with time and nickname. */
     public static void render(GuiGraphics gui, Minecraft mc) {
+        if (VisualsConfig.get().compactWatermark) {
+            compact(gui, mc);
+            return;
+        }
         final float sc = 0.82f;
         final int h = 18, y = 6, pad = 8, gap = 6;
         String nick = mc.player == null ? mc.getUser().getName() : mc.player.getName().getString();
@@ -113,6 +117,38 @@ public final class Island {
         HudKit.dot(gui, cx, y + h / 2, 0x55FFFFFF);
         cx += gap + 2;
         HudKit.text(gui, tail, cx, ty, bat >= 0 && bat <= 15 ? 0xFFFF6B6B : 0xFFB4B8C6, sc);
+    }
+
+    /** One small dark plate at the top centre: logo, WV, FPS and ping, split by thin lines. */
+    private static void compact(GuiGraphics gui, Minecraft mc) {
+        final float sc = 0.82f;
+        final int h = 17, y = 5, pad = 7, gap = 6;
+        final int logoH = 9, logoW = Math.round(logoH * 256f / 104f);
+        String[] parts = {"WV", Math.round(PerfGovernor.fps()) + " fps", ping(mc) + "ms"};
+
+        int w = pad + logoW + 4 + pad;
+        for (String s : parts) w += HudKit.textWidth(s, sc);
+        w += (parts.length - 1) * (gap * 2 + 1);
+        int x = (gui.guiWidth() - w) / 2;
+        int ty = y + HudKit.textY(h, sc);
+
+        // Soft shadow, hairline rim, then the plate itself.
+        HudKit.fill(gui, x - 2, y - 1, w + 4, h + 4, 7, 0x30000000);
+        HudKit.fill(gui, x - 1, y - 1, w + 2, h + 2, 6, 0x24FFFFFF);
+        HudKit.fill(gui, x, y, w, h, 5, 0xF20D0F14);
+
+        int cx = x + pad;
+        HudKit.image(gui, LOGO, cx, y + (h - logoH) / 2, logoW, logoH, 256, 104, 0xFFFFFFFF);
+        cx += logoW + 4;
+        for (int i = 0; i < parts.length; i++) {
+            if (i > 0) {
+                cx += gap;
+                gui.fill(cx, y + 5, cx + 1, y + h - 5, 0x50FFFFFF);
+                cx += 1 + gap;
+            }
+            HudKit.text(gui, parts[i], cx, ty, i == 0 ? 0xFFFFFFFF : 0xFFDDE0EA, sc);
+            cx += HudKit.textWidth(parts[i], sc);
+        }
     }
 
     /** Filled rectangle with fully rounded ends. */

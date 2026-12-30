@@ -128,6 +128,7 @@
   "key.winvisuals.nightvision": "Night Vision",
   "winvisuals.gui.opt.nightvision": "Night Vision",
   "winvisuals.gui.desc.nightvision": "Bright caves and nights (key N)",
+  "winvisuals.gui.opt.compactwm": "Compact WV watermark",
   "winvisuals.gui.opt.island": "Island",
   "winvisuals.gui.desc.island": "Top bar: WinVisuals, FPS, Moscow time, battery",
   "winvisuals.gui.opt.hittest": "Preview",
