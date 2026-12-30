@@ -929,6 +929,8 @@
   "winvisuals.gui.moddesc.fx_aurora": "Новогодний эффект, по умолчанию выключен",
   "winvisuals.gui.mod.fx_frost": "Мороз на экране",
   "winvisuals.gui.moddesc.fx_frost": "Новогодний эффект, по умолчанию выключен",
+  "winvisuals.gui.mod.fx_fireworks": "Новогодний салют",
+  "winvisuals.gui.moddesc.fx_fireworks": "Салют в небе, год огнями и отсчёт 31 декабря",
   "winvisuals.gui.mod.fx_magic": "Магические частицы",
   "winvisuals.gui.moddesc.fx_magic": "Новогодний эффект, по умолчанию выключен",
   "winvisuals.gui.opt.xfxcolor": "Цвет",

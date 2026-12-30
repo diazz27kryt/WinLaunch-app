@@ -69,6 +69,7 @@ public final class XmasModules {
         add("fx_snowflakes", PARTICLES, "Snowflakes", "Снежинки", PART_S);
         add("fx_aurora", PARTICLES, "Aurora", "Северное сияние", PART_S);
         add("fx_frost", PARTICLES, "Frost Screen", "Мороз на экране", PART_S);
+        add("fx_fireworks", PARTICLES, "New Year fireworks", "Новогодний салют", PART_S);
         add("fx_magic", PARTICLES, "Magic Particles", "Магические частицы", PART_S);
     }
 

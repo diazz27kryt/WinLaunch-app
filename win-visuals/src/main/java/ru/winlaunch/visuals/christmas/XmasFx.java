@@ -64,6 +64,7 @@ public final class XmasFx {
         VisualsConfig cfg = VisualsConfig.get();
         XmasConfig x = cfg.xmas;
         spawned = 0;
+        NewYearShow.tick(level, mc);
         if (!cfg.enabled || !x.any() || mc.player == null) return;
         budget = Math.round(70 * x.q());
         long t = level.getGameTime();
@@ -277,6 +278,7 @@ public final class XmasFx {
     public static void hud(GuiGraphics gui, Minecraft mc) {
         VisualsConfig cfg = VisualsConfig.get();
         if (!cfg.enabled || mc.player == null || mc.screen != null || mc.options.hideGui) return;
+        NewYearShow.hud(gui, mc);
         Opt o = on("fx_frost");
         if (o == null) return;
         frames++;

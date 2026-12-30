@@ -448,6 +448,32 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         }
     }
 
+    /** New Year fireworks: the year in the sky, rockets that burst, and the countdown of 31 December. */
+    private static void checkFireworks(ClientGameTestContext context, TestSingleplayerContext world) {
+        world.getServer().runCommand("time set midnight");
+        world.getServer().runCommand("tp @p ~ ~ ~ 0 -28");
+        context.waitTicks(10);
+        int bursts = ru.winlaunch.visuals.christmas.NewYearShow.bursts();
+        int texts = ru.winlaunch.visuals.christmas.NewYearShow.texts();
+        ru.winlaunch.visuals.christmas.NewYearShow.testNow = java.time.LocalDateTime.of(2026, 12, 31, 23, 0);
+        context.runOnClient(client -> ru.winlaunch.visuals.gui.Modules.find("fx_fireworks").setOn.accept(true));
+        context.waitTicks(75);
+        shot(context, "wv_fireworks_year");
+        context.waitTicks(70);
+        shot(context, "wv_fireworks");
+        check("fireworks-year-written", ru.winlaunch.visuals.christmas.NewYearShow.texts() > texts);
+        check("fireworks-burst", ru.winlaunch.visuals.christmas.NewYearShow.bursts() > bursts);
+        context.runOnClient(client -> ru.winlaunch.visuals.gui.Modules.find("fx_fireworks").setOn.accept(false));
+        context.waitTicks(10);
+        int after = ru.winlaunch.visuals.christmas.NewYearShow.bursts();
+        context.waitTicks(60);
+        check("fireworks-stop-when-off", ru.winlaunch.visuals.christmas.NewYearShow.bursts() == after);
+        ru.winlaunch.visuals.christmas.NewYearShow.testNow = null;
+        world.getServer().runCommand("time set noon");
+        world.getServer().runCommand("tp @p ~ ~ ~ 0 0");
+        context.waitTicks(40);
+    }
+
     /** Real attack key on a real mob: hit effects, every ESP style, no ESP through a wall, kill effect. */
     private static void checkCombat(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
         world.getServer().runCommand("time set noon");
@@ -1188,6 +1214,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             cfg.cosmeticHalo = false;
             cfg.cosmeticWings = false;
             checkCombat(context, world, cfg);
+            checkFireworks(context, world);
             checkHuds(context, world, cfg);
             checkMenuExtras(context, cfg);
             checkNewVisuals(context, world, cfg);
