@@ -446,7 +446,8 @@ public final class Modules {
         out.add(mod("potionhud", "interface", "sparkle", () -> c.potionHud, v -> c.potionHud = v));
         out.add(mod("itemhud", "interface", "star", () -> c.itemHud, v -> c.itemHud = v));
         out.add(mod("damageind", "interface", "ring", () -> c.damageIndicator, v -> c.damageIndicator = v));
-        out.add(mod("island", "interface", "sparkle", () -> c.showIsland, v -> c.showIsland = v));
+        out.add(mod("island", "interface", "sparkle", () -> c.showIsland, v -> c.showIsland = v,
+            toggle("compactwm", () -> c.compactWatermark, v -> c.compactWatermark = v)));
 
         // ---- Render
         Module outline = mod("blockoutline", "render", "cube", () -> c.blockOutline, v -> c.blockOutline = v,

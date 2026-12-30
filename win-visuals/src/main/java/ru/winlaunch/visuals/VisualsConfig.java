@@ -297,6 +297,8 @@ public class VisualsConfig {
 
     /** Island at the top centre: name, FPS, Moscow time, battery. */
     public boolean showIsland = true;
+    /** The small one-plate watermark (logo, WV, FPS, ping) instead of the two wide pills. */
+    public boolean compactWatermark = true;
 
     // ---- extra HUD (all off by default)
     public boolean nametags = false;
