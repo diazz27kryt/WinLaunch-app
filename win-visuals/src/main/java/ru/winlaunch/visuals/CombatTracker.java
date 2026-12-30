@@ -22,7 +22,8 @@ public final class CombatTracker {
     /** How long (ticks) an attacked entity is watched for its death. */
     private static final int WATCH_TICKS = 200;
     /** How long (ticks) the target stays selected after the last hit or after leaving the crosshair. */
-    private static final int TARGET_TICKS = 100;
+    /** How long the target stays after the crosshair leaves it: one second, so it does not flicker in a fight. */
+    private static final int TARGET_TICKS = 20;
     private static final double MAX_DIST_SQ = 32.0 * 32.0;
 
     private static final class Watched {
@@ -68,7 +69,7 @@ public final class CombatTracker {
         if (mc.crosshairPickEntity instanceof LivingEntity looked && looked != mc.player && !looked.isDeadOrDying()) {
             if (target != looked) shownHealth = -1f;
             target = looked;
-            targetUntil = now + 60;
+            targetUntil = now + TARGET_TICKS;
         }
 
         // Kill detection: an entity that we hit and that is now dead or dying.
@@ -127,7 +128,8 @@ public final class CombatTracker {
      */
     public static void renderHud(GuiGraphics gui, Minecraft mc, VisualsConfig cfg) {
         LivingEntity e = visibleTarget(mc);
-        if (e == null || !cfg.targetHud || mc.level == null) return;
+        // An open menu or inventory must not be covered by the window.
+        if (e == null || !cfg.targetHud || mc.level == null || mc.screen != null) return;
 
         float max = Math.max(1f, e.getMaxHealth());
         float hp = Math.max(0f, e.getHealth());
@@ -137,8 +139,9 @@ public final class CombatTracker {
 
         int w = 200;
         int h = 66;
-        int x = gui.guiWidth() / 2 + 24;
-        int y = gui.guiHeight() / 2 + 24;
+        // Beside the crosshair, but never past the edge of the screen.
+        int x = Math.max(0, Math.min(gui.guiWidth() / 2 + 24, gui.guiWidth() - w - 4));
+        int y = Math.max(0, Math.min(gui.guiHeight() / 2 + 24, gui.guiHeight() - h - 4));
         int low = ratio > 0.3f ? 0xFFFFFFFF : 0xFFFF7A6B;
 
         String name = e.getName().getString();

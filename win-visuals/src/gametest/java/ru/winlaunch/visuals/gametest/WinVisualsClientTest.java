@@ -518,6 +518,13 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.targetHud = true;
         context.waitTicks(10);
         shot(context, "wv_target_window");
+        check("target-kept-while-looking", context.computeOnClient(client ->
+            ru.winlaunch.visuals.CombatTracker.visibleTarget(client) != null));
+        world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 180 0");
+        context.waitTicks(30);
+        check("target-gone-after-looking-away", context.computeOnClient(client ->
+            ru.winlaunch.visuals.CombatTracker.visibleTarget(client) == null));
+        world.getServer().runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0");
         world.getServer().runCommand("kill @e[type=minecraft:armor_stand]");
         cfg.targetEsp = false;
         cfg.targetHud = false;
