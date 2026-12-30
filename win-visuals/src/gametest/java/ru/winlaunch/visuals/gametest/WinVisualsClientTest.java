@@ -507,6 +507,18 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         context.waitTicks(5);
         check("real-kill-starts-effect", ru.winlaunch.visuals.KillEffects.active() > 0);
         shot(context, "wv_kill_real");
+        // The target window with a fully equipped target and golden hearts.
+        context.waitTicks(40);
+        cfg.killEffects = false;
+        world.getServer().runCommand("execute at @p run summon minecraft:armor_stand ~ ~ ~2.2 {NoGravity:0b,ShowArms:1b,AbsorptionAmount:8f,"
+            + "equipment:{mainhand:{id:\"minecraft:diamond_sword\"},offhand:{id:\"minecraft:shield\"},"
+            + "head:{id:\"minecraft:diamond_helmet\",components:{\"minecraft:damage\":120}},chest:{id:\"minecraft:diamond_chestplate\"},"
+            + "legs:{id:\"minecraft:diamond_leggings\"},feet:{id:\"minecraft:diamond_boots\"}}}");
+        context.waitTicks(40);
+        cfg.targetHud = true;
+        context.waitTicks(10);
+        shot(context, "wv_target_window");
+        world.getServer().runCommand("kill @e[type=minecraft:armor_stand]");
         cfg.targetEsp = false;
         cfg.targetHud = false;
         context.waitTicks(60);
