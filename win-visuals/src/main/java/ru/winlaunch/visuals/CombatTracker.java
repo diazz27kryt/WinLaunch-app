@@ -105,49 +105,131 @@ public final class CombatTracker {
         return e;
     }
 
-    /** Small card with name and health bar, placed next to the crosshair. */
+    private static final net.minecraft.resources.Identifier H_CONTAINER =
+        net.minecraft.resources.Identifier.withDefaultNamespace("hud/heart/container");
+    private static final net.minecraft.resources.Identifier H_FULL =
+        net.minecraft.resources.Identifier.withDefaultNamespace("hud/heart/full");
+    private static final net.minecraft.resources.Identifier H_HALF =
+        net.minecraft.resources.Identifier.withDefaultNamespace("hud/heart/half");
+    private static final net.minecraft.resources.Identifier H_GOLD_FULL =
+        net.minecraft.resources.Identifier.withDefaultNamespace("hud/heart/absorbing_full");
+    private static final net.minecraft.resources.Identifier H_GOLD_HALF =
+        net.minecraft.resources.Identifier.withDefaultNamespace("hud/heart/absorbing_half");
+    private static final net.minecraft.resources.Identifier[] EMPTY_ARMOR = {
+        net.minecraft.resources.Identifier.withDefaultNamespace("container/slot/helmet"),
+        net.minecraft.resources.Identifier.withDefaultNamespace("container/slot/chestplate"),
+        net.minecraft.resources.Identifier.withDefaultNamespace("container/slot/leggings"),
+        net.minecraft.resources.Identifier.withDefaultNamespace("container/slot/boots")};
+
+    /**
+     * Target window next to the crosshair: a 3D model of the target with its real skin and armour, the name, the health
+     * (hearts, golden ones for absorption) and six slots: main hand, off hand, helmet, chestplate, leggings, boots.
+     */
     public static void renderHud(GuiGraphics gui, Minecraft mc, VisualsConfig cfg) {
         LivingEntity e = visibleTarget(mc);
         if (e == null || !cfg.targetHud || mc.level == null) return;
 
         float max = Math.max(1f, e.getMaxHealth());
         float hp = Math.max(0f, e.getHealth());
+        float gold = Math.max(0f, e.getAbsorptionAmount());
         shownHealth = shownHealth < 0f ? hp : shownHealth + (hp - shownHealth) * 0.15f;
         float ratio = Math.max(0f, Math.min(1f, shownHealth / max));
 
-        int w = 150;
-        int h = 30;
+        int w = 200;
+        int h = 66;
         int x = gui.guiWidth() / 2 + 24;
         int y = gui.guiHeight() / 2 + 24;
-        int accent = 0xFF000000 | Palette.rgb(mc.level.getGameTime(), 0f);
-        // The bar is white like in the reference and only turns warm when the target is nearly dead.
-        int bar = ratio > 0.3f ? 0xFFFFFFFF : 0xFFFF7A6B;
+        int low = ratio > 0.3f ? 0xFFFFFFFF : 0xFFFF7A6B;
 
         String name = e.getName().getString();
-        if (mc.font.width(name) > 70) {
-            name = mc.font.plainSubstrByWidth(name, 66) + "..";
+        if (mc.font.width(name) > 80) {
+            name = mc.font.plainSubstrByWidth(name, 76) + "..";
         }
-        String hpText = String.format("%.1f", hp);
+        String hpText = String.format(java.util.Locale.ROOT, "%.1f", hp);
+        String goldText = gold > 0.05f ? String.format(java.util.Locale.ROOT, "+%.1f", gold) : null;
 
         Huds.begin(gui, "target", x, y, w, h);
-        // dark capsule with rounded corners
-        gui.fill(x + 2, y, x + w - 2, y + h, Huds.fade(0xC20B0D14));
-        gui.fill(x + 1, y + 1, x + w - 1, y + h - 1, Huds.fade(0xC20B0D14));
-        gui.fill(x, y + 2, x + w, y + h - 2, Huds.fade(0xC20B0D14));
-        // face: the real skin of a player, a coloured tile with the first letter for everything else
-        int fx = x + 5, fy = y + 5, fs = 20;
-        if (e instanceof net.minecraft.client.player.AbstractClientPlayer ap) {
-            net.minecraft.client.gui.components.PlayerFaceRenderer.draw(gui, ap.getSkin(), fx, fy, fs);
-        } else {
-            gui.fill(fx, fy, fx + fs, fy + fs, Huds.fade((accent & 0xFFFFFF) | 0x66000000));
-            String letter = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase();
-            gui.drawString(mc.font, letter, fx + (fs - mc.font.width(letter)) / 2, fy + 6, Huds.fade(0xFFFFFFFF), false);
+        int bg = Huds.fade(0xCC0B0D14);
+        gui.fill(x + 3, y, x + w - 3, y + h, bg);
+        gui.fill(x + 1, y + 1, x + w - 1, y + h - 1, bg);
+        gui.fill(x, y + 3, x + w, y + h - 3, bg);
+        gui.fill(x + 3, y, x + w - 3, y + 1, Huds.fade(0x30FFFFFF));
+        gui.fill(x + 3, y + h - 1, x + w - 3, y + h, Huds.fade(0x30FFFFFF));
+        gui.fill(x, y + 3, x + 1, y + h - 3, Huds.fade(0x30FFFFFF));
+        gui.fill(x + w - 1, y + 3, x + w, y + h - 3, Huds.fade(0x30FFFFFF));
+        // divider between the model and the details
+        gui.fill(x + 52, y + 8, x + 53, y + h - 8, Huds.fade(0x33FFFFFF));
+
+        // the live model of the target: real skin and armour, turning slowly
+        float swing = (float) Math.sin(mc.level.getGameTime() / 40.0) * 18f;
+        net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventoryFollowsMouse(
+            gui, x + 3, y + 4, x + 49, y + h - 4, 26, 0.0625f, x + 26 - 34 + swing, y + 20f, e);
+
+        int tx = x + 60;
+        gui.drawString(mc.font, name, tx, y + 7, Huds.fade(0xFFF2F4FA), false);
+        int rx = x + w - 8;
+        String heart = "\u2764";
+        int heartW = mc.font.width(heart);
+        gui.drawString(mc.font, heart, rx - heartW, y + 7, Huds.fade(0xFFFF4A5A), false);
+        int numX = rx - heartW - 3 - mc.font.width(hpText);
+        gui.drawString(mc.font, hpText, numX, y + 7, Huds.fade(low), false);
+        if (goldText != null) {
+            gui.drawString(mc.font, goldText, numX - 4 - mc.font.width(goldText), y + 7, Huds.fade(0xFFFFD34D), false);
         }
-        gui.drawString(mc.font, name, x + 30, y + 6, Huds.fade(0xFFE8ECF6), false);
-        gui.drawString(mc.font, hpText, x + w - 8 - mc.font.width(hpText), y + 6, Huds.fade(0xFFE8ECF6), false);
-        int bx0 = x + 30, bx1 = x + w - 8, by = y + 19;
-        gui.fill(bx0, by, bx1, by + 3, Huds.fade(0x40FFFFFF));
-        gui.fill(bx0, by, bx0 + Math.max(1, (int) ((bx1 - bx0) * ratio)), by + 3, Huds.fade(bar));
+
+        // hearts: ten containers scaled to the target's maximum health, golden ones after them for absorption
+        float unit = max / 10f;
+        float hearts = ratio * 10f;
+        int full = (int) hearts;
+        boolean half = hearts - full >= 0.5f;
+        int hy = y + 21;
+        for (int i = 0; i < 10; i++) {
+            int hx = tx + i * 8;
+            gui.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, H_CONTAINER, hx, hy, 9, 9,
+                Huds.fade(0xFFFFFFFF));
+            if (i < full) {
+                gui.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, H_FULL, hx, hy, 9, 9,
+                    Huds.fade(0xFFFFFFFF));
+            } else if (i == full && half) {
+                gui.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, H_HALF, hx, hy, 9, 9,
+                    Huds.fade(0xFFFFFFFF));
+            }
+        }
+        float goldHearts = Math.min(6f, gold / unit);
+        int goldFull = (int) goldHearts;
+        boolean goldHalf = goldHearts - goldFull >= 0.5f;
+        int goldCount = goldFull + (goldHalf ? 1 : 0);
+        if (gold > 0.05f && goldCount == 0) goldCount = 1;
+        for (int i = 0; i < goldCount; i++) {
+            int hx = tx + (10 + i) * 8;
+            boolean isHalf = i == goldFull && (goldHalf || goldFull == 0);
+            gui.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, H_CONTAINER, hx, hy, 9, 9,
+                Huds.fade(0xFFFFFFFF));
+            gui.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+                isHalf ? H_GOLD_HALF : H_GOLD_FULL, hx, hy, 9, 9, Huds.fade(0xFFFFFFFF));
+        }
+
+        // slots: main hand, off hand, helmet, chestplate, leggings, boots
+        net.minecraft.world.item.ItemStack[] stacks = {
+            e.getMainHandItem(), e.getOffhandItem(),
+            e.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD),
+            e.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST),
+            e.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS),
+            e.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET)};
+        int sy = y + 38;
+        for (int i = 0; i < 6; i++) {
+            int px = tx + i * 22 + (i >= 2 ? 3 : 0) - 2;
+            gui.fill(px, sy, px + 20, sy + 20, Huds.fade(0x40FFFFFF));
+            gui.fill(px + 1, sy + 1, px + 19, sy + 19, Huds.fade(0xDD10131B));
+            net.minecraft.world.item.ItemStack st = stacks[i];
+            if (!st.isEmpty()) {
+                gui.renderItem(st, px + 2, sy + 2);
+                gui.renderItemDecorations(mc.font, st, px + 2, sy + 2);
+            } else if (i >= 2) {
+                gui.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, EMPTY_ARMOR[i - 2],
+                    px + 2, sy + 2, 16, 16, Huds.fade(0x66FFFFFF));
+            }
+        }
         Huds.end(gui);
     }
 }
