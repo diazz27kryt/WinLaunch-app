@@ -463,10 +463,18 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         context.waitTicks(10);
         shot(context, "wv_hands_moved");
         check("hands-applied", ru.winlaunch.visuals.HandView.applied() > before);
-        cfg.swingStyle = VisualsConfig.SwingStyle.SWEEP;
-        context.runOnClient(client -> client.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
-        context.waitTicks(2);
-        shot(context, "wv_hands_sweep");
+        // every swing style from the normal place, caught in the middle of the movement
+        cfg.handX = 0;
+        cfg.handY = 0;
+        cfg.handSize = 1f;
+        cfg.handTilt = 0f;
+        for (VisualsConfig.SwingStyle style : VisualsConfig.SwingStyle.values()) {
+            cfg.swingStyle = style;
+            context.waitTicks(20);
+            context.runOnClient(client -> client.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+            context.waitTicks(2);
+            shot(context, "wv_hands_swing_" + style.name().toLowerCase());
+        }
         cfg.handView = false;
         cfg.swingStyle = VisualsConfig.SwingStyle.VANILLA;
         cfg.handX = 0;
