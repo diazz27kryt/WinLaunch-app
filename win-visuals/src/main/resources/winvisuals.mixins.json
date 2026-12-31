@@ -23,7 +23,9 @@
     "MinecraftInvoker",
     "PostChainAccessor",
     "PostPassAccessor",
-    "ItemInHandMixin"
+    "ItemInHandMixin",
+    "LoadingLogoMixin",
+    "OptionsMixin"
   ],
   "injectors": {
     "defaultRequire": 1
