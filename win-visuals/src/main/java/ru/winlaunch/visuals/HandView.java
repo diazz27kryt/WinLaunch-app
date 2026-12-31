@@ -43,17 +43,16 @@ public final class HandView {
         switch (c.swingStyle) {
             case SPIN -> pose.mulPose(Axis.XP.rotationDegrees(-360f * swing * swing * (3f - 2f * swing)));
             case CHOP -> {
-                pose.translate(0f, 0.18f * wave * k, 0f);
-                pose.mulPose(Axis.XP.rotationDegrees(-55f * wave * k));
-            }
-            case STAB -> {
-                pose.translate(-side * 0.18f * wave * k, 0.06f * wave * k, -0.45f * wave * k);
+                pose.translate(0f, 0.22f * wave * k, 0f);
                 pose.mulPose(Axis.XP.rotationDegrees(-25f * wave * k));
             }
+            case STAB -> {
+                pose.translate(-side * 0.04f * wave * k, 0.14f * wave * k, -0.3f * wave * k);
+                pose.mulPose(Axis.XP.rotationDegrees(-12f * wave * k));
+            }
             case SWEEP -> {
-                pose.translate(-side * 0.35f * wave * k, 0f, 0f);
-                pose.mulPose(Axis.ZP.rotationDegrees(side * 65f * wave * k));
-                pose.mulPose(Axis.YP.rotationDegrees(side * 30f * wave * k));
+                pose.translate(side * 0.08f * wave * k, 0.2f * wave * k, -0.08f * wave * k);
+                pose.mulPose(Axis.ZP.rotationDegrees(side * 30f * wave * k));
             }
             default -> { }
         }
