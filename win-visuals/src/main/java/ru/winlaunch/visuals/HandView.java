@@ -24,7 +24,15 @@ public final class HandView {
      */
     public static void apply(PoseStack pose, InteractionHand hand, float side, float swing) {
         VisualsConfig c = VisualsConfig.get();
-        if (!c.enabled || !c.handView) return;
+        if (!c.enabled) return;
+        if (c.miniItems) {
+            // Smaller item and arm, around the place where the item is held.
+            float qx = side * 0.56f, qy = -0.52f, qz = -0.72f;
+            pose.translate(qx, qy, qz);
+            pose.scale(c.miniSize, c.miniSize, c.miniSize);
+            pose.translate(-qx, -qy, -qz);
+        }
+        if (!c.handView) return;
         applied++;
         pose.translate(side * c.handX * 0.04f, c.handY * 0.04f, c.handZ * 0.05f);
         // Turn and scale around the place where the item is held, not around the eye.

@@ -461,6 +461,8 @@ public final class Modules {
             slider("handz", -10, 10, 1, () -> (float) c.handZ, v -> c.handZ = Math.round(v), Fmt.INT),
             slider("handsize", 0.4f, 1.6f, 0.05f, () -> c.handSize, v -> c.handSize = v, Fmt.TIMES),
             slider("handtilt", -60, 60, 5, () -> c.handTilt, v -> c.handTilt = v, Fmt.INT)));
+        out.add(mod("miniitems", "render", "cube", () -> c.miniItems, v -> c.miniItems = v,
+            slider("minisize", 0.3f, 1f, 0.05f, () -> c.miniSize, v -> c.miniSize = v, Fmt.TIMES)));
         Module outline = mod("blockoutline", "render", "cube", () -> c.blockOutline, v -> c.blockOutline = v,
             choice("outlinestyle", VisualsConfig.OutlineStyle.values(), () -> c.outlineStyle, v -> c.outlineStyle = v, "outline"),
             slider("outlinewidth", 0.4f, 4f, 0.1f, () -> c.outlineWidth, v -> c.outlineWidth = v, Fmt.TIMES));

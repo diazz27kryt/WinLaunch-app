@@ -111,6 +111,10 @@ public class VisualsConfig {
     public SwingStyle swingStyle = SwingStyle.VANILLA;
     public int handX = 0, handY = 0, handZ = 0;
     public float handSize = 1f, handTilt = 0f, swingPower = 1f;
+
+    /** Module "mini items": the item in the first person hand is drawn smaller. */
+    public boolean miniItems = false;
+    public float miniSize = 0.6f;
     public ColorSource outlineColorSource = ColorSource.THEME;
     public String outlineColor = "FFFFFF";
     public float outlineWidth = 1f;
@@ -209,6 +213,7 @@ public class VisualsConfig {
         handY = Math.max(-10, Math.min(handY, 10));
         handZ = Math.max(-10, Math.min(handZ, 10));
         handSize = handSize >= 0.4f ? Math.min(handSize, 1.6f) : 1f;
+        miniSize = miniSize >= 0.3f ? Math.min(miniSize, 1f) : 0.6f;
         handTilt = handTilt >= -60f ? Math.min(handTilt, 60f) : 0f;
         swingPower = swingPower >= 0.2f ? Math.min(swingPower, 2f) : 1f;
         if (totemStyle == null) totemStyle = TotemStyle.GOLD;
