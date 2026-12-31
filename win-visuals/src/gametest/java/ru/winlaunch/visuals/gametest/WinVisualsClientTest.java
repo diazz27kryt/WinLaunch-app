@@ -448,6 +448,35 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         }
     }
 
+    /** The held item moved and turned, and one swing style in the middle of its movement. */
+    private static void checkHands(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
+        world.getServer().runCommand("item replace entity @p weapon.mainhand with minecraft:diamond_sword");
+        context.waitTicks(30);
+        shot(context, "wv_hands_vanilla");
+        int before = ru.winlaunch.visuals.HandView.applied();
+        check("hands-off-changes-nothing", before == 0);
+        cfg.handView = true;
+        cfg.handX = -4;
+        cfg.handY = 3;
+        cfg.handSize = 0.7f;
+        cfg.handTilt = 20f;
+        context.waitTicks(10);
+        shot(context, "wv_hands_moved");
+        check("hands-applied", ru.winlaunch.visuals.HandView.applied() > before);
+        cfg.swingStyle = VisualsConfig.SwingStyle.SWEEP;
+        context.runOnClient(client -> client.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+        context.waitTicks(2);
+        shot(context, "wv_hands_sweep");
+        cfg.handView = false;
+        cfg.swingStyle = VisualsConfig.SwingStyle.VANILLA;
+        cfg.handX = 0;
+        cfg.handY = 0;
+        cfg.handSize = 1f;
+        cfg.handTilt = 0f;
+        world.getServer().runCommand("item replace entity @p weapon.mainhand with minecraft:air");
+        context.waitTicks(10);
+    }
+
     /** New Year fireworks: the year in the sky, rockets that burst, and the countdown of 31 December. */
     private static void checkFireworks(ClientGameTestContext context, TestSingleplayerContext world) {
         world.getServer().runCommand("time set midnight");
@@ -1234,6 +1263,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             cfg.cosmeticWings = false;
             checkCombat(context, world, cfg);
             checkFireworks(context, world);
+            checkHands(context, world, cfg);
             checkHuds(context, world, cfg);
             checkMenuExtras(context, cfg);
             checkNewVisuals(context, world, cfg);

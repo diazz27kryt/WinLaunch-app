@@ -105,6 +105,12 @@ public class VisualsConfig {
 
     public boolean blockOutline = false;
     public OutlineStyle outlineStyle = OutlineStyle.BOX;
+    public enum SwingStyle { VANILLA, SPIN, CHOP, STAB, SWEEP }
+    /** Module "hands": place, size and tilt of the held item and the look of its swing. */
+    public boolean handView = false;
+    public SwingStyle swingStyle = SwingStyle.VANILLA;
+    public int handX = 0, handY = 0, handZ = 0;
+    public float handSize = 1f, handTilt = 0f, swingPower = 1f;
     public ColorSource outlineColorSource = ColorSource.THEME;
     public String outlineColor = "FFFFFF";
     public float outlineWidth = 1f;
@@ -198,6 +204,13 @@ public class VisualsConfig {
     }
 
     private void sanitizeExtras() {
+        if (swingStyle == null) swingStyle = SwingStyle.VANILLA;
+        handX = Math.max(-10, Math.min(handX, 10));
+        handY = Math.max(-10, Math.min(handY, 10));
+        handZ = Math.max(-10, Math.min(handZ, 10));
+        handSize = handSize >= 0.4f ? Math.min(handSize, 1.6f) : 1f;
+        handTilt = handTilt >= -60f ? Math.min(handTilt, 60f) : 0f;
+        swingPower = swingPower >= 0.2f ? Math.min(swingPower, 2f) : 1f;
         if (totemStyle == null) totemStyle = TotemStyle.GOLD;
         if (totemColorSource == null) totemColorSource = ColorSource.NATURAL;
         if (hitSound == null) hitSound = HitSound.OFF;
