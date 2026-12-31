@@ -453,6 +453,14 @@ public final class Modules {
             toggle("compactwm", () -> c.compactWatermark, v -> c.compactWatermark = v)));
 
         // ---- Render
+        out.add(mod("hands", "render", "sparkle", () -> c.handView, v -> c.handView = v,
+            choice("swingstyle", VisualsConfig.SwingStyle.values(), () -> c.swingStyle, v -> c.swingStyle = v, "swing"),
+            slider("swingpower", 0.2f, 2f, 0.1f, () -> c.swingPower, v -> c.swingPower = v, Fmt.TIMES),
+            slider("handx", -10, 10, 1, () -> (float) c.handX, v -> c.handX = Math.round(v), Fmt.INT),
+            slider("handy", -10, 10, 1, () -> (float) c.handY, v -> c.handY = Math.round(v), Fmt.INT),
+            slider("handz", -10, 10, 1, () -> (float) c.handZ, v -> c.handZ = Math.round(v), Fmt.INT),
+            slider("handsize", 0.4f, 1.6f, 0.05f, () -> c.handSize, v -> c.handSize = v, Fmt.TIMES),
+            slider("handtilt", -60, 60, 5, () -> c.handTilt, v -> c.handTilt = v, Fmt.INT)));
         Module outline = mod("blockoutline", "render", "cube", () -> c.blockOutline, v -> c.blockOutline = v,
             choice("outlinestyle", VisualsConfig.OutlineStyle.values(), () -> c.outlineStyle, v -> c.outlineStyle = v, "outline"),
             slider("outlinewidth", 0.4f, 4f, 0.1f, () -> c.outlineWidth, v -> c.outlineWidth = v, Fmt.TIMES));

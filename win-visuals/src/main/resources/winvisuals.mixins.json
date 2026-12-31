@@ -22,7 +22,8 @@
     "FogRendererMixin",
     "MinecraftInvoker",
     "PostChainAccessor",
-    "PostPassAccessor"
+    "PostPassAccessor",
+    "ItemInHandMixin"
   ],
   "injectors": {
     "defaultRequire": 1
