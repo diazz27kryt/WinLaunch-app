@@ -23,7 +23,8 @@
     "MinecraftInvoker",
     "PostChainAccessor",
     "PostPassAccessor",
-    "ItemInHandMixin"
+    "ItemInHandMixin",
+    "CharacterModelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -108,6 +108,11 @@ public class VisualsConfig {
     public enum SwingStyle { VANILLA, SPIN, CHOP, STAB, SWEEP }
     /** Module "hands": place, size and tilt of the held item and the look of its swing. */
     public boolean handView = false;
+    /** Module "character": a .glb model from a file instead of the player's own body. */
+    public boolean charModel = false;
+    public String charFile = "";
+    public float charSize = 1f;
+    public int charTurn = 0;
     public SwingStyle swingStyle = SwingStyle.VANILLA;
     public int handX = 0, handY = 0, handZ = 0;
     public float handSize = 1f, handTilt = 0f, swingPower = 1f;
@@ -204,6 +209,9 @@ public class VisualsConfig {
     }
 
     private void sanitizeExtras() {
+        if (charFile == null || charFile.contains("/") || charFile.contains("\\") || charFile.startsWith(".")) charFile = "";
+        charSize = charSize >= 0.3f ? Math.min(charSize, 2f) : 1f;
+        charTurn = Math.floorMod(charTurn, 360);
         if (swingStyle == null) swingStyle = SwingStyle.VANILLA;
         handX = Math.max(-10, Math.min(handX, 10));
         handY = Math.max(-10, Math.min(handY, 10));
