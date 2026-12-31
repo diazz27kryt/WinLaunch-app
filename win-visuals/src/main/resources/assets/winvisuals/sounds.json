@@ -22,5 +22,13 @@
         "stream": false
       }
     ]
+  },
+  "mace_hit": {
+    "sounds": [
+      {
+        "name": "winvisuals:mace_hit",
+        "stream": false
+      }
+    ]
   }
 }

@@ -334,6 +334,7 @@
   "winvisuals.gui.hitsound.pop": "Pop",
   "winvisuals.gui.hitsound.crit": "Crit",
   "winvisuals.gui.hitsound.chime": "Crystal",
+  "winvisuals.gui.hitsound.mace": "Mace",
   "winvisuals.gui.hitsound.arrow": "Arrow",
   "winvisuals.gui.cross.cross": "Cross",
   "winvisuals.gui.cross.t_shape": "T shape",
