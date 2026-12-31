@@ -11,6 +11,9 @@ import net.minecraft.world.entity.Entity;
 public final class HitSounds {
     private HitSounds() {}
 
+    private static final SoundEvent MACE_SOUND =
+        SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("winvisuals", "mace_hit"));
+
     /** Our own short bright ping, made from sine partials. */
     private static final SoundEvent PING_SOUND =
         SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("winvisuals", "hit_ping"));
@@ -24,9 +27,10 @@ public final class HitSounds {
             case CHIME -> SoundEvents.AMETHYST_BLOCK_CHIME;
             case ARROW -> SoundEvents.ARROW_HIT_PLAYER;
             case PING -> PING_SOUND;
+            case MACE -> MACE_SOUND;
             case OFF -> null;
         };
         if (sound == null) return;
-        level.playLocalSound(at.getX(), at.getY() + 1, at.getZ(), sound, SoundSource.PLAYERS, cfg.hitVolume, sound == PING_SOUND ? 1.0f : 1.2f, false);
+        level.playLocalSound(at.getX(), at.getY() + 1, at.getZ(), sound, SoundSource.PLAYERS, cfg.hitVolume, sound == PING_SOUND || sound == MACE_SOUND ? 1.0f : 1.2f, false);
     }
 }

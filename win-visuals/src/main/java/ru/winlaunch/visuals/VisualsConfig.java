@@ -38,7 +38,7 @@ public class VisualsConfig {
 
     public enum TotemStyle { GOLD, PHOENIX, ANGEL, SOULS, CRYSTAL, LIGHTNING, SAKURA, CUSTOM }
 
-    public enum HitSound { OFF, DING, POP, CRIT, CHIME, ARROW, PING }
+    public enum HitSound { OFF, DING, POP, CRIT, CHIME, ARROW, PING, MACE }
 
     public enum CrosshairStyle { CROSS, T_SHAPE, DOT, CIRCLE, SQUARE }
 
