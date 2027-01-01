@@ -453,6 +453,10 @@ public final class Modules {
             toggle("compactwm", () -> c.compactWatermark, v -> c.compactWatermark = v)));
 
         // ---- Render
+        out.add(mod("character", "render", "users", () -> c.charModel, v -> c.charModel = v,
+            action("charfile", t("do.open"), () -> mc().setScreen(new ModelPickScreen(mc().screen))),
+            slider("charsize", 0.3f, 2f, 0.05f, () -> c.charSize, v -> c.charSize = v, Fmt.TIMES),
+            slider("charturn", 0, 270, 90, () -> (float) c.charTurn, v -> c.charTurn = Math.round(v), Fmt.INT)));
         out.add(mod("hands", "render", "sparkle", () -> c.handView, v -> c.handView = v,
             choice("swingstyle", VisualsConfig.SwingStyle.values(), () -> c.swingStyle, v -> c.swingStyle = v, "swing"),
             slider("swingpower", 0.2f, 2f, 0.1f, () -> c.swingPower, v -> c.swingPower = v, Fmt.TIMES),

@@ -25,7 +25,8 @@
     "PostPassAccessor",
     "ItemInHandMixin",
     "LoadingLogoMixin",
-    "OptionsMixin"
+    "OptionsMixin",
+    "CharacterModelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

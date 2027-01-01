@@ -485,6 +485,37 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         context.waitTicks(10);
     }
 
+    /** A model picked from a file replaces the player's body; a broken file is refused. */
+    private static void checkCharacter(ClientGameTestContext context, VisualsConfig cfg) {
+        try {
+            Files.createDirectories(SHOTS);
+            Path good = SHOTS.resolve("wv_test_model.glb");
+            try (java.io.InputStream in = WinVisualsClientTest.class.getResourceAsStream("/wv_test_model.glb")) {
+                Files.write(good, in.readAllBytes());
+            }
+            Path bad = SHOTS.resolve("broken.glb");
+            Files.writeString(bad, "not a model");
+            check("character-off-draws-nothing", ru.winlaunch.visuals.model.CharacterModel.drawn() == 0);
+            check("character-broken-refused", context.computeOnClient(c -> ru.winlaunch.visuals.model.CharacterModel.use(bad)) != null && !cfg.charModel);
+            check("character-loaded", context.computeOnClient(c -> ru.winlaunch.visuals.model.CharacterModel.use(good)) == null && cfg.charModel);
+            context.runOnClient(client -> client.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+            context.waitTicks(20);
+            shot(context, "wv_character");
+            check("character-drawn", ru.winlaunch.visuals.model.CharacterModel.drawn() > 0);
+            context.runOnClient(client -> client.setScreen(new ru.winlaunch.visuals.gui.ModelPickScreen(null)));
+            context.waitTicks(5);
+            shot(context, "wv_character_files");
+            context.runOnClient(client -> {
+                client.setScreen(null);
+                client.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            });
+            cfg.charModel = false;
+            context.waitTicks(5);
+        } catch (IOException e) {
+            check("character-test-" + e, false);
+        }
+    }
+
     /** Real attack key on a real mob: hit effects, every ESP style, no ESP through a wall, kill effect. */
     private static void checkCombat(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
         world.getServer().runCommand("time set noon");
@@ -1270,6 +1301,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             cfg.cosmeticWings = false;
             checkCombat(context, world, cfg);
             checkHands(context, world, cfg);
+            checkCharacter(context, cfg);
             checkHuds(context, world, cfg);
             checkMenuExtras(context, cfg);
             checkNewVisuals(context, world, cfg);
