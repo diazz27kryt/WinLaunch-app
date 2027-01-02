@@ -989,5 +989,7 @@
   "winvisuals.gui.kill.kneel": "На колени",
   "winvisuals.gui.kill.knockout": "Нокаут",
   "winvisuals.gui.kill.throw": "Бросок",
-  "winvisuals.gui.kill.telekinesis": "Телекинез"
+  "winvisuals.gui.kill.telekinesis": "Телекинез",
+  "key.winvisuals.cosmetic_studio": "Открыть Cosmetic Studio",
+  "key.category.winvisuals.studio": "Cosmetic Studio"
 }

@@ -989,5 +989,7 @@
   "winvisuals.gui.kill.kneel": "On the knees",
   "winvisuals.gui.kill.knockout": "Knockout",
   "winvisuals.gui.kill.throw": "Throw",
-  "winvisuals.gui.kill.telekinesis": "Telekinesis"
+  "winvisuals.gui.kill.telekinesis": "Telekinesis",
+  "key.winvisuals.cosmetic_studio": "Open Cosmetic Studio",
+  "key.category.winvisuals.studio": "Cosmetic Studio"
 }

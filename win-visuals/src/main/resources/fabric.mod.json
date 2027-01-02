@@ -10,7 +10,7 @@
   "environment": "client",
   "mixins": ["winvisuals.mixins.json"],
   "entrypoints": {
-    "client": ["ru.winlaunch.visuals.WinVisuals"]
+    "client": ["ru.winlaunch.visuals.WinVisuals", "ru.winlaunch.visuals.cosmetic.studio.CosmeticStudio"]
   },
   "depends": {
     "fabricloader": ">=0.16.0",
