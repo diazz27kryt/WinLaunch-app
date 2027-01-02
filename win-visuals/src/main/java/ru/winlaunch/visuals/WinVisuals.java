@@ -24,6 +24,7 @@ import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import ru.winlaunch.visuals.gui.WinVisualsScreen;
 import ru.winlaunch.visuals.gui.WaypointScreen;
+import ru.winlaunch.visuals.gui.FriendsScreen;
 import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
@@ -38,6 +39,11 @@ public class WinVisuals implements ClientModInitializer {
     private static KeyMapping freeLookKey;
     private static KeyMapping waypointAddKey;
     private static KeyMapping waypointListKey;
+    private static KeyMapping friendsKey;
+
+    public static KeyMapping friendsKey() {
+        return friendsKey;
+    }
 
     public static KeyMapping freeLookKey() {
         return freeLookKey;
@@ -74,6 +80,8 @@ public class WinVisuals implements ClientModInitializer {
             "key.winvisuals.waypoint_add", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, category));
         waypointListKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.winvisuals.waypoint_list", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, category));
+        friendsKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+            "key.winvisuals.friends", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, category));
         TitleWallpaper.init();
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
 
@@ -84,6 +92,8 @@ public class WinVisuals implements ClientModInitializer {
                     b -> client.setScreen(new WinVisualsScreen())).bounds(6, 6, 90, 20).build());
                 Screens.getButtons(screen).add(Button.builder(Component.literal("Вейпоинты"),
                     b -> client.setScreen(new WaypointScreen())).bounds(6, 30, 90, 20).build());
+                Screens.getButtons(screen).add(Button.builder(Component.translatable("winvisuals.gui.friends.button"),
+                    b -> client.setScreen(new FriendsScreen())).bounds(6, 54, 90, 20).build());
             }
         });
 
@@ -123,6 +133,7 @@ public class WinVisuals implements ClientModInitializer {
             if (!cfg.enabled || client.player == null || client.screen != null) return;
             CombatTracker.renderHud(gui, client, cfg);
             Waypoints.renderHud(gui, client, cfg, tickDelta.getGameTimeDeltaPartialTick(true));
+            FriendHud.render(gui, client, cfg, tickDelta.getGameTimeDeltaPartialTick(true));
             Huds.render(gui, client, cfg);
             HudPlus.render(gui, client, cfg);
             ru.winlaunch.visuals.christmas.XmasFx.hud(gui, client);
@@ -176,6 +187,10 @@ public class WinVisuals implements ClientModInitializer {
             }
         }
 
+        while (friendsKey.consumeClick()) {
+            if (mc.screen == null && mc.player != null) mc.setScreen(new FriendsScreen());
+        }
+
         Waypoints.tickShot(mc);
         FreeLook.tick(mc, VisualsConfig.get(), freeLookKey);
 
@@ -188,6 +203,7 @@ public class WinVisuals implements ClientModInitializer {
             TotemEffects.clear();
             PerfGovernor.reset();
             Huds.reset();
+            Friends.clear();
             return;
         }
         if (level != particleLevel) {
@@ -201,6 +217,7 @@ public class WinVisuals implements ClientModInitializer {
         NightVision.tick(mc, cfg);
         if (!cfg.enabled || mc.isPaused()) return;
 
+        Friends.tick(mc);
         Huds.tick(mc.player, level.getGameTime());
         CombatTracker.tick(mc, level, cfg);
         KillEffects.tick(level);
