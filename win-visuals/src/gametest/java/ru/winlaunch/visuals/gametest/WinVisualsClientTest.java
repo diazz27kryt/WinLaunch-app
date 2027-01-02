@@ -768,6 +768,76 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         cfg.cosmeticAura = false;
     }
 
+    /** Cosmetic Studio: the screen and its preview, every new style, presets, export/import and a damaged file. */
+    private static void checkStudio(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
+        for (var e : ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.values()) {
+            context.runOnClient(client -> ru.winlaunch.visuals.cosmetic.studio.StudioConfig.wear(e, false));
+        }
+        context.runOnClient(client -> client.setScreen(new ru.winlaunch.visuals.gui.CosmeticStudioScreen(null)));
+        context.waitTicks(10);
+        studio(context, "wings_feather", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.WINGS, 1, 0, 0, 200f);
+        studio(context, "wings_energy", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.WINGS, 2, 0, 0, 20f);
+        studio(context, "wings_crystal", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.WINGS, 3, 0, 0, 200f);
+        studio(context, "wings_neon", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.WINGS, 4, 0, 2, 20f);
+        studio(context, "cape_pattern", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.CAPE, 3, 1, 1, 200f);
+        studio(context, "back_seal", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.BACK, 0, 0, 0, 200f);
+        studio(context, "back_construction", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.BACK, 2, 0, 0, 200f);
+        studio(context, "back_emblem", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.BACK, 3, 0, 0, 200f);
+        context.runOnClient(client -> ru.winlaunch.visuals.cosmetic.studio.StudioConfig.part(
+            ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.AURA).layers = 30);
+        studio(context, "aura_layers", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.AURA, 0, 0, 0, 180f);
+        studio(context, "halo_crown", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.HALO, 2, 0, 0, 180f);
+        context.runOnClient(client -> ((ru.winlaunch.visuals.gui.CosmeticStudioScreen) client.screen).showTab(9, 0, 180f));
+        context.waitTicks(8);
+        shot(context, "wv_studio_presets");
+        boolean ok = context.computeOnClient(client -> {
+            var halo = ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.HALO;
+            ru.winlaunch.visuals.cosmetic.studio.StudioConfig.part(halo).size = 1.4f;
+            ru.winlaunch.visuals.cosmetic.studio.StudioConfig.savePreset(1);
+            String text = ru.winlaunch.visuals.cosmetic.studio.StudioConfig.export();
+            ru.winlaunch.visuals.cosmetic.studio.StudioConfig.resetAll();
+            boolean reset = ru.winlaunch.visuals.cosmetic.studio.StudioConfig.part(halo).size == 1f;
+            boolean imported = ru.winlaunch.visuals.cosmetic.studio.StudioConfig.importText(text)
+                && ru.winlaunch.visuals.cosmetic.studio.StudioConfig.part(halo).size == 1.4f;
+            boolean rejected = !ru.winlaunch.visuals.cosmetic.studio.StudioConfig.importText("{oops");
+            ru.winlaunch.visuals.cosmetic.studio.StudioConfig.flush();
+            ru.winlaunch.visuals.cosmetic.studio.StudioConfig.load();
+            boolean kept = ru.winlaunch.visuals.cosmetic.studio.StudioConfig.hasPreset(1);
+            try {
+                Files.writeString(ru.winlaunch.visuals.cosmetic.studio.StudioConfig.file(), "{broken");
+            } catch (IOException e) {
+                return false;
+            }
+            ru.winlaunch.visuals.cosmetic.studio.StudioConfig.load();
+            boolean survived = ru.winlaunch.visuals.cosmetic.studio.StudioConfig.part(halo).size == 1f;
+            return reset && imported && rejected && kept && survived;
+        });
+        check("studio-save-export-import-broken", ok);
+        context.runOnClient(client -> {
+            for (var e : ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.values()) {
+                ru.winlaunch.visuals.cosmetic.studio.StudioConfig.wear(e, false);
+            }
+            client.setScreen(null);
+        });
+        context.waitTicks(5);
+    }
+
+    private static void studio(ClientGameTestContext context, String name,
+                               ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element element, int variant,
+                               int edge, int mode, float turn) {
+        context.runOnClient(client -> {
+            for (var e : ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.values()) {
+                ru.winlaunch.visuals.cosmetic.studio.StudioConfig.wear(e, e == element);
+            }
+            var part = ru.winlaunch.visuals.cosmetic.studio.StudioConfig.part(element);
+            part.variant = variant;
+            part.edge = edge == 1;
+            ((ru.winlaunch.visuals.gui.CosmeticStudioScreen) client.screen).showTab(element.ordinal(), mode, turn);
+        });
+        context.waitTicks(8);
+        shot(context, "wv_studio_" + name);
+    }
+
     /** The cosmetic update: capes, hats, glasses, auras and the silhouette glow, from the front and from behind. */
     private static void checkCosmeticUpdate(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
         world.getServer().runCommand("time set noon");
@@ -1306,6 +1376,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             checkMenuExtras(context, cfg);
             checkNewVisuals(context, world, cfg);
             checkCosmeticUpdate(context, world, cfg);
+            checkStudio(context, world, cfg);
             checkKillSelection(context, cfg);
             checkStretch(context, cfg);
             checkTrails(context, cfg);
