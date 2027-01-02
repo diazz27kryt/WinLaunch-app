@@ -775,14 +775,14 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         }
         context.runOnClient(client -> client.setScreen(new ru.winlaunch.visuals.gui.CosmeticStudioScreen(null)));
         context.waitTicks(10);
-        studio(context, "wings_feather", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.WINGS, 1, 0, 0, 20f);
+        studio(context, "wings_feather", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.WINGS, 1, 0, 0, 200f);
         studio(context, "wings_energy", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.WINGS, 2, 0, 0, 20f);
-        studio(context, "wings_crystal", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.WINGS, 3, 0, 0, 20f);
+        studio(context, "wings_crystal", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.WINGS, 3, 0, 0, 200f);
         studio(context, "wings_neon", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.WINGS, 4, 0, 2, 20f);
-        studio(context, "cape_pattern", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.CAPE, 3, 1, 1, 20f);
-        studio(context, "back_seal", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.BACK, 0, 0, 0, 0f);
-        studio(context, "back_construction", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.BACK, 2, 0, 0, 25f);
-        studio(context, "back_emblem", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.BACK, 3, 0, 0, 0f);
+        studio(context, "cape_pattern", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.CAPE, 3, 1, 1, 200f);
+        studio(context, "back_seal", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.BACK, 0, 0, 0, 200f);
+        studio(context, "back_construction", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.BACK, 2, 0, 0, 200f);
+        studio(context, "back_emblem", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.BACK, 3, 0, 0, 200f);
         context.runOnClient(client -> ru.winlaunch.visuals.cosmetic.studio.StudioConfig.part(
             ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.AURA).layers = 30);
         studio(context, "aura_layers", ru.winlaunch.visuals.cosmetic.studio.StudioConfig.Element.AURA, 0, 0, 0, 180f);
