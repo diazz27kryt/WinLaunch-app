@@ -4,6 +4,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.world.phys.Vec3;
+import ru.winlaunch.visuals.FriendStore;
+import ru.winlaunch.visuals.Friends;
 import ru.winlaunch.visuals.GameTuner;
 import ru.winlaunch.visuals.HitEffects;
 import ru.winlaunch.visuals.HitSounds;
@@ -400,6 +402,19 @@ public final class Modules {
             quick.settings.add(action("qc_" + e.id(), t("do.run"), () -> QuickCommands.run(e)));
         }
         out.add(quick);
+        FriendStore.Settings fs = Friends.settings();
+        Module friends = mod("friends", "player", "users", () -> fs.enabled, v -> { fs.enabled = v; Friends.save(); },
+            action("friendsopen", t("do.open"), () -> mc().setScreen(new FriendsScreen())),
+            toggle("friendmarker", () -> fs.marker, v -> { fs.marker = v; Friends.save(); }),
+            toggle("friendname", () -> fs.showName, v -> { fs.showName = v; Friends.save(); }),
+            toggle("frienddist", () -> fs.showDistance, v -> { fs.showDistance = v; Friends.save(); }),
+            toggle("friendarrow", () -> fs.arrow, v -> { fs.arrow = v; Friends.save(); }),
+            slider("friendsize", 0.6f, 2f, 0.1f, () -> fs.size, v -> { fs.size = v; Friends.save(); }, Fmt.TIMES),
+            slider("friendalpha", 0.2f, 1f, 0.05f, () -> fs.alpha, v -> { fs.alpha = v; Friends.save(); }, Fmt.PERCENT),
+            toggle("friendhud", () -> fs.hud, v -> { fs.hud = v; Friends.save(); }),
+            toggle("friendcompact", () -> fs.hudCompact, v -> { fs.hudCompact = v; Friends.save(); }));
+        friends.bind = WinVisuals.friendsKey();
+        out.add(friends);
         out.add(mod("jump", "player", "arrow_up", () -> c.jumpEffects, v -> c.jumpEffects = v,
             choice("jumpstyle", VisualsConfig.LandingStyle.values(), () -> c.jumpStyle, v -> c.jumpStyle = v, "landing"),
             slider("jumpsize", 0.4f, 2.5f, 0.1f, () -> c.jumpSize, v -> c.jumpSize = v, Fmt.TIMES)));
