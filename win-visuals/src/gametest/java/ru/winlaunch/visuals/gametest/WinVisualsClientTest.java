@@ -600,6 +600,73 @@ public class WinVisualsClientTest implements FabricClientGameTest {
     }
 
     /** All HUD panels with real armour, items and effects, then real damage from a known side. */
+    /** Friends: no key conflict, a marker over a loaded friend, none behind a wall, the window opens. */
+    private static void checkFriends(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
+        final java.util.UUID id = java.util.UUID.fromString("11111111-2222-3333-4444-555555555555");
+        boolean[] conflict = {false};
+        context.runOnClient(client -> {
+            KeyMapping mine = WinVisuals.friendsKey();
+            for (KeyMapping other : client.options.keyMappings) {
+                if (other != mine && other.getDefaultKey().equals(mine.getDefaultKey())) {
+                    System.out.println("WVTEST friends-key conflicts with " + other.getName());
+                    conflict[0] = true;
+                }
+            }
+        });
+        check("friends-key-no-default-conflict", !conflict[0]);
+
+        world.getServer().runCommand("gamemode creative @p");
+        world.getServer().runCommand("tp @p 0 200 0 0 0");
+        context.waitTicks(10);
+        context.runOnClient(client -> {
+            com.mojang.authlib.GameProfile profile = new com.mojang.authlib.GameProfile(id, "FriendBot");
+            net.minecraft.client.player.RemotePlayer bot = new net.minecraft.client.player.RemotePlayer(client.level, profile);
+            bot.setNoGravity(true);
+            bot.setPos(client.player.getX(), client.player.getY(), client.player.getZ() + 6.0);
+            client.level.addEntity(bot);
+        });
+        var store = ru.winlaunch.visuals.Friends.store();
+        store.remove(id);
+        ru.winlaunch.visuals.Friends.add(id, "FriendBot");
+        ru.winlaunch.visuals.Friends.add(id, "FriendBot"); // twice: still one entry
+        check("friends-one-entry-after-double-add", store.size() == 1);
+        var fs = ru.winlaunch.visuals.Friends.settings();
+        boolean wasOn = fs.enabled;
+        fs.enabled = true;
+        cfg.enabled = true;
+        context.waitTicks(20);
+        check("friends-line-of-sight-in-open-air", ru.winlaunch.visuals.Friends.visible(id));
+        long before = ru.winlaunch.visuals.FriendHud.drawn();
+        context.waitTicks(6);
+        check("friends-marker-drawn", ru.winlaunch.visuals.FriendHud.drawn() > before);
+        context.runOnClient(client -> client.getToastManager().clear());
+        shot(context, "wv_friends_hud");
+
+        // A wall between the two: nothing is drawn any more.
+        world.getServer().runCommand("fill -3 198 3 3 205 3 minecraft:stone");
+        context.waitTicks(16);
+        check("friends-no-line-of-sight-behind-wall", !ru.winlaunch.visuals.Friends.visible(id));
+        long behind = ru.winlaunch.visuals.FriendHud.drawn();
+        context.waitTicks(6);
+        check("friends-nothing-drawn-behind-wall", ru.winlaunch.visuals.FriendHud.drawn() == behind);
+        world.getServer().runCommand("fill -3 198 3 3 205 3 minecraft:air");
+
+        context.runOnClient(client -> client.setScreen(new ru.winlaunch.visuals.gui.FriendsScreen()));
+        context.waitTicks(15);
+        shot(context, "wv_friends_screen");
+        context.runOnClient(client -> client.setScreen(null));
+
+        ru.winlaunch.visuals.Friends.remove(id);
+        check("friends-removed", store.find(id) == null);
+        fs.enabled = wasOn;
+        ru.winlaunch.visuals.Friends.save();
+        context.runOnClient(client -> {
+            for (var e : client.level.players()) {
+                if (e.getUUID().equals(id)) e.discard();
+            }
+        });
+    }
+
     private static void checkHuds(ClientGameTestContext context, TestSingleplayerContext world, VisualsConfig cfg) {
         check("combat-hud-counted-real-hits", ru.winlaunch.visuals.Huds.hits() >= 2);
         world.getServer().runCommand("item replace entity @p armor.head with minecraft:diamond_helmet[damage=100]");
@@ -1303,6 +1370,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
             checkHands(context, world, cfg);
             checkCharacter(context, cfg);
             checkHuds(context, world, cfg);
+            checkFriends(context, world, cfg);
             checkMenuExtras(context, cfg);
             checkNewVisuals(context, world, cfg);
             checkCosmeticUpdate(context, world, cfg);

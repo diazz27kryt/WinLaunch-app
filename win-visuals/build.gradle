@@ -27,6 +27,10 @@ dependencies {
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
+    testLogging {
+        events "passed", "failed"
+        showStandardStreams = false
+    }
 }
 
 // Client game test: starts a real 1.21.11 client in CI, opens the menu and screenshots the sky.
