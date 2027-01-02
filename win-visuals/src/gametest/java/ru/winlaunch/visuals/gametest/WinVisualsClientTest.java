@@ -663,7 +663,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         fs.enabled = wasOn;
         ru.winlaunch.visuals.Friends.save();
         context.runOnClient(client -> {
-            for (var e : client.level.players()) {
+            for (var e : new java.util.ArrayList<>(client.level.players())) {
                 if (e.getUUID().equals(id)) e.discard();
             }
         });
