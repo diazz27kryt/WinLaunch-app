@@ -616,6 +616,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         check("friends-key-no-default-conflict", !conflict[0]);
 
         world.getServer().runCommand("gamemode creative @p");
+        world.getServer().runCommand("attribute @p minecraft:gravity base set 0");
         world.getServer().runCommand("tp @p 0 200 0 0 0");
         context.waitTicks(10);
         context.runOnClient(client -> {
@@ -656,6 +657,7 @@ public class WinVisualsClientTest implements FabricClientGameTest {
         shot(context, "wv_friends_screen");
         context.runOnClient(client -> client.setScreen(null));
 
+        world.getServer().runCommand("attribute @p minecraft:gravity base reset");
         ru.winlaunch.visuals.Friends.remove(id);
         check("friends-removed", store.find(id) == null);
         fs.enabled = wasOn;
